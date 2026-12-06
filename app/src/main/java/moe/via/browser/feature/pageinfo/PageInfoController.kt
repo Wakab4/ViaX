@@ -23,6 +23,7 @@ import moe.via.browser.feature.site.ui.SiteSettingsNavigation
 import moe.via.browser.feature.site.data.SiteSettingsRepository
 import moe.via.browser.browser.session.BrowserTab
 import moe.via.browser.ui.theme.window.ChromeLayoutPolicy
+import moe.via.browser.ui.theme.window.ChromeMode
 import moe.via.browser.ui.components.ContentOverlay
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.components.touchFeedback
@@ -111,8 +112,11 @@ class PageInfoController(private val activity: Activity, parent: FrameLayout,
     }
     private fun showBody(body: View) {
         val spec = ChromeLayoutPolicy.resolve(activity)
-        val top = spec.topAnchored
-        overlay.show(ScrollView(activity).apply { isVerticalScrollBarEnabled = false; addView(body) }, spec.popupWidth(activity), top)
+        val top = spec.mode == ChromeMode.TRADITIONAL || spec.topAnchored
+        overlay.show(
+            ScrollView(activity).apply { isVerticalScrollBarEnabled = false; addView(body) },
+            spec.popupWidth(activity), top, animateBackdrop = false,
+        )
     }
     private fun row(title: String, action: () -> Unit) = NativeTypography.text(activity).apply {
         text = title; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimensionPixelSize(R.dimen.page_info_action_size).toFloat())
