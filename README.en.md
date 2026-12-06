@@ -18,15 +18,15 @@ A lightweight Android WebView browser written in Kotlin.
 <table>
   <tr>
     <td align="center">
-      <a href="docs/images/settings-categories.png"><img src="docs/images/settings-categories.png" width="240" alt="Settings categories"></a><br>
+      <a href="docs/images/settings-categories.png"><img src="docs/images/settings-categories.png" width="180" alt="Settings categories"></a><br>
       <strong>Settings categories</strong>
     </td>
     <td align="center">
-      <a href="docs/images/settings-search.png"><img src="docs/images/settings-search.png" width="240" alt="Settings search"></a><br>
+      <a href="docs/images/settings-search.png"><img src="docs/images/settings-search.png" width="180" alt="Settings search"></a><br>
       <strong>Settings search</strong>
     </td>
     <td align="center">
-      <a href="docs/images/proxy-settings.png"><img src="docs/images/proxy-settings.png" width="240" alt="Proxy settings"></a><br>
+      <a href="docs/images/proxy-settings.png"><img src="docs/images/proxy-settings.png" width="180" alt="Proxy settings"></a><br>
       <strong>Proxy settings</strong>
     </td>
   </tr>
