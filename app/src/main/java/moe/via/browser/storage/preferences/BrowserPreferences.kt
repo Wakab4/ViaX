@@ -84,7 +84,7 @@ class BrowserPreferences(val values: SharedPreferences) {
     var vibrationAllowed by flag(WEB, 1073741824)
     var supportMultipleWindows by flag(WEB, 4194304)
 
-    var toolbarLayout by integer("appui2", -1, -1..3)
+    var toolbarLayout by integer(TOOLBAR_LAYOUT_KEY, -1, -1..3)
     var autoHide by integer("fullscreenmode", 0, 0..2)
     var addressContent by integer("urlbox", 0, 0..2)
     var restoreTabs by integer("restoreclosedtabs", 0, 0..2)
@@ -161,6 +161,7 @@ class BrowserPreferences(val values: SharedPreferences) {
     companion object {
         const val APP = "appflag"
         const val WEB = "webflag"
+        internal const val TOOLBAR_LAYOUT_KEY = "appui2"
         const val SEARCH_TOOLBAR_KEY = "searchtoolbar"
         val DEFAULT_APP_FLAGS = 226 or if (Locale.getDefault().country.equals("CN", true)) 1024 else 0
         const val DEFAULT_WEB_FLAGS = 96495261

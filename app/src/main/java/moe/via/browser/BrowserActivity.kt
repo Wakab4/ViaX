@@ -60,6 +60,7 @@ import moe.via.browser.feature.site.SiteFeature
 import moe.via.browser.feature.site.ui.SiteSettingsNavigation
 import moe.via.browser.browser.page.WebViewPolicyController
 import moe.via.browser.browser.page.permissions.WebPermissionsController
+import moe.via.browser.storage.preferences.BrowserPreferences
 import moe.via.browser.storage.preferences.BrowserSettings
 import moe.via.browser.browser.ui.menu.BrowserMenuController
 import moe.via.browser.browser.ui.menu.MenuAction
@@ -88,6 +89,7 @@ import moe.via.browser.browser.navigation.external.BrowserExternalActions
 import moe.via.browser.browser.page.BrowserPageBinder
 import moe.via.browser.browser.navigation.redirect.PageRedirectController
 import moe.via.browser.browser.ui.host.BrowserRootHost
+import moe.via.browser.ui.theme.window.ChromeLayoutPolicy
 import moe.via.browser.ui.theme.window.applyActivityOrientation
 
 open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.BrowserWindowMode {
@@ -168,6 +170,18 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
     private var chromeForeground: Int? = null
     private val preferences: SharedPreferences by lazy { getSharedPreferences("browser", MODE_PRIVATE) }
     private val settings by lazy { BrowserSettings(this) }
+    private val applyToolbarLayout = Runnable {
+        if (activityResumed && !settingsRecreationPending && browserReady()) rebuildChromeIfNeeded()
+    }
+    private val toolbarLayoutChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == BrowserPreferences.TOOLBAR_LAYOUT_KEY || key == null) {
+            window.decorView.removeCallbacks(applyToolbarLayout)
+            window.decorView.post(applyToolbarLayout)
+        }
+    }
+    private val resumeAfterRecordPage = Runnable {
+        if (activityResumed && !settingsRecreationPending && !hasRecordPage && browserReady()) resumeBrowser()
+    }
     private val agentRepositoryDelegate = lazy { UserAgentRepository(this) }
     private val agentRepository by agentRepositoryDelegate
     private val siteRepositoryDelegate = lazy { SiteSettingsRepository(this) }
@@ -531,6 +545,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         rootHost.prepare()
+        preferences.registerOnSharedPreferenceChangeListener(toolbarLayoutChanged)
         GeneratedPageDirtyState.synchronizeLanguage(applicationContext)
         startup.create(savedInstanceState)
     }
@@ -1351,16 +1366,16 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
 
     override fun onRecordPageVisibilityChanged(showing: Boolean) {
         if (showing || !browserStarted || !::chrome.isInitialized) super.onRecordPageVisibilityChanged(showing)
-        else updateHomepageSystemBars(chromeForeground)
+        else {
+            updateHomepageSystemBars(chromeForeground)
+            window.decorView.post(resumeAfterRecordPage)
+        }
     }
 
     private fun onBrowserRootVisibilityChanged(visible: Boolean) {
         if (!browserStarted || !::chrome.isInitialized) return
         if (downloadsDelegate.isInitialized()) downloads.hostVisibilityChanged(visible)
         if (interactionsDelegate.isInitialized()) interactions.updateChromeControls()
-        if (visible && sessionDelegate.isInitialized() && currentTab() != null) {
-            chrome.root.post { if (rootHost.isPresented) resumeBrowser() }
-        }
     }
 
     @Deprecated("Used by the framework file picker")
@@ -1428,17 +1443,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         if (!::chrome.isInitialized) return
         chrome.refreshIcons()
         chrome.refreshTypography()
-        val desired = moe.via.browser.ui.theme.window.ChromeLayoutPolicy.resolve(this)
-        if (desired != chrome.layoutSpec) {
-            find.close()
-            undoClose.close()
-            switcher.close(animate = false)
-            pageInfo.close()
-            val previous = chrome
-            createChrome()
-            currentTab()?.let { attachTab(it, publishAddress = false) }
-            previous.dispose()
-        }
+        rebuildChromeIfNeeded()
         applyWindowSettings()
         val reload = policyFingerprint?.let { it != webPolicy.reloadFingerprint() } == true
         applyWebSettings()
@@ -1509,19 +1514,25 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         applyWindowSettings()
     }
 
+    private fun rebuildChromeIfNeeded(): Boolean {
+        if (!::chrome.isInitialized || ChromeLayoutPolicy.resolve(this) == chrome.layoutSpec) return false
+        find.close()
+        undoClose.close()
+        switcher.close(animate = false)
+        pageInfo.close()
+        val previous = chrome
+        val viewport = previous.captureViewportState()
+        val progress = previous.captureProgressState()
+        createChrome()
+        currentTab()?.let { attachTab(it, publishAddress = false, refreshDocument = false) }
+        chrome.restoreProgressState(progress)
+        chrome.restoreViewportState(viewport)
+        previous.dispose()
+        return true
+    }
+
     private fun refreshChromeConfiguration() {
-        val desired = moe.via.browser.ui.theme.window.ChromeLayoutPolicy.resolve(this)
-        if (desired != chrome.layoutSpec) {
-            find.close(); undoClose.close(); switcher.close(animate = false); pageInfo.close()
-            val previous = chrome
-            val viewport = previous.captureViewportState()
-            val progress = previous.captureProgressState()
-            createChrome()
-            currentTab()?.let { attachTab(it, publishAddress = false, refreshDocument = false) }
-            chrome.restoreProgressState(progress)
-            chrome.restoreViewportState(viewport)
-            previous.dispose()
-        } else {
+        if (!rebuildChromeIfNeeded()) {
             chrome.refreshViewportPolicy()
             refreshChrome()
         }
@@ -1551,6 +1562,9 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
     }
 
     override fun onDestroy() {
+        preferences.unregisterOnSharedPreferenceChangeListener(toolbarLayoutChanged)
+        window.decorView.removeCallbacks(applyToolbarLayout)
+        window.decorView.removeCallbacks(resumeAfterRecordPage)
         if (sessionRestoreDelegate.isInitialized()) sessionRestore.close()
         if (networkObserverDelegate.isInitialized()) networkObserverDelegate.value.close()
         startup.close()

@@ -31,9 +31,18 @@ class BrowserRootFragment : Fragment() {
     internal fun libraryResult(result: Bundle?) { host?.get()?.libraryResult(result) }
     internal fun scannerResult(result: String) { host?.get()?.scannerResult(result) }
     internal fun release(host: Host) { if (this.host?.get() === host) this.host = null }
-    internal fun chrome(value: BrowserChrome) { chrome = value; attachChrome() }
+    internal fun chrome(value: BrowserChrome) {
+        val firstChrome = chrome == null
+        chrome = value
+        attachChrome()
+        if (firstChrome && !isHidden) holder?.visibility = View.VISIBLE
+    }
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        FrameLayout(requireContext()).also { holder = it; attachChrome() }
+        FrameLayout(requireContext()).also {
+            if (chrome == null) it.visibility = View.INVISIBLE
+            holder = it
+            attachChrome()
+        }
     private fun attachChrome() {
         val target = holder ?: return
         val content = chrome?.root ?: inlineContainer()
@@ -41,7 +50,6 @@ class BrowserRootFragment : Fragment() {
             target.removeAllViews(); (content.parent as? ViewGroup)?.removeView(content)
             target.addView(content, FrameLayout.LayoutParams(-1, -1))
         }
-        target.visibility = if (chrome == null) View.INVISIBLE else View.VISIBLE
     }
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) { host?.get()?.browserVisibilityChanged(isVisible) }
     override fun onHiddenChanged(hidden: Boolean) { super.onHiddenChanged(hidden); host?.get()?.browserVisibilityChanged(!hidden) }
