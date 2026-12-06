@@ -10,4 +10,5 @@ screen-check.png
 /.kotlin
 /tools
 /design
-/docs
+/docs/*
+!/docs/images/

@@ -115,7 +115,7 @@ class PageInfoController(private val activity: Activity, parent: FrameLayout,
         val top = spec.mode == ChromeMode.TRADITIONAL || spec.topAnchored
         overlay.show(
             ScrollView(activity).apply { isVerticalScrollBarEnabled = false; addView(body) },
-            spec.popupWidth(activity), top, animateBackdrop = false,
+            spec.popupWidth(activity), top, moveBackdrop = false,
         )
     }
     private fun row(title: String, action: () -> Unit) = NativeTypography.text(activity).apply {

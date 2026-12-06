@@ -1,4 +1,8 @@
-# ViaX
+<h1 align="center">ViaX</h1>
+
+<p align="center"><strong>简体中文</strong> | <a href="README.en.md">English</a></p>
+
+一个使用Kotlin编写的Webview轻量浏览器
 
 ## 功能增强
 
@@ -9,11 +13,26 @@
 - 「设置 → 网站数据」可按 WebView 报告的存储大小排序，支持勾选删除指定网址的 Cookie，也可在列表中多选清理站点及其子域的 Cookie、缓存和网页存储。
 - 在「设置 → 代理」为网页和内置下载配置 HTTP、HTTPS 或 SOCKS5 代理，用户名和密码可选。配置后可在浏览器菜单快速开关代理。
 
+## 功能截图
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/images/settings-categories.png"><img src="docs/images/settings-categories.png" width="240" alt="设置分类"></a><br>
+      <strong>设置分类</strong>
+    </td>
+    <td align="center">
+      <a href="docs/images/settings-search.png"><img src="docs/images/settings-search.png" width="240" alt="设置搜索"></a><br>
+      <strong>设置搜索</strong>
+    </td>
+    <td align="center">
+      <a href="docs/images/proxy-settings.png"><img src="docs/images/proxy-settings.png" width="240" alt="代理设置"></a><br>
+      <strong>代理设置</strong>
+    </td>
+  </tr>
+</table>
+
 ## 构建
-
-安装 Android SDK 37，用 Android Studio 打开项目。Gradle 同步后运行 `app`。
-
-在 Windows 上也可以用命令行构建。
 
 ```powershell
 .\gradlew.bat :app:assembleDebug

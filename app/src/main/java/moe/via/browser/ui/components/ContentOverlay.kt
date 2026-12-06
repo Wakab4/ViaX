@@ -1,25 +1,34 @@
 package moe.via.browser.ui.components
 
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.AccelerateInterpolator
 import android.widget.FrameLayout
 import moe.via.browser.ui.theme.palette
 
 /** Popovers cover the page; system and browser toolbars keep their own appearance. */
 class ContentOverlay(private val activity: Activity, private val parent: FrameLayout, private val closed: () -> Unit = {}) {
     private var layer: FrameLayout? = null
-    private var animationTarget: View? = null
+    private var entrance: AnimatorSet? = null
     val isShowing get() = layer != null
 
     fun show(
         body: View, width: Int, top: Boolean, end: Boolean = false,
-        fullHeight: Boolean = false, animateBackdrop: Boolean = true,
+        fullHeight: Boolean = false, moveBackdrop: Boolean = true,
     ) {
         close()
+        val backdrop = ColorDrawable(Color.BLACK).apply { alpha = if (moveBackdrop) 0x38 else 0 }
         val overlay = FrameLayout(activity).apply {
-            setBackgroundColor(0x38000000)
+            background = backdrop
             contentDescription = "隐藏弹出式窗口"
             setOnClickListener { close() }
         }
@@ -33,19 +42,35 @@ class ContentOverlay(private val activity: Activity, private val parent: FrameLa
         body.clipToOutline = true
         overlay.addView(body, FrameLayout.LayoutParams(width, if (fullHeight) -1 else -2,
             (if (top) Gravity.TOP else Gravity.BOTTOM) or if (end) Gravity.END else Gravity.START))
-        val target = if (animateBackdrop) overlay else body
+        val target = if (moveBackdrop) overlay else body
+        val offset = if (top) -120f else 120f
         target.alpha = 0f
-        target.translationY = if (top) -120f else 120f
+        target.translationY = offset
         parent.addView(overlay, FrameLayout.LayoutParams(-1, -1))
         layer = overlay
-        animationTarget = target
-        target.animate().alpha(1f).translationY(0f).setDuration(160)
-            .setInterpolator(android.view.animation.AccelerateInterpolator()).start()
+
+        val slide = ObjectAnimator.ofPropertyValuesHolder(
+            target,
+            PropertyValuesHolder.ofFloat(View.ALPHA, 0f, 1f),
+            PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, offset, 0f),
+        ).apply { interpolator = AccelerateInterpolator() }
+        entrance = AnimatorSet().apply {
+            val animation = play(slide)
+            if (!moveBackdrop) {
+                animation.with(ValueAnimator.ofInt(0, 0x38).apply {
+                    interpolator = AccelerateDecelerateInterpolator()
+                    addUpdateListener { backdrop.alpha = it.animatedValue as Int }
+                })
+            }
+            duration = 160L
+        }
+        entrance?.start()
     }
+
     fun close(): Boolean {
         val existing = layer ?: return false
-        animationTarget?.animate()?.cancel()
-        animationTarget = null
+        entrance?.cancel()
+        entrance = null
         parent.removeView(existing); layer = null
         closed()
         return true
