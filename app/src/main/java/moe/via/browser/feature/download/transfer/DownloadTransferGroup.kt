@@ -7,14 +7,15 @@ import moe.via.browser.feature.download.data.DownloadRepository
 
 /** m5.e.h: a 2*N error budget, decreasing parallelism and 300ms waits between remaining rounds. */
 internal class DownloadTransferGroup(private val repository: DownloadRepository, private val sink: DownloadSink,
-    private val control: DownloadControl, private val networkAvailable: () -> Boolean, private val changed: (Long) -> Unit) {
+    private val control: DownloadControl, private val networkAvailable: () -> Boolean,
+    private val speed: DownloadSpeed, private val changed: (Long) -> Unit) {
     private data class Attempt(val control: DownloadControl, val future: Future<DownloadFailure?>)
 
     fun run(prepared: PreparedDownload) {
         val all = prepared.parts.map { it.index }
         if (all.isEmpty()) return
         val pool = Executors.newFixedThreadPool(all.size.coerceAtMost(8))
-        val partTransfer = DownloadPartTransfer(repository, sink, networkAvailable, changed)
+        val partTransfer = DownloadPartTransfer(repository, sink, networkAvailable, speed, changed)
         var pending = all
         var budget = all.size * 2
         var parallel = all.size

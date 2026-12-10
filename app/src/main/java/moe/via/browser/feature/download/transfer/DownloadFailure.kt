@@ -11,8 +11,9 @@ import java.security.GeneralSecurityException
 import java.util.concurrent.RejectedExecutionException
 
 /** m5.h: error identity drives retries; its canonical message is what Native persists in tasks. */
-internal class DownloadFailure(val code: Int, message: String? = name(code), cause: Throwable? = null) : IOException(message, cause) {
-    val retryable get() = code == 503 || code == 500 || code == 20 || code == 31
+internal class DownloadFailure(val code: Int, message: String? = name(code), cause: Throwable? = null,
+    val proxyGateway: Boolean = false) : IOException(message, cause) {
+    val retryable get() = proxyGateway || code == 503 || code == 500 || code == 20 || code == 31
 
     companion object {
         const val PAYLOAD_MISSING = 41
@@ -53,7 +54,8 @@ internal class DownloadFailure(val code: Int, message: String? = name(code), cau
             return context.getString(R.string.ref_download_ui_failed_detail, detail)
         }
 
-        fun http(code: Int, reason: String?) = DownloadFailure(code, "HTTP Error: $code $reason")
+        fun http(code: Int, reason: String?, usingProxy: Boolean = false) =
+            DownloadFailure(code, "HTTP Error: $code $reason", proxyGateway = usingProxy && (code == 502 || code == 504))
         fun from(error: Exception): DownloadFailure = when (error) {
             is DownloadFailure -> error
             is TransferStopped, is InterruptedIOException -> DownloadFailure(1, cause = error)

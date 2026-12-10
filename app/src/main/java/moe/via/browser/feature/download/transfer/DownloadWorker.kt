@@ -6,9 +6,9 @@ import moe.via.browser.feature.download.model.DownloadMetadata
 import moe.via.browser.feature.download.model.DownloadState
 
 /** Task state orchestration only. Planning, chunk IO, retry rounds and HTTP remain separate owners. */
-class DownloadWorker(private val repository: DownloadRepository, private val sink: DownloadSink,
+internal class DownloadWorker(private val repository: DownloadRepository, private val sink: DownloadSink,
     private val control: DownloadControl, private val networkAvailable: () -> Boolean,
-    private val changed: (Long) -> Unit = {}) {
+    private val speed: DownloadSpeed, private val changed: (Long) -> Unit) {
     fun run(id: Long, restart: Boolean = false): DownloadState {
         var task = repository.get(id) ?: return DownloadState.CANCELED
         val fingerprint = task
@@ -25,11 +25,13 @@ class DownloadWorker(private val repository: DownloadRepository, private val sin
             }
             val connections = if (!metadata.ready) task.connections else if (metadata.ranges) DownloadRetryPolicy.connections(metadata.total, task.connections) else 1
             val plan = DownloadTransferPlan(repository, sink)
-            val group = DownloadTransferGroup(repository, sink, control, networkAvailable, ::notify)
+            val group = DownloadTransferGroup(repository, sink, control, networkAvailable, speed, ::notify)
             try {
                 group.run(plan.prepare(task, metadata, connections, reuse = !restart, fingerprint = fingerprint))
             } catch (error: Exception) {
-                val fallback = DownloadRetryPolicy.fallback(DownloadFailure.from(error), metadata, connections)
+                val failure = DownloadFailure.from(error)
+                if (failure.proxyGateway) throw failure
+                val fallback = DownloadRetryPolicy.fallback(failure, metadata, connections)
                 // Native clears chunks for its second pass even when retaining the same connection policy.
                 repository.clearParts(id)
                 control.check()

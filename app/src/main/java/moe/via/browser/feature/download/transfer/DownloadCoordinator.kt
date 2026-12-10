@@ -23,6 +23,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
         fun taskChanged(task: DownloadTask, previous: DownloadTask?)
         fun activityChanged(busy: Boolean)
     }
+    private data class Transfer(val control: DownloadControl = DownloadControl(), val speed: DownloadSpeed = DownloadSpeed())
     private val repository = DownloadRepository(context)
     private val files = DownloadFiles(context)
     private val network = DownloadNetwork(context)
@@ -33,10 +34,9 @@ class DownloadCoordinator private constructor(private val context: Context) {
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     private val events = CopyOnWriteArraySet<Events>()
     private val rows = linkedMapOf<Long, DownloadTask>()
-    private val jobs = mutableMapOf<Long, DownloadControl>()
+    private val jobs = mutableMapOf<Long, Transfer>()
     private val restarts = mutableSetOf<Long>()
     private val pendingDelete = mutableMapOf<Long, Boolean>()
-    private val measurements = mutableMapOf<Long, Pair<Long, Long>>()
     @Volatile var snapshot: List<DownloadTask> = emptyList(); private set
     @Volatile var busy = false; private set
     private val deliver = Runnable { listeners.forEach { it() } }
@@ -110,7 +110,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
         catch (error: Exception) { runCatching { files.delete(task.copy(target = created.uri.toString())) }; throw error }
     }
     fun pause(id: Long, completed: () -> Unit = {}) = command {
-        val control = jobs[id]
+        val control = jobs[id]?.control
         if (control != null) control.pause()
         else repository.get(id)?.takeIf { it.state != DownloadState.COMPLETE && it.state != DownloadState.FAILED }?.let {
             repository.state(id, DownloadState.PAUSED); refresh(id); drain()
@@ -118,12 +118,12 @@ class DownloadCoordinator private constructor(private val context: Context) {
         publish(); main.post(completed)
     }
     fun cancel(id: Long, completed: () -> Unit = {}) = command {
-        repository.state(id, DownloadState.CANCELED); jobs[id]?.cancel(); refresh(id); publish(); main.post(completed)
+        repository.state(id, DownloadState.CANCELED); jobs[id]?.control?.cancel(); refresh(id); publish(); main.post(completed)
     }
     fun pauseAll(completed: () -> Unit = {}) = command {
         rows.values.filter { it.state in setOf(DownloadState.QUEUED, DownloadState.RUNNING, DownloadState.WAITING_NETWORK) }
             .forEach {
-                val control = jobs[it.id]
+                val control = jobs[it.id]?.control
                 if (control != null) control.pause() else { repository.state(it.id, DownloadState.PAUSED); refresh(it.id) }
             }
         publish(); main.post(completed)
@@ -134,7 +134,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
     private fun removeByPolicy(ids: Collection<Long>, deleteFile: (DownloadTask?) -> Boolean, completed: (Result<Unit>) -> Unit) = command {
         val result = runCatching {
             ids.forEach { id ->
-                val control = jobs[id]
+                val control = jobs[id]?.control
                 val file = deleteFile(repository.get(id))
                 if (control == null) delete(id, file)
                 else { pendingDelete[id] = file; control.cancel() }
@@ -161,13 +161,19 @@ class DownloadCoordinator private constructor(private val context: Context) {
             val next = rows.values.filter { it.state in setOf(DownloadState.QUEUED, DownloadState.WAITING_NETWORK) && it.id !in jobs }
                 .minWithOrNull(compareBy<DownloadTask> { if (it.state == DownloadState.QUEUED) 0 else 1 }
                     .thenByDescending { it.created }) ?: break
-            val control = DownloadControl(); jobs[next.id] = control
+            val transfer = Transfer()
+            jobs[next.id] = transfer
             val restart = restarts.remove(next.id)
             transfers.execute {
                 try {
                     files.prepare(next)
-                    val state = if (next.payload == null) DownloadWorker(repository, files.sink(next.target), control, network::available) { id -> command { refresh(id); publish() } }.run(next.id, restart)
-                        else PayloadDownloadWorker(repository, payloads, files.sink(next.target), control) { id -> command { refresh(id); publish() } }.run(next.id, restart)
+                    val sink = files.sink(next.target)
+                    val changed: (Long) -> Unit = { id -> command { refresh(id); publish() } }
+                    val state = if (next.payload == null) DownloadWorker(
+                        repository, sink, transfer.control, network::available, transfer.speed, changed,
+                    ).run(next.id, restart) else PayloadDownloadWorker(
+                        repository, payloads, sink, transfer.control, transfer.speed, changed,
+                    ).run(next.id, restart)
                     if (state == DownloadState.COMPLETE) {
                         repository.state(next.id, DownloadState.PUBLISHING)
                         repository.get(next.id)?.let(files::publish)
@@ -197,16 +203,8 @@ class DownloadCoordinator private constructor(private val context: Context) {
     }
     private fun refresh(id: Long) {
         val task = repository.get(id)
-        if (task == null) { rows.remove(id); measurements.remove(id); return }
-        var speed = 0L
-        if (task.state == DownloadState.RUNNING) {
-            val now = android.os.SystemClock.elapsedRealtime()
-            val before = measurements[id]
-            if (before == null || now - before.first >= 100) {
-                if (before != null) speed = (task.received - before.second).coerceAtLeast(0) * 1000 / (now - before.first)
-                measurements[id] = now to task.received
-            } else speed = rows[id]?.speed ?: 0
-        } else measurements.remove(id)
+        if (task == null) { rows.remove(id); return }
+        val speed = if (task.state == DownloadState.RUNNING) jobs[id]?.speed?.bytesPerSecond ?: 0L else 0L
         val previous = rows[id]
         val current = task.copy(state = if (id in jobs && task.state == DownloadState.COMPLETE) DownloadState.PUBLISHING else task.state, speed = speed)
         rows[id] = current

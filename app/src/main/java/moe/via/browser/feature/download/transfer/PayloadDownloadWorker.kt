@@ -1,14 +1,15 @@
 package moe.via.browser.feature.download.transfer
 
-
+import android.os.SystemClock
 import moe.via.browser.feature.download.data.DownloadPayloads
 import moe.via.browser.feature.download.data.DownloadRepository
 import moe.via.browser.feature.download.model.DownloadMetadata
 import moe.via.browser.feature.download.model.DownloadPart
 import moe.via.browser.feature.download.model.DownloadState
 
-class PayloadDownloadWorker(private val repository: DownloadRepository, private val payloads: DownloadPayloads,
-    private val sink: DownloadSink, private val control: DownloadControl, private val changed: (Long) -> Unit = {}) {
+internal class PayloadDownloadWorker(private val repository: DownloadRepository, private val payloads: DownloadPayloads,
+    private val sink: DownloadSink, private val control: DownloadControl, private val speed: DownloadSpeed,
+    private val changed: (Long) -> Unit) {
     fun run(id: Long, restart: Boolean = false): DownloadState {
         val task = repository.get(id) ?: return DownloadState.CANCELED
         try {
@@ -32,17 +33,22 @@ class PayloadDownloadWorker(private val repository: DownloadRepository, private 
                         }
                     }
                     sink.open(bytes).use { output ->
-                        var checkpoint = bytes; var last = System.nanoTime()
-                        fun commit() { output.flush(); repository.progress(id, 0, bytes); checkpoint = bytes; last = System.nanoTime(); changed(id) }
+                        val meter = speed.begin(0, bytes)
+                        var checkpoint = bytes; var last = SystemClock.elapsedRealtime()
+                        fun commit() { output.flush(); repository.progress(id, 0, bytes); checkpoint = bytes; last = SystemClock.elapsedRealtime(); changed(id) }
                         try {
                             val buffer = ByteArray(32 * 1024)
                             while (bytes < payload.size) {
                                 control.check(); val count = input.read(buffer, 0, minOf(buffer.size.toLong(), payload.size - bytes).toInt())
                                 if (count < 0) throw DownloadFailure(DownloadFailure.PAYLOAD_INCOMPLETE)
                                 output.write(buffer, count); bytes += count
-                                if (System.nanoTime() - last >= 250_000_000L) commit()
+                                val now = SystemClock.elapsedRealtime()
+                                meter.sample(bytes, now)
+                                if (now - last >= 250L) commit()
                             }
-                        } finally { if (checkpoint != bytes) commit() }
+                        } finally {
+                            try { if (checkpoint != bytes) commit() } finally { meter.close() }
+                        }
                     }
                 }
             }

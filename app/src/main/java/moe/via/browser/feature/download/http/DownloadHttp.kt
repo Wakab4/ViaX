@@ -30,8 +30,8 @@ internal class DownloadHttp(private val control: DownloadControl) {
         val connection = NativeDownloadConnection(control).open(task.url, { NativeDownloadHeaders.part(it, task, part, received) })
         try {
             val code = connection.responseCode
-            if (code != 200 && code != 206) throw DownloadFailure.http(code, connection.responseMessage)
-            if (code == 200 && received > 0) throw DownloadFailure(24)
+            if (code != 200 && code != 206) throw DownloadFailure.http(code, connection.responseMessage, connection.usingProxy())
+            if (code == 200 && (received > 0 || part.start > 0 || part.length in 1 until task.total)) throw DownloadFailure(24)
             val length = connection.getHeaderField("Content-Length")?.toLongOrNull()
             if (part.length > 0 && length != null && length > part.length) throw DownloadFailure(24)
             val needsLength = part.length <= 0 && !"close".equals(connection.getHeaderField("Connection"), true) &&
