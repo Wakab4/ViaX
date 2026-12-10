@@ -34,6 +34,12 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.dex.useLegacyPackaging.set(true)
+    }
+}
+
 dependencies {
     implementation("androidx.webkit:webkit:1.17.1")
     implementation("com.google.zxing:core:3.5.4")
