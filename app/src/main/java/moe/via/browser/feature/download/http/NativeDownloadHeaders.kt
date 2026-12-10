@@ -14,15 +14,16 @@ internal object NativeDownloadHeaders {
         userAgent?.let { connection.setRequestProperty("User-Agent", it) }
     }
     fun part(connection: HttpURLConnection, task: DownloadTask, part: DownloadPart, received: Long) {
-        var etag = task.etag
         task.headers.forEach { (key, value) ->
-            if (key.equals("ETag", true)) etag = value
-            else if (key.equals("Referer", true)) connection.setRequestProperty("Referer", value)
-            else connection.addRequestProperty(key, value)
+            if (!key.equals("ETag", true)) connection.setRequestProperty(key, value)
         }
         connection.setRequestProperty("Accept-Encoding", "identity")
-        connection.setRequestProperty("Connection", "close")
-        if (received > 0 && etag != null) connection.addRequestProperty("If-Match", etag)
-        if (part.length > 0) connection.addRequestProperty("Range", "bytes=${part.start + received}-${part.end}")
+        if (part.length > 0 || received > 0) {
+            val etag = task.etag?.takeIf { it.startsWith('"') }
+            if (etag != null) connection.setRequestProperty("If-Match", etag)
+            else task.lastModified?.let { connection.setRequestProperty("If-Unmodified-Since", it) }
+            val end = part.end.takeIf { it >= 0 }?.toString().orEmpty()
+            connection.setRequestProperty("Range", "bytes=${part.start + received}-$end")
+        }
     }
 }

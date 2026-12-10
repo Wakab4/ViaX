@@ -19,7 +19,7 @@ import moe.via.browser.feature.download.ui.DownloadRequests
 /** Browser request owner; built-in navigation pushes a complete Record page above the browser. */
 class DownloadController(private val activity: ThemedActivity, chrome: () -> BrowserChrome?,
     panelManager: () -> FragmentManager) {
-    private val requests = DownloadRequests(activity)
+    private val requests = DownloadRequests(activity, openBuiltInDownloads = { show(forceBuiltin = true) })
     private val panel = DownloadPanelController(activity, chrome, panelManager())
 
     fun show(forceBuiltin: Boolean = false) {

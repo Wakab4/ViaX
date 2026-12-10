@@ -2,6 +2,7 @@ package moe.via.browser.feature.download.http
 
 import android.webkit.CookieManager
 import java.io.Closeable
+import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -31,16 +32,47 @@ internal class DownloadHttp(private val control: DownloadControl) {
         try {
             val code = connection.responseCode
             if (code != 200 && code != 206) throw DownloadFailure.http(code, connection.responseMessage, connection.usingProxy())
-            if (code == 200 && (received > 0 || part.start > 0 || part.length in 1 until task.total)) throw DownloadFailure(24)
             val length = connection.getHeaderField("Content-Length")?.toLongOrNull()
-            if (part.length > 0 && length != null && length > part.length) throw DownloadFailure(24)
-            val needsLength = part.length <= 0 && !"close".equals(connection.getHeaderField("Connection"), true) &&
-                !"chunked".equals(connection.getHeaderField("Transfer-Encoding"), true)
-            if (needsLength && (length == null || length <= 0 || part.start != 0L)) throw DownloadFailure(24)
-            return Response(connection, connection.inputStream, if (needsLength) length!! else part.length)
+            val expected = if (code == 206) {
+                val range = DownloadContentRange.parse(connection.getHeaderField("Content-Range")) ?: throw DownloadFailure(24)
+                if (range.start != part.start + received ||
+                    (part.end >= 0 && range.end != part.end) ||
+                    (part.end < 0 && range.end != range.total - 1) ||
+                    (task.total > 0 && range.total > 0 && range.total != task.total) ||
+                    (length != null && length != range.end - range.start + 1)) throw DownloadFailure(24)
+                val responseTag = connection.getHeaderField("ETag")
+                val modified = connection.getHeaderField("Last-Modified")
+                if (task.etag != null && responseTag != null && responseTag != task.etag ||
+                    task.etag == null && task.lastModified != null && modified != null && modified != task.lastModified) throw DownloadFailure(24)
+                range.end - part.start + 1
+            } else {
+                if (received > 0 || part.start > 0 || part.length in 1 until task.total ||
+                    (part.length > 0 && length != null && length != part.length)) throw DownloadFailure(24)
+                if (part.length > 0) part.length else length ?: -1
+            }
+            return Response(connection, connection.inputStream, expected)
         } catch (error: Exception) { control.detach(connection); throw error }
     }
     inner class Response(private val connection: HttpURLConnection, val input: InputStream, val length: Long) : Closeable {
-        override fun close() { try { input.close() } finally { control.detach(connection) } }
+        override fun close() {
+            try { input.close() }
+            catch (error: IOException) { connection.disconnect(); throw error }
+            finally { control.release(connection) }
+        }
+    }
+}
+
+internal data class DownloadContentRange(val start: Long, val end: Long, val total: Long) {
+    companion object {
+        private val pattern = Regex("""bytes (\d+)-(\d+)/(\d+|\*)""", RegexOption.IGNORE_CASE)
+        fun parse(value: String?): DownloadContentRange? {
+            val match = value?.let(pattern::matchEntire) ?: return null
+            val start = match.groupValues[1].toLongOrNull() ?: return null
+            val end = match.groupValues[2].toLongOrNull() ?: return null
+            val total = match.groupValues[3].let { if (it == "*") -1L else it.toLongOrNull() ?: return null }
+            return DownloadContentRange(start, end, total).takeIf {
+                end in start until Long.MAX_VALUE && (total == -1L || end < total)
+            }
+        }
     }
 }

@@ -33,7 +33,6 @@ internal class PayloadDownloadWorker(private val repository: DownloadRepository,
                         }
                     }
                     sink.open(bytes).use { output ->
-                        val meter = speed.begin(0, bytes)
                         var checkpoint = bytes; var last = SystemClock.elapsedRealtime()
                         fun commit() { output.flush(); repository.progress(id, 0, bytes); checkpoint = bytes; last = SystemClock.elapsedRealtime(); changed(id) }
                         try {
@@ -43,11 +42,11 @@ internal class PayloadDownloadWorker(private val repository: DownloadRepository,
                                 if (count < 0) throw DownloadFailure(DownloadFailure.PAYLOAD_INCOMPLETE)
                                 output.write(buffer, count); bytes += count
                                 val now = SystemClock.elapsedRealtime()
-                                meter.sample(bytes, now)
+                                speed.record(count)
                                 if (now - last >= 250L) commit()
                             }
                         } finally {
-                            try { if (checkpoint != bytes) commit() } finally { meter.close() }
+                            if (checkpoint != bytes) commit()
                         }
                     }
                 }

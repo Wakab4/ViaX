@@ -72,7 +72,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
     fun start(id: Long, restart: Boolean, completed: (Boolean) -> Unit = {}) = command {
         var accepted = false
         try {
-            val task = repository.get(id)
+            val task = repository.get(id)?.takeIf { restart || it.state != DownloadState.COMPLETE }
             accepted = id in jobs || task != null
             if (id !in jobs && task != null) {
                 if (restart) {
@@ -204,6 +204,8 @@ class DownloadCoordinator private constructor(private val context: Context) {
     private fun refresh(id: Long) {
         val task = repository.get(id)
         if (task == null) { rows.remove(id); return }
+        // Publish resumable states after the last writer has released the job.
+        if (id in jobs && task.state in setOf(DownloadState.PAUSED, DownloadState.FAILED, DownloadState.WAITING_NETWORK)) return
         val speed = if (task.state == DownloadState.RUNNING) jobs[id]?.speed?.bytesPerSecond ?: 0L else 0L
         val previous = rows[id]
         val current = task.copy(state = if (id in jobs && task.state == DownloadState.COMPLETE) DownloadState.PUBLISHING else task.state, speed = speed)

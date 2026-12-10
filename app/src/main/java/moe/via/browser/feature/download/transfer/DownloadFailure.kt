@@ -6,6 +6,7 @@ import moe.via.browser.R
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.MalformedURLException
+import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.security.GeneralSecurityException
 import java.util.concurrent.RejectedExecutionException
@@ -13,7 +14,7 @@ import java.util.concurrent.RejectedExecutionException
 /** m5.h: error identity drives retries; its canonical message is what Native persists in tasks. */
 internal class DownloadFailure(val code: Int, message: String? = name(code), cause: Throwable? = null,
     val proxyGateway: Boolean = false) : IOException(message, cause) {
-    val retryable get() = proxyGateway || code == 503 || code == 500 || code == 20 || code == 31
+    val retryable get() = proxyGateway || code == 20 || code == 23 || code == 31 || code == 500 || code == 503
 
     companion object {
         const val PAYLOAD_MISSING = 41
@@ -58,7 +59,8 @@ internal class DownloadFailure(val code: Int, message: String? = name(code), cau
             DownloadFailure(code, "HTTP Error: $code $reason", proxyGateway = usingProxy && (code == 502 || code == 504))
         fun from(error: Exception): DownloadFailure = when (error) {
             is DownloadFailure -> error
-            is TransferStopped, is InterruptedIOException -> DownloadFailure(1, cause = error)
+            is SocketTimeoutException -> DownloadFailure(23, cause = error)
+            is TransferStopped, is InterruptedIOException, is InterruptedException -> DownloadFailure(1, cause = error)
             is MalformedURLException, is UnknownHostException -> DownloadFailure(21, cause = error)
             is GeneralSecurityException -> DownloadFailure(22, cause = error)
             is RejectedExecutionException -> DownloadFailure(30, cause = error)

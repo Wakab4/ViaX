@@ -35,29 +35,12 @@ internal object NativeDownloadProbeMetadata {
             }
             acceptedMime = mime
         }
-        var length = if (connection.getHeaderField("Transfer-Encoding") == null)
-            number(connection.getHeaderField("Content-Length")) else -1
-        if (length == -1L) length = rangeLength(connection.getHeaderField("Content-Range"))
-        val ranged = !html && length > 0 && ("bytes".equals(connection.getHeaderField("Accept-Ranges"), true) || connection.getHeaderField("Content-Range") != null)
+        val contentRange = DownloadContentRange.parse(connection.getHeaderField("Content-Range"))
+        var length = contentRange?.total ?: connection.contentLengthLong
+        val ranged = !html && length > 0 && ("bytes".equals(connection.getHeaderField("Accept-Ranges"), true) || contentRange != null)
         if (html) length = -1
-        val etag = connection.getHeaderField("ETag")?.takeIf(String::isNotEmpty) ?: task.etag
-        return AcceptedDownloadProbe(DownloadMetadata(length, ranged, etag, task.lastModified, acceptedMime), name, acceptedMime)
-    }
-    private fun number(value: String?) = value?.toLongOrNull() ?: -1L
-    private fun rangeLength(value: String?): Long {
-        if (value.isNullOrEmpty()) return -1
-        val range = value.substring(6)
-        val slash = range.indexOf('/')
-        val dash = range.indexOf('-')
-        if (slash > 0) {
-            val total = range.substring(slash + 1)
-            if (total != "*") return number(total)
-        }
-        if (!"*".startsWith(range) && dash > 0) {
-            val start = number(range.substring(0, dash))
-            val end = number(if (slash > 0) range.substring(dash + 1, slash) else range.substring(dash + 1))
-            return (end - start + 1).takeIf { it >= 0 } ?: -1
-        }
-        return -1
+        val etag = connection.getHeaderField("ETag")?.takeIf(String::isNotEmpty)
+        val modified = connection.getHeaderField("Last-Modified")?.takeIf(String::isNotEmpty)
+        return AcceptedDownloadProbe(DownloadMetadata(length, ranged, etag, modified, acceptedMime), name, acceptedMime)
     }
 }

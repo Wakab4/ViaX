@@ -23,6 +23,10 @@ interface DownloadSink {
 }
 class SegmentOutput(private val channel: FileChannel, private val owner: AutoCloseable) : AutoCloseable {
     fun write(bytes: ByteArray, count: Int) { val buffer = ByteBuffer.wrap(bytes, 0, count); while (buffer.hasRemaining()) channel.write(buffer) }
+    fun writeAt(offset: Long, bytes: ByteArray, count: Int) {
+        val buffer = ByteBuffer.wrap(bytes, 0, count)
+        while (buffer.hasRemaining()) channel.write(buffer, offset + buffer.position())
+    }
     fun flush() { channel.force(false) }
     override fun close() { owner.close() }
 }

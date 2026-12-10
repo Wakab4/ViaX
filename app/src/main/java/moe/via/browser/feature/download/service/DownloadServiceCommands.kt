@@ -23,9 +23,9 @@ internal object DownloadServiceCommands {
         PAUSE_ALL -> Command.RESUME_PENDING
         else -> Command.NONE
     }
-    fun send(context: Context, action: String, id: Long = 0, foreground: Boolean = true) {
+    fun send(context: Context, action: String, id: Long = 0) {
         val intent = Intent(context, DownloadService::class.java).setAction(action).putExtra(ID, id)
-        try { if (foreground) context.startForegroundService(intent) else context.startService(intent) }
+        try { context.startForegroundService(intent) }
         catch (error: Exception) { Log.warn("DownloadService", "Cannot dispatch download command", error) }
     }
     fun accepts(action: String?) = action in setOf(RESUME, PAUSE, REDOWNLOAD, RESUME_ALL, PAUSE_ALL)

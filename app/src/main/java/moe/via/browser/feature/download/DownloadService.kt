@@ -32,10 +32,10 @@ class DownloadService : Service(), DownloadCoordinator.Events {
         super.onStartCommand(intent, flags, startId)
         val id = intent?.getLongExtra(DownloadServiceCommands.ID, 0) ?: 0
         when (DownloadServiceCommands.command(intent)) {
-            DownloadServiceCommands.Command.RESUME -> if (id > 0) submit { done -> queue.start(id, false) { done() } }
-            DownloadServiceCommands.Command.REDOWNLOAD -> if (id > 0) submit { done -> queue.start(id, true) { done() } }
+            DownloadServiceCommands.Command.RESUME -> if (id > 0) submit { done -> queue.start(id, false) { done(); stopIfIdle() } }
+            DownloadServiceCommands.Command.REDOWNLOAD -> if (id > 0) submit { done -> queue.start(id, true) { done(); stopIfIdle() } }
             DownloadServiceCommands.Command.PAUSE -> if (id > 0) submit { done -> queue.pause(id) { done(); stopIfIdle() } }
-            DownloadServiceCommands.Command.PAUSE_ALL -> submit { done -> queue.pauseAll { done(); stopForegroundService() } }
+            DownloadServiceCommands.Command.PAUSE_ALL -> submit { done -> queue.pauseAll { done(); stopIfIdle() } }
             DownloadServiceCommands.Command.RESUME_PENDING -> submit { done -> queue.resumePending { active -> done(); if (!active) stopIfIdle() } }
             DownloadServiceCommands.Command.NONE -> Unit
         }

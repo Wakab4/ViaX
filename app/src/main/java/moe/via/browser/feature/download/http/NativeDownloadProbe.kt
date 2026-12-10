@@ -43,7 +43,7 @@ internal class NativeDownloadProbe(private val repository: DownloadRepository, p
                 if (code != 200 && code != 206) lastFailure = DownloadFailure.http(code, response.responseMessage)
                 else NativeDownloadProbeMetadata.accept(response, task)?.let { accepted ->
                     val headers = task.headers.toMutableMap()
-                    accepted.metadata.etag?.takeIf(String::isNotEmpty)?.let { headers["ETag"] = it }
+                    headers.remove("ETag")
                     if (selectedRef == null) headers.remove("Referer") else headers["Referer"] = selectedRef
                     if (selectedAgent == null) headers.remove("User-Agent") else headers["User-Agent"] = selectedAgent
                     repository.acceptProbe(task.id, response.url.toString(), headers, accepted.name, accepted.mime, accepted.metadata)

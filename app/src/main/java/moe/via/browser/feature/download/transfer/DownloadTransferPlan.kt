@@ -5,34 +5,52 @@ import moe.via.browser.feature.download.model.DownloadPart
 import moe.via.browser.feature.download.data.DownloadRepository
 import moe.via.browser.feature.download.model.DownloadTask
 
-internal data class PreparedDownload(val task: DownloadTask, val metadata: DownloadMetadata, val parts: List<DownloadPart>)
+internal data class PreparedDownload(val task: DownloadTask, val connections: Int, val parts: List<DownloadPart>)
 
 /** m5.e.m/n/r: persisted chunks and destination length are prepared before each transfer pass. */
 internal class DownloadTransferPlan(private val repository: DownloadRepository, private val sink: DownloadSink) {
     fun prepare(task: DownloadTask, metadata: DownloadMetadata, connections: Int, reuse: Boolean, fingerprint: DownloadTask = task): PreparedDownload {
         try {
-            val ranged = metadata.ranges
-            val options = metadata.copy(ranges = ranged)
             val old = if (reuse) repository.parts(task.id) else emptyList()
             val size = sink.size()
-            val reusable = ranged && old.isNotEmpty() && fingerprint.total == metadata.total && fingerprint.etag == metadata.etag &&
-                fingerprint.lastModified == metadata.lastModified && old.all {
-                    it.received >= 0 && it.length > 0 && it.received <= it.length &&
-                        (it.received == 0L || size >= it.start + it.received)
-                }
-            val parts = if (reusable) old else partition(metadata.total, if (ranged) connections else 1, ranged)
-            repository.prepare(task.id, options, parts, if (ranged || !metadata.ready) connections else 1)
-            sink.prepareLength(if (ranged) metadata.total else 0)
-            return PreparedDownload(repository.get(task.id) ?: throw DownloadFailure(1), options, parts)
+            val reusable = old.isNotEmpty() && fingerprint.total == metadata.total && fingerprint.etag == metadata.etag &&
+                fingerprint.lastModified == metadata.lastModified && old.withIndex().all { (index, part) ->
+                    part.start == (if (index == 0) 0L else old[index - 1].end + 1) &&
+                        part.received >= 0 && (part.length > 0 && part.received <= part.length ||
+                            part.end == -1L && index == 0 && old.size == 1) &&
+                        (part.received == 0L || size >= part.start + part.received)
+                } && (!metadata.ranges || old.last().end == metadata.total - 1)
+            val parts = if (metadata.ranges && metadata.total > 0)
+                partition(metadata.total, connections, if (reusable) old else listOf(DownloadPart(0, 0, metadata.total - 1)))
+            else if (reusable) old else listOf(DownloadPart(0, 0, -1))
+            if (!reusable) sink.prepareLength(if (metadata.ranges) metadata.total else 0)
+            repository.prepare(task.id, metadata, parts, connections)
+            return PreparedDownload(repository.get(task.id) ?: throw DownloadFailure(1), connections, parts)
         } catch (error: Exception) {
             if (error is DownloadFailure) throw error
             throw DownloadFailure(12, cause = error)
         }
     }
-    private fun partition(total: Long, connections: Int, ranged: Boolean): List<DownloadPart> {
-        if (!ranged || total <= 0) return listOf(DownloadPart(0, 0, -1))
-        val count = minOf(connections.coerceIn(1, 8).toLong(), total).toInt()
-        val length = total / count
-        return List(count) { index -> DownloadPart(index, index * length, if (index == count - 1) total - 1 else (index + 1) * length - 1) }
+    private fun partition(total: Long, connections: Int, previous: List<DownloadPart>): List<DownloadPart> {
+        if (connections == 1) return previous
+        // Small ranges keep connections working when other ranges finish early.
+        val length = minOf((total - 1) / connections + 1, maxOf(4L * 1024 * 1024, (total - 1) / 256 + 1))
+        return buildList {
+            for (part in previous) {
+                if (part.complete || part.length - part.received <= length) {
+                    add(part.copy(index = size))
+                    continue
+                }
+                var start = part.start
+                var received = part.received
+                while (start <= part.end) {
+                    val unread = minOf(length, part.end - start - received + 1)
+                    val end = start + received + unread - 1
+                    add(DownloadPart(size, start, end, received))
+                    start = end + 1
+                    received = 0
+                }
+            }
+        }
     }
 }

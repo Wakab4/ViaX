@@ -44,7 +44,7 @@ internal class DownloadNotificationFactory(private val app: Context) {
         val failed = task.state == DownloadState.FAILED
         val body = DownloadNotificationText.body(localized, task)
         val builder = NotificationCompat.Builder(localized, taskChannel).setWhen(whenCreated).setContentTitle(task.name)
-            .setContentText(body).setOngoing(active && !waiting).setAutoCancel(!active || waiting)
+            .setContentText(body).setOngoing(active && !waiting).setAutoCancel(!active || waiting).setOnlyAlertOnce(true)
         if (complete || failed) {
             builder.setSmallIcon(if (complete) android.R.drawable.stat_sys_download_done else R.drawable.ref_ic_stat_download_error)
                 .setCategory(if (complete) NotificationCompat.CATEGORY_STATUS else NotificationCompat.CATEGORY_ERROR)
@@ -53,8 +53,11 @@ internal class DownloadNotificationFactory(private val app: Context) {
                 .setProgress(100, if (task.total > 0) (task.received.toFloat() / task.total.toFloat() * 100f).toInt() else 50, task.total <= 0)
                 .setSmallIcon(if (active && !waiting) android.R.drawable.stat_sys_download else R.drawable.ref_ic_stat_download_pause)
                 .setCategory(if (active && !waiting) NotificationCompat.CATEGORY_PROGRESS else NotificationCompat.CATEGORY_STATUS)
-                .addAction(NotificationCompat.Action.Builder(if (active) R.drawable.ref_ic_stat_download_pause else R.drawable.ref_ic_stat_download_resume,
-                    localized.getString(if (active) R.string.ref_download_notification_pause else R.string.ref_download_notification_resume), intents.control(task, active)).build())
+            if (task.state != DownloadState.PUBLISHING) builder.addAction(
+                NotificationCompat.Action.Builder(if (active) R.drawable.ref_ic_stat_download_pause else R.drawable.ref_ic_stat_download_resume,
+                    localized.getString(if (active) R.string.ref_download_notification_pause else R.string.ref_download_notification_resume),
+                    intents.control(task, active)).build(),
+            )
         }
         return builder.setContentIntent(if (complete) intents.completed(task) else intents.manager()).build()
     }

@@ -30,6 +30,7 @@ class DownloadControl private constructor(private val parent: DownloadControl?) 
         track(connection)
         try { check() } catch (error: Exception) { detach(connection); throw error }
     }
-    internal fun detach(connection: HttpURLConnection) { untrack(connection); connection.disconnect() }
+    internal fun release(connection: HttpURLConnection) { untrack(connection) }
+    internal fun detach(connection: HttpURLConnection) { release(connection); connection.disconnect() }
 }
 internal class TransferStopped : IOException(AppStrings.getString(R.string.ui_download_stopped))

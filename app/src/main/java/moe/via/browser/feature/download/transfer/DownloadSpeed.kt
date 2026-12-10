@@ -1,30 +1,27 @@
 package moe.via.browser.feature.download.transfer
 
 import android.os.SystemClock
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
-/** The download rate is the sum of live segment rates, sampled from bytes written. */
+/** Measure bytes written by the whole task across range boundaries. */
 internal class DownloadSpeed {
-    private val rates = ConcurrentHashMap<Int, Long>()
-    val bytesPerSecond get() = rates.values.sum()
+    private val written = AtomicLong()
+    private var sampledAt = SystemClock.elapsedRealtime()
+    private var sampledBytes = 0L
+    private var rate = 0L
 
-    fun begin(index: Int, received: Long) = Meter(index, received)
+    fun record(count: Int) { written.addAndGet(count.toLong()) }
 
-    inner class Meter internal constructor(private val index: Int, received: Long) : AutoCloseable {
-        private var sampledAt = SystemClock.elapsedRealtime()
-        private var sampledBytes = received
-        private var rate = 0L
-
-        fun sample(received: Long, now: Long) {
+    val bytesPerSecond: Long
+        @Synchronized get() {
+            val now = SystemClock.elapsedRealtime()
             val elapsed = now - sampledAt
-            if (elapsed <= 500L) return
-            val next = (received - sampledBytes) * 1000L / elapsed
-            rate = if (rate == 0L) next else (rate * 3 + next) / 4
+            if (elapsed < 1000L) return rate
+            val bytes = written.get()
+            val next = (bytes - sampledBytes) * 1000L / elapsed
+            rate = if (rate == 0L || next == 0L) next else (rate + next) / 2
             sampledAt = now
-            sampledBytes = received
-            rates[index] = rate
+            sampledBytes = bytes
+            return rate
         }
-
-        override fun close() { rates.remove(index) }
-    }
 }

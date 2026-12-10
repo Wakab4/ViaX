@@ -23,18 +23,18 @@ internal class DownloadWorker(private val repository: DownloadRepository, privat
                 task = probed.task; notify(id)
                 probed.metadata
             }
-            val connections = if (!metadata.ready) task.connections else if (metadata.ranges) DownloadRetryPolicy.connections(metadata.total, task.connections) else 1
+            val connections = if (metadata.ranges) DownloadRetryPolicy.connections(metadata.total, task.connections) else 1
             val plan = DownloadTransferPlan(repository, sink)
             val group = DownloadTransferGroup(repository, sink, control, networkAvailable, speed, ::notify)
             try {
                 group.run(plan.prepare(task, metadata, connections, reuse = !restart, fingerprint = fingerprint))
             } catch (error: Exception) {
-                val failure = DownloadFailure.from(error)
-                if (failure.proxyGateway) throw failure
-                val fallback = DownloadRetryPolicy.fallback(failure, metadata, connections)
-                // Native clears chunks for its second pass even when retaining the same connection policy.
-                repository.clearParts(id)
                 control.check()
+                val failure = DownloadFailure.from(error)
+                // Retrying with a different transfer plan must never discard a saved checkpoint.
+                if (failure.proxyGateway || failure.code in setOf(1, 32) ||
+                    repository.parts(id).any { it.received > 0 }) throw failure
+                val fallback = DownloadRetryPolicy.fallback(failure, metadata, connections)
                 group.run(plan.prepare(task, fallback.metadata, fallback.connections, reuse = false))
             }
             control.check(); repository.complete(id); notify(id)

@@ -61,14 +61,17 @@ class DownloadRepository(context: Context, private val store: BrowserDatabase = 
     @Synchronized fun acceptProbe(id: Long, url: String, headers: Map<String, String>, name: String, mime: String, metadata: DownloadMetadata) = transaction {
         db.update("download_tasks", ContentValues().apply {
             put("url", url); put("headers", JSONObject(headers).toString()); put("name", name); put("mime", mime)
-            put("total", metadata.total); put("etag", metadata.etag)
+            put("total", metadata.total); put("etag", metadata.etag); put("last_modified", metadata.lastModified)
         }, "_id=?", arrayOf(id.toString()))
         db.execSQL("UPDATE download_tasks SET transfer_flags=(transfer_flags & -4) | ? WHERE _id=?",
             arrayOf(if (metadata.ranges) 3 else 2, id))
     }
-    @Synchronized fun clearParts(id: Long) { db.delete("download_parts", "task_id=?", arrayOf(id.toString())) }
-    @Synchronized fun progress(id: Long, partIndex: Int, bytes: Long) = transaction {
-        db.update("download_parts", ContentValues().apply { put("received", bytes) }, "task_id=? AND part_index=?", arrayOf(id.toString(), partIndex.toString()))
+    fun progress(id: Long, partIndex: Int, bytes: Long) = progress(id, mapOf(partIndex to bytes))
+    @Synchronized fun progress(id: Long, parts: Map<Int, Long>) = transaction {
+        parts.forEach { (partIndex, bytes) ->
+            db.update("download_parts", ContentValues().apply { put("received", bytes) },
+                "task_id=? AND part_index=?", arrayOf(id.toString(), partIndex.toString()))
+        }
         db.execSQL("UPDATE download_tasks SET received=(SELECT COALESCE(SUM(received),0) FROM download_parts WHERE task_id=?),updated=? WHERE _id=?",
             arrayOf(id, System.currentTimeMillis(), id))
     }

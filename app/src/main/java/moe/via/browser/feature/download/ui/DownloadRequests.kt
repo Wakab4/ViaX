@@ -11,6 +11,7 @@ import android.os.Looper
 import java.lang.ref.WeakReference
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
+import moe.via.browser.ui.components.BrowserMessage
 import moe.via.browser.ui.message.BrowserMessages
 import moe.via.browser.core.concurrent.BrowserExecutors
 import moe.via.browser.feature.download.actions.DownloadDialogOwner
@@ -27,10 +28,11 @@ import moe.via.browser.feature.download.transfer.DownloadCoordinator
 
 /** Confirmation and destination recovery are independent of the transfer queue and list actions. */
 class DownloadRequests(private val activity: FragmentActivity, private val fragments: FragmentManager = activity.supportFragmentManager,
-    private val visible: () -> Boolean = { true }) {
+    private val visible: () -> Boolean = { true }, private val openBuiltInDownloads: (() -> Unit)? = null) {
     val managers = DownloadManagers(activity)
     private val queue get() = DownloadCoordinator.get(activity)
     private val dialogs = DownloadDialogOwner(activity)
+    private val startedMessage = BrowserMessage(activity)
     private var prompt: WebDownloadPrompt? = null
     private var manualPrompt: ManualDownloadPrompt? = null
     private var disposed = false
@@ -89,7 +91,8 @@ class DownloadRequests(private val activity: FragmentActivity, private val fragm
         }
         if (!draft.manual && managers.selected == "system") {
             runCatching { managers.enqueueSystem(draft.url, draft.name!!, draft.mime!!, headers) }
-                .onSuccess { toast(activity.getString(R.string.ui_download_started)) }.onFailure { toast(activity.getString(R.string.ref_download_ui_failed)) }
+                .onSuccess { started { managers.openSystem(activity) } }
+                .onFailure { toast(activity.getString(R.string.ref_download_ui_failed)) }
             draft.payload?.let(handingOff::remove); discard(draft.payload)
         } else {
             val owner = WeakReference(this)
@@ -101,7 +104,7 @@ class DownloadRequests(private val activity: FragmentActivity, private val fragm
                 token?.let { current?.handingOff?.remove(it) }
                 result.onSuccess { id ->
                     transfers.requestStart(id)
-                    if (current?.canReport() == true) current.toast(activity.getString(R.string.ui_download_started))
+                    if (current?.canReport() == true) current.started(current.openBuiltInDownloads)
                 }.onFailure { error ->
                     token?.let { payload -> BrowserExecutors.persistence.execute { store.removeUnused(payload) } }
                     if (current?.canReport() == true) current.toast(activity.getString(R.string.ui_download_failed_detail, error.message.orEmpty()))
@@ -175,11 +178,22 @@ class DownloadRequests(private val activity: FragmentActivity, private val fragm
     fun onResume() { savedForRestore = false; bindRestoredPermissions(); directory.onResume(); presentRestored() }
     fun dispose() {
         disposed = true; permissionFragment?.release(permissionHost); permissionFragment = null
+        startedMessage.close()
         if (deniedDelegate.isInitialized()) denied.close()
         preparing.forEach(DownloadControl::cancel); preparing.clear()
         if (!savedForRestore) { restoredWeb?.payload?.let(::discard); restoredManual?.payload?.let(::discard) }
         restoredWeb = null; restoredManual = null
         dialogs.close(); directory.dispose()
+    }
+    private fun started(openDownloads: (() -> Unit)?) {
+        val text = activity.getString(R.string.ui_download_started)
+        if (openDownloads == null) {
+            toast(text)
+        } else {
+            startedMessage.show(text, activity.getString(R.string.ref_saved_view)) {
+                if (canPresent()) openDownloads()
+            }
+        }
     }
     private fun toast(text: String) = BrowserMessages.show(activity, text)
 }

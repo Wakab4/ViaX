@@ -40,12 +40,14 @@ class DownloadManagers(private val context: Context) {
         return app.downloadActivities.any { target -> runCatching { activity.startActivity(sendIntent(app.packageName, target, url)); true }.getOrDefault(false) }
     }
     fun openSelected(activity: Activity): Boolean {
-        val intent = if (selected == "system") Intent(DownloadManager.ACTION_VIEW_DOWNLOADS) else {
-            val app = APPS.firstOrNull { it.packageName == selected } ?: return false
-            Intent().setComponent(ComponentName(app.packageName, app.mainActivity))
-        }
+        val id = selected
+        if (id == "system") return openSystem(activity)
+        val app = APPS.firstOrNull { it.packageName == id } ?: return false
+        val intent = Intent().setComponent(ComponentName(app.packageName, app.mainActivity))
         return runCatching { activity.startActivity(intent); true }.getOrDefault(false)
     }
+    fun openSystem(activity: Activity): Boolean =
+        runCatching { activity.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)); true }.getOrDefault(false)
     fun enqueueSystem(url: String, name: String, mime: String, headers: Map<String, String>): Long {
         val request = DownloadManager.Request(Uri.parse(url)).apply {
             setTitle(name); setDescription(url); setMimeType(mime)
