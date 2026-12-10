@@ -93,7 +93,7 @@ class WebPermissionsController(private val activity: Activity, private val setti
         val mode = sites.resolve(origin, SiteFeature.POPUPS, settings)
         if (mode == SiteDecision.ALLOW || mode == SiteDecision.ASK && userGesture) result(true)
         else if (mode == SiteDecision.DENY) result(false)
-        else prompts.show(origin, listOf("弹出式窗口")) { allow, remember ->
+        else prompts.show(origin, listOf(activity.getString(R.string.ref_site_popup_title))) { allow, remember ->
             if (remember) rememberDecision(origin, listOf(SiteFeature.POPUPS), allow)
             result(allow)
         }
@@ -122,8 +122,8 @@ class WebPermissionsController(private val activity: Activity, private val setti
             activity.getString(R.string.ref_site_permission_camera), activity.getString(R.string.ref_site_permission_camera_detail))
         PermissionRequest.RESOURCE_AUDIO_CAPTURE -> activity.getString(R.string.ref_site_permission_resource,
             activity.getString(R.string.ref_site_permission_microphone), activity.getString(R.string.ref_site_permission_microphone_detail))
-        PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> "受保护的媒体标识"
-        PermissionRequest.RESOURCE_MIDI_SYSEX -> "MIDI 设备"
+        PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> activity.getString(R.string.ui_protected_media)
+        PermissionRequest.RESOURCE_MIDI_SYSEX -> activity.getString(R.string.ui_midi_device)
         else -> resource
     }
     fun onRequestPermissionsResult(requestCode: Int): Boolean = runtime.onResult(requestCode)

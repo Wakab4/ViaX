@@ -1,5 +1,7 @@
 package moe.via.browser.feature.customtabs
 
+import moe.via.browser.R
+
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.ClipData
@@ -43,14 +45,14 @@ class CustomTabController(
         if (disposed) return
         close()
         val items = request.menuItems.mapIndexed { index, item -> Item(index + 1, item.title, item.pendingIntent) }.toMutableList()
-        if (request.action != null) items += Item(990, "分享")
-        items += Item(994, "添加书签")
-        items += Item(993, "页内查找")
-        items += Item(996, "翻译")
-        if (host.scriptsAvailable()) items += Item(997, "查看脚本")
-        items += Item(992, "复制链接")
+        if (request.action != null) items += Item(990, activity.getString(R.string.ref_menu_share))
+        items += Item(994, activity.getString(R.string.ref_bookmark_form_add_bookmark))
+        items += Item(993, activity.getString(R.string.ref_menu_find))
+        items += Item(996, activity.getString(R.string.ref_menu_translate))
+        if (host.scriptsAvailable()) items += Item(997, activity.getString(R.string.ui_view_scripts))
+        items += Item(992, activity.getString(R.string.ref_adblock_page_copy_link))
         val name = activity.applicationInfo.loadLabel(activity.packageManager)
-        items += Item(995, "在 $name 中打开")
+        items += Item(995, activity.getString(R.string.ui_open_in_app, name))
         val location = IntArray(2); anchor.getLocationOnScreen(location)
         popup = BrowserDialog(activity).items(items.map(Item::title)) { index -> dispatch(items[index]) }
             .anchoredAt(location[0] + anchor.width, location[1] + anchor.height + activity.dp(4)).also { dialog ->
@@ -74,8 +76,8 @@ class CustomTabController(
             996 -> host.translate()
             997 -> host.showScripts()
             992 -> host.currentUrl().takeIf(String::isNotEmpty)?.let { url ->
-                activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("网址", url))
-                BrowserMessage(activity).show("已复制网址")
+                activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.ui_url), url))
+                BrowserMessage(activity).show(activity.getString(R.string.ui_url_copied))
             }
             995 -> if (host.currentUrl().isNotEmpty()) { host.openInBrowser(); host.finish() }
         }

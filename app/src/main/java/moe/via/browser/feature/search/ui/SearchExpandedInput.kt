@@ -32,7 +32,7 @@ internal class SearchExpandedInput(
         isClickable = true
     }
     val input: EditText = NativeTypography.edit(activity).apply {
-        hint = "搜索"
+        hint = activity.getString(R.string.ref_home_search_title)
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
             resources.getDimensionPixelSize(R.dimen.ref_search_input_size).toFloat())
         inputType = 655360
@@ -69,9 +69,9 @@ internal class SearchExpandedInput(
     init {
         view.addView(scroll, FrameLayout.LayoutParams(-1, -1).apply { bottomMargin = activity.dp(48) })
         val controls = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        controls.addView(icon(R.drawable.ref_search_collapse, "折叠文本") { finish(false) }, cell())
+        controls.addView(icon(R.drawable.ref_search_collapse, activity.getString(R.string.ui_collapse_text)) { finish(false) }, cell())
         controls.addView(Space(activity), LinearLayout.LayoutParams(0, -2, 1f))
-        controls.addView(icon(R.drawable.ref_search_go, "搜索") { finish(true) }, cell())
+        controls.addView(icon(R.drawable.ref_search_go, activity.getString(R.string.ref_home_search_title)) { finish(true) }, cell())
         view.addView(controls, FrameLayout.LayoutParams(-1, activity.dp(48), Gravity.BOTTOM))
     }
 

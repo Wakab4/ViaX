@@ -1,5 +1,8 @@
 package moe.via.browser.feature.passwords.crypto
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
@@ -9,7 +12,7 @@ import javax.crypto.spec.SecretKeySpec
 
 open class PasswordCryptoException(message: String, cause: Throwable? = null) : Exception(message, cause)
 class PasswordKeyUnavailableException(cause: Throwable? = null) :
-    PasswordCryptoException("密码密钥不可用，已保留保存的数据。", cause)
+    PasswordCryptoException(AppStrings.getString(R.string.ui_password_key_unavailable), cause)
 
 /** The Native v1 envelope has a random 16-byte IV followed by AES-256-CBC/PKCS5 ciphertext. */
 object PasswordCipher {
@@ -28,9 +31,9 @@ object PasswordCipher {
     }
 
     fun decrypt(key: ByteArray, envelope: ByteArray): ByteArray {
-        if (envelope.size < 32 || (envelope.size - 16) % 16 != 0) throw PasswordCryptoException("保存的密码格式无效。")
+        if (envelope.size < 32 || (envelope.size - 16) % 16 != 0) throw PasswordCryptoException(AppStrings.getString(R.string.ui_password_format_invalid))
         return try { cipher(Cipher.DECRYPT_MODE, key, envelope.copyOfRange(0, 16)).doFinal(envelope, 16, envelope.size - 16) }
-        catch (error: Exception) { throw PasswordCryptoException("无法解密保存的密码。", error) }
+        catch (error: Exception) { throw PasswordCryptoException(AppStrings.getString(R.string.ui_password_decrypt_error), error) }
     }
 
     internal fun cipher(mode: Int, key: ByteArray, iv: ByteArray): Cipher {

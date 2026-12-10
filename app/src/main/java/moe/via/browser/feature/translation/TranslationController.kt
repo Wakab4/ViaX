@@ -1,5 +1,7 @@
 package moe.via.browser.feature.translation
 
+import moe.via.browser.R
+
 import android.net.Uri
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -35,12 +37,12 @@ class TranslationController(private val activity: ThemedActivity, private val pa
         val tab = current() ?: return
         if (!network(tab.url)) return
         val choices = buildList {
-            if (china() && pageInjection) add(Provider(6, "微软翻译"))
-            if (china()) add(Provider(1, "百度翻译"))
-            if (pageInjection) add(Provider(4, "谷歌页内翻译"))
-            add(Provider(3, "谷歌翻译")); add(Provider(5, "谷歌文本翻译"))
+            if (china() && pageInjection) add(Provider(6, activity.getString(R.string.ui_microsoft_translation)))
+            if (china()) add(Provider(1, activity.getString(R.string.ui_baidu_translation)))
+            if (pageInjection) add(Provider(4, activity.getString(R.string.ui_google_web_translation)))
+            add(Provider(3, activity.getString(R.string.ui_google_translation))); add(Provider(5, activity.getString(R.string.ui_google_text_translation)))
         }
-        activity.dialogScope.show(BrowserDialog(activity, "翻译").items(choices.map { it.title }) { index ->
+        activity.dialogScope.show(BrowserDialog(activity, activity.getString(R.string.ref_menu_translate)).items(choices.map { it.title }) { index ->
             if (disposed || current() !== tab) return@items
             when (choices[index].id) {
                 6 -> inject(tab, true)
@@ -59,7 +61,7 @@ class TranslationController(private val activity: ThemedActivity, private val pa
         }) {
             if (!disposed && current() === tab && tab.liveView === view) showProviders(false)
         }
-        messages.show("稍等片刻…")
+        messages.show(activity.getString(R.string.ref_ai_page_wait))
     }
 
     fun showText(text: String? = null) {
@@ -109,7 +111,7 @@ class TranslationController(private val activity: ThemedActivity, private val pa
 
     private fun network(url: String): Boolean {
         if (AddressResolver.isWebUrl(url)) return true
-        messages.show("仅支持 \"http\" 或 \"https\" 开头的网址")
+        messages.show(activity.getString(R.string.ref_download_manual_unsupported))
         return false
     }
 

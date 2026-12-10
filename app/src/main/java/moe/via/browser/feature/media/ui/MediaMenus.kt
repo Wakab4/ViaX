@@ -1,5 +1,7 @@
 package moe.via.browser.feature.media.ui
 
+import moe.via.browser.R
+
 import android.app.Activity
 import android.view.View
 import moe.via.browser.ui.dialog.BrowserDialog
@@ -18,7 +20,7 @@ internal class MediaMenus(
     }
 
     fun orientation(anchor: View, current: Int, onSelected: (Int) -> Unit) =
-        show(anchor, 110, listOf("自动", "横屏", "竖屏", "跟随系统"), current, onSelected)
+        show(anchor, 110, listOf(activity.getString(R.string.ref_menu_orientation_auto), activity.getString(R.string.ref_menu_orientation_landscape), activity.getString(R.string.ref_menu_orientation_portrait), activity.getString(R.string.ref_menu_orientation_system)), current, onSelected)
 
     fun dismiss() {
         menu?.setOnDismissListener(null)

@@ -4,7 +4,7 @@ package moe.via.browser.browser.session
 data class TabSnapshot(
     val id: String = "",
     val url: String = "about:home",
-    val title: String = "主页",
+    val title: String,
     val home: Boolean = true,
     val desktop: Boolean = false,
     val scrollX: Int = 0,

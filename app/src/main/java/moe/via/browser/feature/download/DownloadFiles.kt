@@ -1,5 +1,7 @@
 package moe.via.browser.feature.download
 
+import moe.via.browser.R
+
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -21,13 +23,13 @@ class DownloadFiles(private val context: Context) {
         val uri = if (directory.startsWith("content://")) {
             val tree = Uri.parse(directory)
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-            DocumentsContract.createDocument(context.contentResolver, parent, mime, safe) ?: error("无法创建下载文件")
+            DocumentsContract.createDocument(context.contentResolver, parent, mime, safe) ?: error(context.getString(R.string.ui_download_create_error))
         } else if (Build.VERSION.SDK_INT >= 29) {
             context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, safe); put(MediaStore.MediaColumns.MIME_TYPE, mime)
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
-            }) ?: error("无法创建下载文件")
+            }) ?: error(context.getString(R.string.ui_download_create_error))
         } else {
             @Suppress("DEPRECATION")
             val folder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { check(mkdirs() || isDirectory) }
@@ -39,7 +41,7 @@ class DownloadFiles(private val context: Context) {
     }
     fun sink(target: String): DownloadSink {
         val uri = Uri.parse(target)
-        return if (uri.scheme == "file") FileDownloadSink(File(uri.path ?: error("下载路径为空"))) else ContentDownloadSink(context, uri)
+        return if (uri.scheme == "file") FileDownloadSink(File(uri.path ?: error(context.getString(R.string.ui_download_path_empty)))) else ContentDownloadSink(context, uri)
     }
     fun publish(task: DownloadTask) {
         val uri = Uri.parse(task.target)
@@ -55,20 +57,20 @@ class DownloadFiles(private val context: Context) {
     }
     fun delete(task: DownloadTask) {
         val uri = Uri.parse(task.target)
-        if (uri.scheme == "file") { val file = File(uri.path ?: return); check(!file.exists() || file.delete()) { "无法删除下载文件" } }
+        if (uri.scheme == "file") { val file = File(uri.path ?: return); check(!file.exists() || file.delete()) { context.getString(R.string.ui_download_delete_error) } }
         else if (DocumentsContract.isDocumentUri(context, uri)) {
-            try { check(DocumentsContract.deleteDocument(context.contentResolver, uri)) { "无法删除下载文件" } }
+            try { check(DocumentsContract.deleteDocument(context.contentResolver, uri)) { context.getString(R.string.ui_download_delete_error) } }
             catch (_: java.io.FileNotFoundException) { }
         } else context.contentResolver.delete(uri, null, null)
     }
     fun rename(task: DownloadTask, name: String): String {
         val uri = Uri.parse(task.target); val safe = safeName(name)
         if (uri.scheme == "file") {
-            val file = File(uri.path ?: error("下载路径为空")); val renamed = File(file.parentFile, safe)
-            check(!renamed.exists() && file.renameTo(renamed)) { "重命名失败，文件可能已存在" }
+            val file = File(uri.path ?: error(context.getString(R.string.ui_download_path_empty))); val renamed = File(file.parentFile, safe)
+            check(!renamed.exists() && file.renameTo(renamed)) { context.getString(R.string.ui_download_rename_exists) }
             return Uri.fromFile(renamed).toString()
         }
-        if (DocumentsContract.isDocumentUri(context, uri)) return (DocumentsContract.renameDocument(context.contentResolver, uri, safe) ?: error("重命名失败")).toString()
+        if (DocumentsContract.isDocumentUri(context, uri)) return (DocumentsContract.renameDocument(context.contentResolver, uri, safe) ?: error(context.getString(R.string.ui_download_rename_error))).toString()
         check(context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, safe) }, null, null) > 0)
         return task.target
     }

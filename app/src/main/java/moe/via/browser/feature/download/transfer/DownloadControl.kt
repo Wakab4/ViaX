@@ -1,5 +1,8 @@
 package moe.via.browser.feature.download.transfer
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.concurrent.ConcurrentHashMap
@@ -29,4 +32,4 @@ class DownloadControl private constructor(private val parent: DownloadControl?) 
     }
     internal fun detach(connection: HttpURLConnection) { untrack(connection); connection.disconnect() }
 }
-internal class TransferStopped : IOException("下载已停止")
+internal class TransferStopped : IOException(AppStrings.getString(R.string.ui_download_stopped))

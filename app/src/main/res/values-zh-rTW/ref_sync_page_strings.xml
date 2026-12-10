@@ -46,11 +46,11 @@
 <string name="ref_sync_page_download_confirm">這將覆蓋你目前的本機書籤與設定，繼續嗎？</string>
 <string name="ref_sync_page_terms">使用協議</string>
 <string name="ref_sync_page_registered">註冊成功</string>
-<string name="ref_sync_page_pull_confirm">你確認上傳本機資料來覆蓋雲端資料嗎？</string>
-<string name="ref_sync_page_pull">上傳本機資料覆蓋雲端</string>
-<string name="ref_sync_page_push_confirm">你確認使用雲端資料來覆蓋本機資料嗎？</string>
+<string name="ref_sync_page_pull_confirm">要使用雲端資料覆蓋本機資料嗎？</string>
+<string name="ref_sync_page_pull">使用雲端資料覆蓋本機</string>
+<string name="ref_sync_page_push_confirm">要上傳本機資料並覆蓋雲端資料嗎？</string>
 <string name="ref_sync_page_delete">登出帳號</string>
-<string name="ref_sync_page_push">使用雲端資料覆蓋本機</string>
+<string name="ref_sync_page_push">上傳本機資料覆蓋雲端</string>
 <string name="ref_sync_page_wait">請稍候…</string>
 <string name="ref_sync_page_login_caption">登入/註冊</string>
 <string name="ref_sync_page_username_hint">使用者名稱 (帳號不存在將自動新增)</string>

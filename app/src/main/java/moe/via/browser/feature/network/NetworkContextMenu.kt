@@ -1,5 +1,7 @@
 package moe.via.browser.feature.network
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.message.BrowserMessages
 
 import android.app.Activity
@@ -32,25 +34,25 @@ class NetworkContextMenu(private val activity: Activity, private val rules: Cust
         val url = hit.extra ?: return false
         if (Uri.parse(url).scheme !in setOf("http", "https")) return false
         val choices = mutableListOf<Pair<String, () -> Unit>>()
-        choices += "后台打开" to { actions.open(url, false) }
-        choices += "新标签打开" to { actions.open(url, true) }
+        choices += activity.getString(R.string.ref_library_open_background) to { actions.open(url, false) }
+        choices += activity.getString(R.string.ref_library_open_new_tab) to { actions.open(url, true) }
         val resources = Uri.parse(tab.url).lastPathSegment == "res.html"
         if (!resources) {
             val domain = rules.contains(url, true)
             val link = rules.contains(url, false)
-            choices += (if (domain) "放行域名" else "拦截域名") to { changeRule(url, true, !domain) }
-            choices += (if (link) "放行链接" else "拦截链接") to { changeRule(url, false, !link) }
-        } else choices += "通过应用播放…" to { actions.play(url) }
-        choices += "下载" to { actions.download(url) }
-        choices += "清空" to {
-            dialogs.show(BrowserDialog(activity, "清空", "你确定继续吗？").positive("确定") { actions.clear(tab); true }.negative())
+            choices += (if (domain) activity.getString(R.string.ui_network_allow_domain) else activity.getString(R.string.ui_network_block_domain)) to { changeRule(url, true, !domain) }
+            choices += (if (link) activity.getString(R.string.ui_network_allow_link) else activity.getString(R.string.ui_network_block_link)) to { changeRule(url, false, !link) }
+        } else choices += activity.getString(R.string.ui_play_using_app) to { actions.play(url) }
+        choices += activity.getString(R.string.ref_download_manual_accept) to { actions.download(url) }
+        choices += activity.getString(R.string.ref_closed_tabs_clear) to {
+            dialogs.show(BrowserDialog(activity, activity.getString(R.string.ref_closed_tabs_clear), activity.getString(R.string.ref_closed_tabs_confirm_clear)).positive(activity.getString(android.R.string.ok)) { actions.clear(tab); true }.negative())
         }
-        choices += "复制链接" to {
+        choices += activity.getString(R.string.ref_adblock_page_copy_link) to {
             val value = if (resources) url else url.substringAfter("://")
-            activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("链接", value))
-            toast("已复制链接")
+            activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.ref_script_resource_url), value))
+            toast(activity.getString(R.string.ref_context_action_link_copied))
         }
-        choices += "分享" to { actions.share(url) }
+        choices += activity.getString(R.string.ref_menu_share) to { actions.share(url) }
         val dialog = BrowserDialog(activity).items(choices.map { it.first }) { index -> choices[index].second() }
         WebTouchPoint.last(view)?.let { dialog.anchoredAt(it.x, it.y) }
         dialogs.show(dialog)
@@ -60,8 +62,9 @@ class NetworkContextMenu(private val activity: Activity, private val rules: Cust
         BrowserExecutors.persistence.execute {
             val result = runCatching { rules.set(url, domain, blocked) }
             activity.runOnUiThread {
-                if (!activity.isDestroyed) toast(if (result.isFailure) "操作失败" else
-                    (if (blocked) "拦截了：" else "放行了：") + (if (domain) Uri.parse(url).host else url.substringAfter("://")) + "\n刷新网页生效。")
+                if (!activity.isDestroyed) toast(if (result.isFailure) activity.getString(R.string.ref_external_app_failed) else
+                    activity.getString(if (blocked) R.string.ui_network_block_added else R.string.ui_network_allow_added,
+                        if (domain) Uri.parse(url).host.orEmpty() else url.substringAfter("://")))
             }
         }
     }

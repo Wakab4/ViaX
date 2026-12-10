@@ -1,5 +1,7 @@
 package moe.via.browser.feature.readaloud
 
+import moe.via.browser.R
+
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -33,21 +35,21 @@ class ReadAloudController(private val activity: ThemedActivity, private val pare
     fun start(tab: BrowserTab) {
         val view = tab.liveView ?: return
         if (!view.isShown) return
-        if (!view.settings.javaScriptEnabled) { messages.show("仅在允许 JavaScript 运行时支持"); return }
-        if (manager.engineState == SpeechState.FAILED) { messages.show("文字转语音引擎加载失败"); return }
-        messages.show("稍等片刻…")
+        if (!view.settings.javaScriptEnabled) { messages.show(activity.getString(R.string.ref_reader_requires_javascript)); return }
+        if (manager.engineState == SpeechState.FAILED) { messages.show(activity.getString(R.string.ui_tts_failed)); return }
+        messages.show(activity.getString(R.string.ref_ai_page_wait))
         val request = ++epoch
         val url = tab.url
         val title = tab.title
         view.evaluateJavascript(EXTRACT) { raw ->
             if (disposed || request != epoch || tab.liveView !== view || tab.url != url) return@evaluateJavascript
             val segments = ReadAloudText.parse(raw)
-            if (segments.isEmpty()) { messages.show("无法朗读该网页"); return@evaluateJavascript }
+            if (segments.isEmpty()) { messages.show(activity.getString(R.string.ui_read_aloud_failed)); return@evaluateJavascript }
             val task = ReadAloudTask(UUID.randomUUID().toString().replace("-", ""), url, title, segments)
             taskId = task.id
             manager.replace(task)
-            if (ReadAloudCommands.play(activity, task.id)) messages.show("开始朗读", "查看", ::show)
-            else messages.show("操作失败")
+            if (ReadAloudCommands.play(activity, task.id)) messages.show(activity.getString(R.string.ui_start_read_aloud), activity.getString(R.string.ref_saved_view), ::show)
+            else messages.show(activity.getString(R.string.ref_external_app_failed))
             updateBar(task)
         }
     }
@@ -77,9 +79,11 @@ class ReadAloudController(private val activity: ThemedActivity, private val pare
     }
 
     fun restore(state: Bundle) {
-        taskId = state.getString("id")?.takeIf { it == manager.snapshot()?.id }
+        val task = manager.snapshot()
+        taskId = state.getString("id")?.takeIf { it == task?.id }
         barY = state.getInt("y", -1)
-        updateBar(manager.snapshot())
+        updateBar(task)
+        if (task != null && taskId == task.id) ReadAloudNotification(activity).refreshVisible(task)
     }
 
     fun rebind() {

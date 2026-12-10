@@ -1,5 +1,7 @@
 package moe.via.browser.feature.sync.ui
 
+import moe.via.browser.feature.sync.network.CloudPasswordException
+
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
@@ -48,7 +50,7 @@ class CloudSyncFragment : SyncChildFragment() {
         val window = CloudLoginDialog(requireActivity() as ThemedActivity, account.serverIndex, account.username) { user, password ->
             waiting<Result<CloudLoginResult>>({ done -> manager.loginCloud(user, password, done) }) { result ->
                 result.onSuccess { if (it.registered) message(R.string.ref_sync_page_registered) }
-                    .onFailure { message(if (it.message == "密码错误。") R.string.ref_sync_page_password_wrong else R.string.ref_sync_page_server_error) }
+                    .onFailure { message(if (it is CloudPasswordException) R.string.ref_sync_page_password_wrong else R.string.ref_sync_page_server_error) }
                 render()
             }
         }
@@ -77,7 +79,7 @@ class CloudSyncFragment : SyncChildFragment() {
                 if (password.isEmpty()) message(R.string.ref_sync_page_password_required) else {
                     waiting<Result<Unit>>({ done -> manager.deleteCloudAccount(password, done) }) { result ->
                         result.onSuccess { notice(R.string.ref_sync_page_delete, R.string.ref_sync_page_delete_success) }
-                            .onFailure { message(if (it.message == "密码错误。") R.string.ref_sync_page_password_wrong else R.string.ref_sync_page_server_error) }
+                            .onFailure { message(if (it is CloudPasswordException) R.string.ref_sync_page_password_wrong else R.string.ref_sync_page_server_error) }
                         render()
                     }
                 }

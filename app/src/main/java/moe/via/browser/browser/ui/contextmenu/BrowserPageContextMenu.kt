@@ -148,11 +148,11 @@ class BrowserPageContextMenu(private val activity: Activity, private val host: H
 
     private fun showInfo(target: ContextMenuTarget) {
         val body = buildList {
-            if (target.pageTitle.isNotEmpty()) add("标题：\n${target.pageTitle}")
-            if (target.pageUrl.isNotEmpty()) add("页面链接：\n${target.pageUrl}")
-            if (!target.link.isNullOrEmpty()) add("选中链接：\n${target.link}")
+            if (target.pageTitle.isNotEmpty()) add(activity.getString(R.string.ui_page_info_title, target.pageTitle))
+            if (target.pageUrl.isNotEmpty()) add(activity.getString(R.string.ui_page_info_url, target.pageUrl))
+            if (!target.link.isNullOrEmpty()) add(activity.getString(R.string.ui_page_info_link, target.link.orEmpty()))
         }.joinToString("\n\n")
-        dialogs.show(BrowserDialog(activity, "页面信息", body).positive("确定"))
+        dialogs.show(BrowserDialog(activity, activity.getString(R.string.settings_context_page_info), body).positive(activity.getString(android.R.string.ok)))
     }
 
     private fun copy(text: String, copied: String) {

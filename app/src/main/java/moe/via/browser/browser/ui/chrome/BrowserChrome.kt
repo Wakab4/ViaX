@@ -136,7 +136,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
         topLeft = ImageView(activity).apply {
             icons.image(this, R.drawable.ref_ic_search)
             imageTintList = android.content.res.ColorStateList.valueOf(activity.palette.icon)
-            contentDescription = "搜索"
+            contentDescription = activity.getString(R.string.ref_home_search_title)
             setPadding(dp(13), 0, dp(13), 0)
             applyIconFeedback()
             setOnClickListener { actions.onPageInfo() }
@@ -160,7 +160,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
         topRight = ImageView(activity).apply {
             icons.image(this, R.drawable.ref_ic_reload)
             imageTintList = android.content.res.ColorStateList.valueOf(activity.palette.icon)
-            contentDescription = "刷新"
+            contentDescription = activity.getString(R.string.ui_reload)
             setPadding(dp(13), 0, dp(13), 0)
             applyIconFeedback()
             setOnClickListener {
@@ -200,11 +200,11 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
         backgroundSurfaces += bottomHolder
         foregroundSurfaces += top
         foregroundSurfaces += bottom
-        backButton = bottom.icon(R.drawable.ref_ic_back, "网页后退") { actions.onBack() }
+        backButton = bottom.icon(R.drawable.ref_ic_back, activity.getString(R.string.settings_action_back)) { actions.onBack() }
         backButton.setOnLongClickListener { actions.onLongPress(ActionBinding.LONG_PRESS_BACK) }
-        forwardButton = bottom.icon(R.drawable.ref_ic_forward, "网页前进") { actions.onForward() }
+        forwardButton = bottom.icon(R.drawable.ref_ic_forward, activity.getString(R.string.settings_action_forward)) { actions.onForward() }
         forwardButton.setOnLongClickListener { actions.onLongPress(ActionBinding.LONG_PRESS_FORWARD) }
-        bottom.icon(R.drawable.ref_ic_home, "主页") { actions.onHome() }
+        bottom.icon(R.drawable.ref_ic_home, activity.getString(R.string.ref_home_page_title)) { actions.onHome() }
             .setOnLongClickListener { actions.onLongPress(ActionBinding.LONG_PRESS_HOME) }
         tabsCount = bottom.tabIcon()
         (tabsCount.parent as View).setOnLongClickListener { button ->
@@ -212,7 +212,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
             if (handled && !disposed && button.isShown) bounceTabsButton(button)
             handled
         }
-        bottom.icon(R.drawable.ref_ic_menu, "菜单") { actions.onMenu() }
+        bottom.icon(R.drawable.ref_ic_menu, activity.getString(R.string.settings_menu)) { actions.onMenu() }
             .setOnLongClickListener { actions.onLongPress(ActionBinding.LONG_PRESS_MENU) }
         bottomHolder.addView(bottom, FrameLayout.LayoutParams(
             -1, dp(48), Gravity.CENTER))
@@ -302,7 +302,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
             currentUrl.startsWith("https://") -> R.drawable.ref_ic_lock
             else -> R.drawable.ref_ic_search
         })
-        topLeft.contentDescription = if (readerHint && !home) "打开阅读模式" else "网站信息"
+        topLeft.contentDescription = if (readerHint && !home) activity.getString(R.string.ui_open_reader) else activity.getString(R.string.ui_website_info)
     }
 
     fun showPage(view: View) {
@@ -382,7 +382,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
         forwardButton.alpha = 1f
         tabsCount.text = if (count > 99) ":)" else count.toString()
         tabsCount.tag = tabsCount.text
-        (tabsCount.parent as View).contentDescription = "$count 个打开的标签"
+        (tabsCount.parent as View).contentDescription = activity.getString(R.string.ui_open_tabs, count)
     }
 
     fun updateProgress(value: Int, isHome: Boolean) {
@@ -399,7 +399,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
             progressLoading -> R.drawable.ref_ic_close
             else -> R.drawable.ref_ic_reload
         })
-        topRight.contentDescription = when { home -> "扫描二维码"; progressLoading -> "停止加载"; else -> "刷新" }
+        topRight.contentDescription = when { home -> activity.getString(R.string.ref_menu_scan); progressLoading -> activity.getString(R.string.ui_stop_loading); else -> activity.getString(R.string.ui_reload) }
     }
 
     fun captureProgressState(): ChromeProgressState = ChromeProgressState(loadingProgress.capture(), progressLoading)
@@ -542,7 +542,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
         val button = FrameLayout(activity).apply {
             isClickable = true
             isFocusable = true
-            contentDescription = "标签页"
+            contentDescription = activity.getString(R.string.ref_tab_switcher_title)
             applyIconFeedback()
             setOnClickListener { actions.onTabs() }
         }

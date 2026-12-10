@@ -1,5 +1,8 @@
 package moe.via.browser.feature.backup.archive
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import moe.via.browser.core.files.NativeStreams
 import moe.via.browser.core.logging.NativeLog
@@ -45,7 +48,7 @@ class BackupArchive(context: Context) {
                 val buffer = ByteArray(8192); var total = 0L; var count = 0
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    check(++count <= 4096) { "备份文件数量过多" }
+                    check(++count <= 4096) { AppStrings.getString(R.string.ui_backup_too_many_files) }
                     val name = entry.name
                     val accepted = !entry.isDirectory && flatName(name) && recognized(name)
                     val target = if (accepted) File(directory, name).canonicalFile.also { check(it.parentFile == directory) } else null
@@ -54,14 +57,14 @@ class BackupArchive(context: Context) {
                     try { while (true) {
                         val read = zip.read(buffer); if (read < 0) break
                         size += read; total += read
-                        check(size <= 128L * 1024 * 1024 && total <= 512L * 1024 * 1024) { "备份文件过大" }
+                        check(size <= 128L * 1024 * 1024 && total <= 512L * 1024 * 1024) { AppStrings.getString(R.string.ui_backup_too_large) }
                         output?.write(buffer, 0, read)
                     } } finally { output?.close() }
                     if (target != null) files[name] = target
                     zip.closeEntry()
                 }
             }
-            check(files.keys.any { name -> BackupData.entries.any { it.fileName == name } } || "data-for-older-versions.txt" in files) { "无效的备份文件" }
+            check(files.keys.any { name -> BackupData.entries.any { it.fileName == name } } || "data-for-older-versions.txt" in files) { AppStrings.getString(R.string.ui_backup_invalid) }
             return PreparedBackup(directory, files.toMap())
         } catch (error: Exception) { PreparedBackup(directory, emptyMap()).close(); throw error }
     }
@@ -79,8 +82,8 @@ class BackupArchive(context: Context) {
                         BackupData.CLOSED_TABS -> codec.importClosedTabs(file.readText())
                         BackupData.SETTINGS -> codec.restoreSettings(file, prepared.files)
                         BackupData.PASSWORDS -> {
-                            check(password != null) { "未提供解密密码" }
-                            val saltFile = prepared.files["info.enc"] ?: error("缺少加密备份信息")
+                            check(password != null) { AppStrings.getString(R.string.ui_backup_decryption_password) }
+                            val saltFile = prepared.files["info.enc"] ?: error(AppStrings.getString(R.string.ui_backup_metadata_missing))
                             val salt = InternalBackupProtocol.decodeSalt(saltFile.readBytes())
                             val effective = InternalBackupProtocol.password(password)
                             try { PasswordRepository(app).use { repository -> file.inputStream().use { PasswordBackup.importEncrypted(repository, it, effective, salt) } } }
@@ -89,13 +92,13 @@ class BackupArchive(context: Context) {
                     }
                 }
                 results += result.fold({ BackupItemResult(data, it) }, {
-                    BackupItemResult(data, error = if (data == BackupData.PASSWORDS) "保存的密码未导入，请检查解密密码" else "${data.title}导入失败")
+                    BackupItemResult(data, error = if (data == BackupData.PASSWORDS) AppStrings.getString(R.string.ui_backup_passwords_skipped) else AppStrings.getString(R.string.ui_backup_item_import_failed, AppStrings.getString(data.title)))
                 })
             }
         }
         if (results.isEmpty()) prepared.files["data-for-older-versions.txt"]?.let { file ->
             val result = runCatching { check(legacyImport != null); legacyImport.invoke(file.readText()) }
-            results += result.fold({ BackupItemResult(BackupData.SETTINGS, it) }, { BackupItemResult(BackupData.SETTINGS, error = "旧版备份导入失败") })
+            results += result.fold({ BackupItemResult(BackupData.SETTINGS, it) }, { BackupItemResult(BackupData.SETTINGS, error = AppStrings.getString(R.string.ui_backup_legacy_failed)) })
         }
         return BackupResult(results)
     }

@@ -1,5 +1,8 @@
 package moe.via.browser.feature.sync.network
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.net.Uri
 import android.util.Xml
 import moe.via.browser.feature.sync.model.SyncCredentials
@@ -34,7 +37,7 @@ internal class WebDavTransport(
         }
     }
     fun download(path: String): ByteArray {
-        if (!exists(path)) throw SyncNetworkException("远端文件不存在。", 404)
+        if (!exists(path)) throw SyncNetworkException(AppStrings.getString(R.string.ui_sync_remote_missing), 404)
         return request("GET", path).use {
             requireSuccess(it)
             it.body?.bytes() ?: ByteArray(0)
@@ -80,7 +83,7 @@ internal class WebDavTransport(
             if (!retry) return response
             response.close(); url = finalUrl
         }
-        throw SyncNetworkException("身份验证失败。", 401)
+        throw SyncNetworkException(AppStrings.getString(R.string.ui_sync_auth_error), 401)
     }
     private fun target(path: String): HttpUrl = base.newBuilder().addPathSegments(path.trimStart('/')).build()
     private fun requireSuccess(response: Response) {

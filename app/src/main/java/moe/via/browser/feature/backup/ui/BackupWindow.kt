@@ -1,5 +1,7 @@
 package moe.via.browser.feature.backup.ui
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.theme.fonts.NativeTypography
 
 import android.content.Intent
@@ -56,9 +58,9 @@ internal class BackupWindow(private val activity: ThemedActivity, private val ow
         }
     }
     private fun selection(state: BackupSnapshot) {
-        val value = BrowserDialog(activity, "导出数据")
-            .multipleChoice(BackupData.entries.map { it.title }, state.selection.map { BackupData.entries.indexOf(it) }.toSet())
-            .positive("确定") { current ->
+        val value = BrowserDialog(activity, activity.getString(R.string.settings_data_export))
+            .multipleChoice(BackupData.entries.map { activity.getString(it.title) }, state.selection.map { BackupData.entries.indexOf(it) }.toSet())
+            .positive(activity.getString(android.R.string.ok)) { current ->
                 owner.beginExport(current.selectedIndices.mapNotNull { BackupData.entries.getOrNull(it) }.toSet()); true
             }.negative { owner.cancel(); true }
         show(value, owner::cancel)
@@ -66,7 +68,7 @@ internal class BackupWindow(private val activity: ThemedActivity, private val ow
     private fun authenticate() {
         if (authActive) return
         authActive = true
-        authentication.authenticate("导出数据", "解锁设备来导出密码", {
+        authentication.authenticate(activity.getString(R.string.settings_data_export), activity.getString(R.string.ref_password_csv_export_auth_description), {
             authActive = false; if (!closed && !authSuspended) owner.authenticated(true)
         }, {
             authActive = false; if (!closed && !authSuspended) owner.authenticated(false)
@@ -77,10 +79,10 @@ internal class BackupWindow(private val activity: ThemedActivity, private val ow
     }
     private fun password(state: BackupSnapshot) {
         val exporting = state.phase == BackupPhase.EXPORT_PASSWORD
-        val value = BrowserDialog(activity, if (exporting) "输入密码" else "验证密码",
-            if (exporting) "你正在导出隐私数据，请输入密码以加密数据。请牢记密码，如果密码丢失，你将无法导入其中加密的数据。"
-            else "你导入的数据包含加密内容，请输入密码用以解密数据。如果密码错误，将只导入其中未加密的数据。")
-        val editor = value.field("", "密码")
+        val value = BrowserDialog(activity, if (exporting) activity.getString(R.string.ui_enter_password) else activity.getString(R.string.ui_verify_password),
+            if (exporting) activity.getString(R.string.ui_backup_encrypt_help)
+            else activity.getString(R.string.ui_backup_decrypt_help))
+        val editor = value.field("", activity.getString(R.string.ref_password_page_password))
         editor.isSaveEnabled = false; editor.isSaveFromParentEnabled = false
         editor.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
         val draft = owner.passwordDraft()
@@ -91,7 +93,7 @@ internal class BackupWindow(private val activity: ThemedActivity, private val ow
             override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(value: Editable?) = capturePassword()
         }.also(editor::addTextChangedListener)
-        value.positive("确定") { acceptPassword(); true }.negative { owner.cancel(); true }
+        value.positive(activity.getString(android.R.string.ok)) { acceptPassword(); true }.negative { owner.cancel(); true }
         show(value, owner::cancel)
     }
     private fun acceptPassword() {
@@ -102,13 +104,13 @@ internal class BackupWindow(private val activity: ThemedActivity, private val ow
         val locale = Locale.getDefault()
         val pattern = when (locale.country) { "US" -> "MMddyyyy"; "UK" -> "ddMMyyyy"; else -> "yyyyMMdd" }
         val label = activity.applicationInfo.loadLabel(activity.packageManager)
-        documents.export("${label}_导出数据_${SimpleDateFormat(pattern, locale).format(Date())}.zip")
+        documents.export(activity.getString(R.string.ui_backup_filename, label, SimpleDateFormat(pattern, locale).format(Date())))
     }
     private fun waiting() {
         val content = LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(24), dp(20), dp(24), dp(20))
             addView(ProgressBar(activity), LinearLayout.LayoutParams(dp(32), dp(32)))
-            addView(NativeTypography.text(activity).apply { text = "稍等片刻…"; textSize = 14f; setTextColor(activity.palette.text) },
+            addView(NativeTypography.text(activity).apply { text = activity.getString(R.string.ref_ai_page_wait); textSize = 14f; setTextColor(activity.palette.text) },
                 LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(20) })
         }
         val value = BrowserDialog(activity).custom(content)
@@ -119,11 +121,11 @@ internal class BackupWindow(private val activity: ThemedActivity, private val ow
         if (result.failure != null) { messages.show(result.failure); owner.acknowledge(); return }
         val errors = result.result?.errors.orEmpty()
         if (errors.isNotEmpty()) {
-            show(BrowserDialog(activity, if (result.exporting) "导出失败" else "导入失败", errors.joinToString("\n") { it.error.orEmpty() })
-                .positive("确定") { owner.acknowledge(); true }, owner::acknowledge)
+            show(BrowserDialog(activity, if (result.exporting) activity.getString(R.string.ui_export_failed) else activity.getString(R.string.ui_import_failed), errors.joinToString("\n") { it.error.orEmpty() })
+                .positive(activity.getString(android.R.string.ok)) { owner.acknowledge(); true }, owner::acknowledge)
         } else if (result.path != null) {
-            show(BrowserDialog(activity, "提示", "导出数据到：${result.path}").positive("确定") { owner.acknowledge(); true }, owner::acknowledge)
-        } else { messages.show(if (result.exporting) "数据已导出" else "数据已导入"); owner.acknowledge() }
+            show(BrowserDialog(activity, activity.getString(R.string.ref_first_run_hint), activity.getString(R.string.ui_backup_exported_path, result.path.orEmpty())).positive(activity.getString(android.R.string.ok)) { owner.acknowledge(); true }, owner::acknowledge)
+        } else { messages.show(if (result.exporting) activity.getString(R.string.ui_data_exported) else activity.getString(R.string.ui_data_imported)); owner.acknowledge() }
     }
     private fun show(value: BrowserDialog, cancelled: (() -> Unit)? = null) {
         dialog = value
@@ -157,7 +159,7 @@ internal class BackupWindow(private val activity: ThemedActivity, private val ow
         return documents.onActivityResult(request, result, data)
     }
     fun permissions(request: Int, results: IntArray) = documents.onRequestPermissionsResult(request, results)
-    fun interrupted() = messages.show("操作已中断，请重新选择备份文件或导出目标")
+    fun interrupted() = messages.show(activity.getString(R.string.ui_backup_interrupted))
     fun pause(recreating: Boolean) {
         capture()
         if (recreating) { authSuspended = true; authActive = false; authentication.cancel() }

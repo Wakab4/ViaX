@@ -42,7 +42,7 @@ class ReadAloudDialog(private val activity: Activity) :
     private val controls = LinearLayout(activity)
     private val empty = NativeTypography.text(activity)
     private val speed = ReadAloudSpeedControl(activity, manager::setRate)
-    private val play = icon(R.drawable.ref_tts_play, "恢复") { togglePlayback() }
+    private val play = icon(R.drawable.ref_tts_play, activity.getString(R.string.ref_download_ui_resume)) { togglePlayback() }
     private var task: ReadAloudTask? = null
     private var pendingIndex = -1
     private var followAfter = 0L
@@ -100,7 +100,7 @@ class ReadAloudDialog(private val activity: Activity) :
     private fun buildContent() {
         root.clipToOutline = true
         empty.apply {
-            text = "空空如也…"
+            text = activity.getString(R.string.ref_ai_dialog_missing_message)
             gravity = Gravity.CENTER
             textSize = 22f
             setTextColor(activity.palette.secondary)
@@ -135,9 +135,9 @@ class ReadAloudDialog(private val activity: Activity) :
         }
         root.addView(list, FrameLayout.LayoutParams(-1, -1).apply { bottomMargin = activity.dp(48) })
         controls.apply { orientation = LinearLayout.HORIZONTAL }
-        val settings = icon(R.drawable.ref_tts_settings, "设置", ::openSystemSettings)
-        val previous = icon(R.drawable.ref_tts_previous, "倒带") { queueJump(-1) }
-        val next = icon(R.drawable.ref_tts_next, "快进") { queueJump(1) }
+        val settings = icon(R.drawable.ref_tts_settings, activity.getString(R.string.ref_menu_settings), ::openSystemSettings)
+        val previous = icon(R.drawable.ref_tts_previous, activity.getString(R.string.ui_rewind)) { queueJump(-1) }
+        val next = icon(R.drawable.ref_tts_next, activity.getString(R.string.ui_fast_forward)) { queueJump(1) }
         controls.addView(settings, controlCell())
         controls.addView(speed.slider, LinearLayout.LayoutParams(0, -1, 4f))
         controls.addView(previous, controlCell())
@@ -166,7 +166,7 @@ class ReadAloudDialog(private val activity: Activity) :
         if (changedContent) adapter.replace(value?.segments.orEmpty())
         val playing = value != null && value.segmentIndex in value.segments.indices && value.playing
         play.setImageResource(if (playing) R.drawable.ref_tts_pause else R.drawable.ref_tts_play)
-        play.contentDescription = if (playing) "暂停" else "恢复"
+        play.contentDescription = if (playing) activity.getString(R.string.ref_download_ui_pause) else activity.getString(R.string.ref_download_ui_resume)
         if (value != null && pendingIndex < 0) highlight(value.segmentIndex, !changedContent)
     }
 
@@ -202,9 +202,9 @@ class ReadAloudDialog(private val activity: Activity) :
             activity.startActivity(Intent("com.android.settings.TTS_SETTINGS")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: android.content.ActivityNotFoundException) {
-            BrowserMessages.show(activity, "操作失败")
+            BrowserMessages.show(activity, activity.getString(R.string.ref_external_app_failed))
         } catch (_: SecurityException) {
-            BrowserMessages.show(activity, "操作失败")
+            BrowserMessages.show(activity, activity.getString(R.string.ref_external_app_failed))
         }
     }
 
@@ -213,7 +213,7 @@ class ReadAloudDialog(private val activity: Activity) :
         followAfter = SystemClock.elapsedRealtime() + 3000L
         activity.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText(null, paragraph))
-        BrowserMessages.show(activity, "已复制文本")
+        BrowserMessages.show(activity, activity.getString(R.string.ref_context_action_text_copied))
     }
 
     private fun icon(resource: Int, description: String, action: () -> Unit) = ImageView(activity).apply {

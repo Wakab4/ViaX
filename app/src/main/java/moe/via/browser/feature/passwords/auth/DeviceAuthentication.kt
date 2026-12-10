@@ -1,5 +1,7 @@
 package moe.via.browser.feature.passwords.auth
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.message.BrowserMessages
 
 import android.app.Activity
@@ -36,7 +38,7 @@ class DeviceAuthentication private constructor(private val activity: Activity, o
             when {
                 Build.VERSION.SDK_INT >= 30 -> builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                 Build.VERSION.SDK_INT >= 29 -> builder.setDeviceCredentialAllowed(true)
-                else -> builder.setNegativeButton("使用设备凭据", activity.mainExecutor) { _, _ ->
+                else -> builder.setNegativeButton(activity.getString(R.string.ui_device_credentials), activity.mainExecutor) { _, _ ->
                     if (current == generation && pending != null) credentialFromPrompt(title, description)
                 }
             }
@@ -80,7 +82,7 @@ class DeviceAuthentication private constructor(private val activity: Activity, o
         val intent = keyguard.createConfirmDeviceCredentialIntent(title, description)
         if (intent == null) { success(false); return }
         try { credentialLauncher?.launch(intent) ?: activity.startActivityForResult(intent, CREDENTIAL_REQUEST) }
-        catch (_: Exception) { error("无法确认设备凭据") }
+        catch (_: Exception) { error(activity.getString(R.string.ui_device_credentials_error)) }
     }
 
     fun onActivityResult(request: Int, result: Int): Boolean {

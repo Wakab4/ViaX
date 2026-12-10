@@ -1,5 +1,8 @@
 package moe.via.browser.feature.passwords.format
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import moe.via.browser.feature.passwords.crypto.PasswordCipher
 import moe.via.browser.feature.passwords.crypto.PasswordCryptoException
 import moe.via.browser.feature.passwords.data.PasswordRepository
@@ -41,13 +44,13 @@ object PasswordBackup {
             var offset = 0
             while (offset < iv.size) {
                 val read = input.read(iv, offset, iv.size - offset)
-                if (read < 0) throw PasswordCryptoException("密码备份格式无效。")
+                if (read < 0) throw PasswordCryptoException(AppStrings.getString(R.string.ui_password_backup_invalid))
                 if (read > 0) offset += read
             }
             val cipher = PasswordCipher.cipher(Cipher.DECRYPT_MODE, key, iv)
             return InputStreamReader(DecryptingInput(input, cipher)).use { repository.importCsv(it) }
         } catch (error: PasswordCryptoException) { throw error }
-        catch (error: Exception) { throw PasswordCryptoException("无法解密密码备份，请检查密码。", error) }
+        catch (error: Exception) { throw PasswordCryptoException(AppStrings.getString(R.string.ui_password_backup_decrypt), error) }
         finally { key.fill(0) }
     }
 

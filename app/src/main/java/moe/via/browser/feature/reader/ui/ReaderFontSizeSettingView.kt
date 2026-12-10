@@ -27,7 +27,7 @@ internal class ReaderFontSizeSettingView(context: Context, initialSize: Int, com
     }
     private val preview = NativeTypography.text(context).apply {
         id = PREVIEW_ID; minHeight = dp(36); maxLines = 3; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_LOCALE
-        text = if (Locale.getDefault().country.equals("CN", true)) "莫忧世事兼身事，须著人间比梦间。" else "Less is more."
+        text = context.getString(R.string.settings_night_sample)
         setTextColor(context.palette.text)
         setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimensionPixelSize(R.dimen.page_info_title_size).toFloat())
         val inset = dp(16)

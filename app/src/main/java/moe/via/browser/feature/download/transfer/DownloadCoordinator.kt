@@ -1,5 +1,7 @@
 package moe.via.browser.feature.download.transfer
 
+import moe.via.browser.R
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -92,7 +94,7 @@ class DownloadCoordinator private constructor(private val context: Context) {
     }
     fun resumeAfterDirectory(id: Long, restart: Boolean) = command {
         try {
-            check(id !in jobs) { "请先暂停下载" }
+            check(id !in jobs) { context.getString(R.string.ui_pause_download_first) }
             val task = repository.get(id) ?: return@command
             val accessible = DownloadDirectories(context).hasAccess(android.net.Uri.parse(task.target)) && files.exists(task)
             if (!accessible) {
@@ -143,8 +145,8 @@ class DownloadCoordinator private constructor(private val context: Context) {
     }
     fun rename(id: Long, name: String, completed: (Result<Unit>) -> Unit) = command {
         val result = runCatching {
-            check(id !in jobs) { "请先暂停下载" }
-            val task = repository.get(id) ?: error("任务不存在")
+            check(id !in jobs) { context.getString(R.string.ui_pause_download_first) }
+            val task = repository.get(id) ?: error(context.getString(R.string.ui_download_missing))
             if (task.name.equals(name, true)) return@runCatching
             val target = files.rename(task, name)
             val dot = name.lastIndexOf('.')
@@ -171,7 +173,10 @@ class DownloadCoordinator private constructor(private val context: Context) {
                         repository.get(next.id)?.let(files::publish)
                         repository.complete(next.id)
                     }
-                } catch (error: Exception) { repository.state(next.id, DownloadState.FAILED, "无法保存下载文件：${error.message}") }
+                } catch (error: Exception) {
+                    val failure = if (error is DownloadFailure) error else DownloadFailure(12, cause = error)
+                    repository.state(next.id, DownloadState.FAILED, failure.message)
+                }
                 command {
                     jobs.remove(next.id)
                     pendingDelete.remove(next.id)?.let { runCatching { delete(next.id, it) } }

@@ -1,5 +1,8 @@
 package moe.via.browser.feature.download.transfer
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -63,5 +66,5 @@ class ContentDownloadSink(private val context: Context, private val uri: Uri) : 
         catch (error: Exception) { output.close(); throw error }
     }
     private fun stream(): FileOutputStream = ParcelFileDescriptor.AutoCloseOutputStream(
-        context.contentResolver.openFileDescriptor(uri, "rw") ?: error("无法打开下载文件"))
+        context.contentResolver.openFileDescriptor(uri, "rw") ?: error(AppStrings.getString(R.string.ui_download_open_error)))
 }

@@ -1,5 +1,8 @@
 package moe.via.browser.feature.about.document
 
+import moe.via.browser.core.localization.AppStrings
+import moe.via.browser.R
+
 import android.content.Context
 import moe.via.browser.feature.internalpages.GeneratedPageDirtyState
 import moe.via.browser.feature.internalpages.GeneratedPageFiles
@@ -26,7 +29,7 @@ class AboutDocument(context: Context) {
         append(options.quote.replace("\n", "</p><p>"))
         append("</p><h1>").append(options.contactTitle).append("</h1>")
         if (options.showWebsite) append("<p><a href=\"http://viayoo.com/\">").append(options.websiteLabel).append("</a></p>")
-        if (options.showQqGroup) append("<p><a href=\"http://viayoo.com/contact/qqgroup/\">官方鹅群</a></p>")
+        if (options.showQqGroup) append("<p><a href=\"http://viayoo.com/contact/qqgroup/\">").append(AppStrings.getString(R.string.ui_qq_group)).append("</a></p>")
         append("<p><a href=\"https://t.me/viatg\">Telegram</a></p><p><a href=\"https://github.com/tuyafeng/Via\">")
         append(options.translateLabel).append("</a></p><p><a href=\"").append(options.termsUrl).append("\">")
         append(options.termsLabel).append("</a></p><p><a href=\"").append(options.privacyUrl).append("\">")

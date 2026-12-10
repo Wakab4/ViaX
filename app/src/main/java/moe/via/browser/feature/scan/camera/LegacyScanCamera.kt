@@ -2,6 +2,9 @@
 
 package moe.via.browser.feature.scan.camera
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.graphics.ImageFormat
 import android.hardware.Camera
 import android.os.Handler
@@ -60,7 +63,7 @@ internal class LegacyScanCamera(private val callbacks: Callbacks) : AutoCloseabl
             if (closed || token != generation || !holder.surface.isValid) return@post
             try {
                 val count = Camera.getNumberOfCameras()
-                check(count > 0) { "无相机" }
+                check(count > 0) { AppStrings.getString(R.string.ref_scan_page_no_camera) }
                 val info = Camera.CameraInfo()
                 val id = (0 until count).firstOrNull { index ->
                     Camera.getCameraInfo(index, info)
@@ -70,20 +73,20 @@ internal class LegacyScanCamera(private val callbacks: Callbacks) : AutoCloseabl
                 val degrees = when (displayRotation) { Surface.ROTATION_90 -> 90; Surface.ROTATION_180 -> 180; Surface.ROTATION_270 -> 270; else -> 0 }
                 val mirrored = info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT
                 val rotation = if (mirrored) (360 - (info.orientation + degrees) % 360) % 360 else (info.orientation - degrees + 360) % 360
-                val source = Camera.open(id) ?: error("无法打开相机")
+                val source = Camera.open(id) ?: error(AppStrings.getString(R.string.ui_camera_open_error))
                 camera = source
                 runningToken = token
                 zoomUnavailable = false
                 source.setDisplayOrientation(rotation)
                 configure(source, viewportWidth, viewportHeight, rotation)
                 val params = source.parameters
-                val size = params.previewSize ?: error("相机没有可用预览")
+                val size = params.previewSize ?: error(AppStrings.getString(R.string.ui_camera_preview_unavailable))
                 val modes = params.supportedFlashModes.orEmpty()
                 val torch = Camera.Parameters.FLASH_MODE_TORCH in modes || Camera.Parameters.FLASH_MODE_ON in modes
                 source.setErrorCallback { error, _ ->
                     cameraHandler.post {
                         if (token == generation && source === camera) {
-                            releaseCamera(); report(token, IllegalStateException("相机不可用 ($error)"))
+                            releaseCamera(); report(token, IllegalStateException(AppStrings.getString(R.string.ui_camera_error_code, error)))
                         }
                     }
                 }
@@ -91,7 +94,7 @@ internal class LegacyScanCamera(private val callbacks: Callbacks) : AutoCloseabl
                 source.startPreview()
                 previewInfo = ScanPreviewInfo(size.width, size.height, rotation, mirrored, torch, false)
                 applyTorch(source, requestedTorch)
-                val ready = previewInfo ?: error("预览初始化失败")
+                val ready = previewInfo ?: error(AppStrings.getString(R.string.ui_camera_preview_error))
                 main.post { if (!closed && token == generation) callbacks.ready(ready) }
                 cameraHandler.post(autofocus)
                 requestFrame(source, token)

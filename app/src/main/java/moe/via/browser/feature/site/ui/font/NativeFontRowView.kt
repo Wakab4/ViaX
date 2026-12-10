@@ -23,7 +23,7 @@ internal class NativeFontRowView(private val activity: Activity) : RelativeLayou
     }
     private val slider = NativeSiteSeekBar(activity)
     private val sample = NativeSettingViews.label(activity).apply {
-        text = NativeSiteEntryDialogs.sample(); minHeight = dp(36); maxLines = 3
+        text = NativeSiteEntryDialogs.sample(activity); minHeight = dp(36); maxLines = 3
         setPadding(dp(16), dp(16), dp(16), dp(16))
         background = GradientDrawable().apply { setColor(0x30808080); cornerRadius = dp(8).toFloat() }
     }

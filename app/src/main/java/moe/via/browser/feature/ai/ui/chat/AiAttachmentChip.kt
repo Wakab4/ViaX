@@ -29,7 +29,7 @@ internal class AiAttachmentChip(context: Context, onRemove: () -> Unit) : Linear
         setSingleLine(); ellipsize = TextUtils.TruncateAt.END
         minWidth = dp(56); maxWidth = dp(120)
     }
-    private val clear = context.chatIcon(R.drawable.ref_ic_close, "移除网页", ::removeClicked).apply {
+    private val clear = context.chatIcon(R.drawable.ref_ic_close, context.getString(R.string.ui_remove_page), ::removeClicked).apply {
         setPadding(dp(9), dp(9), dp(9), dp(9))
         setBackgroundResource(R.drawable.ref_ai_chat_circle_feedback)
     }

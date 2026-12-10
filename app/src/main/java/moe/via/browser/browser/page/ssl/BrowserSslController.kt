@@ -1,5 +1,7 @@
 package moe.via.browser.browser.page.ssl
 
+import moe.via.browser.R
+
 import android.app.Activity
 import android.net.http.SslError
 import android.os.Looper
@@ -45,8 +47,8 @@ class BrowserSslController(private val activity: Activity, private val preferenc
         warnings[key]?.let { it.requests += Request(view, handler); return }
         val pending = Warning(mutableListOf(Request(view, handler)))
         warnings[key] = pending
-        val errors = SslWarning.lines(error)
-        val message = "与 ${host.ifEmpty { "该网站" }} 的连接不安全：\n$errors\n是否继续？"
+        val errors = SslWarning.lines(activity, error)
+        val message = activity.getString(R.string.ui_ssl_message, host.ifEmpty { activity.getString(R.string.ui_ssl_this_site) }, errors)
         val description: CharSequence = if (error.certificate == null) message else {
             SpannableString(message).apply {
                 val start = message.indexOf(errors)
@@ -59,19 +61,19 @@ class BrowserSslController(private val activity: Activity, private val preferenc
                                     height = maxOf(widget.measuredHeight, activity.resources.displayMetrics.heightPixels * 2 / 5)
                                 }
                             }
-                            if (widget is TextView) widget.text = CertificateDetails.text(error.certificate)
+                            if (widget is TextView) widget.text = CertificateDetails.text(activity, error.certificate)
                         }
                     }, start, start + errors.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     setSpan(ForegroundColorSpan(activity.palette.accent), start, start + errors.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
         }
-        val dialog = BrowserDialog(activity, "警告", description)
-        val remember = dialog.checkbox("本次浏览过程中不再询问")
-        dialog.positive("确定") {
+        val dialog = BrowserDialog(activity, activity.getString(R.string.ref_adblock_page_warning), description)
+        val remember = dialog.checkbox(activity.getString(R.string.ui_ssl_remember))
+        dialog.positive(activity.getString(android.R.string.ok)) {
             resolve(key, pending, allowed = true, remember = remember.isChecked)
             true
-        }.negative("取消") {
+        }.negative(activity.getString(android.R.string.cancel)) {
             resolve(key, pending, allowed = false, remember = remember.isChecked)
             true
         }

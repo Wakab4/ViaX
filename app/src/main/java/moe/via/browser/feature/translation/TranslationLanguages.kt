@@ -1,16 +1,20 @@
 package moe.via.browser.feature.translation
 
+import android.content.Context
+import moe.via.browser.R
+
 import java.util.Locale
 
 /** Reference order and exact language codes, including tl and zh-TW. */
-class TranslationLanguages(private val resourceLocale: Locale) {
+class TranslationLanguages(context: Context) {
+    private val resourceLocale = context.resources.configuration.locales[0]
     val targets: List<TranslationLanguage> = names.map { (code, fallback) ->
         val display = if (code == "zh-TW") {
-            if (resourceLocale.language == "zh") "繁體中文" else "Chinese (Traditional)"
+            Locale.forLanguageTag("zh-Hant").getDisplayName(resourceLocale)
         } else runCatching { Locale(code).getDisplayLanguage(resourceLocale) }.getOrNull()
         TranslationLanguage(code, display?.takeIf { it.isNotBlank() && !it.equals(code, true) } ?: fallback, fallback)
     }
-    val sources: List<TranslationLanguage> = listOf(TranslationLanguage("auto", "检测语言", "Auto")) + targets
+    val sources: List<TranslationLanguage> = listOf(TranslationLanguage("auto", context.getString(R.string.ui_detect_language), "Auto")) + targets
 
     fun source(code: String?): TranslationLanguage = sources.firstOrNull { it.code == code } ?: sources.first()
     fun target(code: String?): TranslationLanguage = targets.firstOrNull { it.code == code } ?: targets.first()

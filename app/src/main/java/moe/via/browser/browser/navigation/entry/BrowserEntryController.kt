@@ -1,5 +1,8 @@
 package moe.via.browser.browser.navigation.entry
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -63,7 +66,7 @@ class BrowserEntryController(context: Context) {
             return BrowserEntry(request.url, request.mimeType, request.url)
         }
         val template = SearchEngineRepository(app).use { it.selected().mobileTemplate }
-        val resolved = SearchUrlResolver.resolve(request.url, template, request.forceSearch) ?: error("无效的打开地址")
+        val resolved = SearchUrlResolver.resolve(request.url, template, request.forceSearch) ?: error(AppStrings.getString(R.string.ui_invalid_address))
         return BrowserEntry(resolved.url, request.mimeType, request.url,
             routeOnly = !resolved.isSearch && !SearchUrlResolver.isHttp(resolved.url), reuseExisting = SearchUrlResolver.isHttp(resolved.url))
     }

@@ -1,5 +1,7 @@
 package moe.via.browser.feature.search.ui
 
+import moe.via.browser.R
+
 import android.app.Activity
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -148,7 +150,7 @@ class SearchOverlay(
         val root = RelativeLayout(activity).apply {
             clipToPadding = false
             setOnClickListener { close() }
-            contentDescription = "取消"
+            contentDescription = activity.getString(android.R.string.cancel)
         }
         layer = root
         host = target
@@ -263,8 +265,8 @@ class SearchOverlay(
     }
 
     private fun confirmClearHistory() {
-        dialogs.show(BrowserDialog(activity, "清除搜索历史", "你确认清除搜索历史吗？")
-            .positive("确定") {
+        dialogs.show(BrowserDialog(activity, activity.getString(R.string.ui_clear_search_history), activity.getString(R.string.ui_confirm_clear_search))
+            .positive(activity.getString(android.R.string.ok)) {
                 callbacks.onClearSearchHistory()
                 setSuggestions(emptyList())
                 bar?.setText("")

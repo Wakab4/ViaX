@@ -41,7 +41,7 @@ class TranslationPanel(private val activity: Activity, private val close: () -> 
     private val sourceLabel = view.findViewById<TextView>(R.id.ref_translation_source)
     private val targetLabel = view.findViewById<TextView>(R.id.ref_translation_target)
     private val dialogs = DialogScope()
-    private val languages = TranslationLanguages(activity.resources.configuration.locales[0])
+    private val languages = TranslationLanguages(activity)
     private val repository = TextTranslationRepository()
     private val progress = TranslationProgress(view.findViewById<ProgressBar>(R.id.ref_translation_progress))
     private var source = languages.source("auto")
@@ -52,7 +52,7 @@ class TranslationPanel(private val activity: Activity, private val close: () -> 
     private var request = 0L
 
     init {
-        view.accessibilityPaneTitle = "翻译"
+        view.accessibilityPaneTitle = activity.getString(R.string.ref_menu_translate)
         listOf(input, output, sourceLabel, targetLabel).forEach { it.setTextColor(activity.palette.text) }
         input.setHintTextColor(activity.palette.secondary)
         view.findViewById<View>(R.id.ref_translation_divider)
@@ -183,7 +183,7 @@ class TranslationPanel(private val activity: Activity, private val close: () -> 
     private fun updateClear() {
         val hasInput = input.length() > 0
         clear.setImageResource(if (hasInput) R.drawable.ref_translation_clear else R.drawable.ref_translation_exit)
-        clear.contentDescription = if (hasInput) "清除文本" else "退出"
+        clear.contentDescription = if (hasInput) activity.getString(R.string.ui_clear_text) else activity.getString(R.string.ref_menu_exit)
     }
 
     private fun restoreDraft() {
@@ -197,8 +197,8 @@ class TranslationPanel(private val activity: Activity, private val close: () -> 
     private fun updateLanguages() {
         sourceLabel.text = source.label
         targetLabel.text = target.label
-        sourceLabel.contentDescription = "源语言，${source.label}"
-        targetLabel.contentDescription = "目标语言，${target.label}"
+        sourceLabel.contentDescription = activity.getString(R.string.ui_source_language_value, source.label)
+        targetLabel.contentDescription = activity.getString(R.string.ui_target_language_value, target.label)
     }
 
     private fun chooseLanguage(from: Boolean) {
@@ -206,7 +206,7 @@ class TranslationPanel(private val activity: Activity, private val close: () -> 
         val choices = if (from) languages.sources else languages.targets
         val current = if (from) source else target
         val selected = choices.indexOfFirst { it.code == current.code }.coerceAtLeast(0)
-        dialogs.show(BrowserDialog(activity, if (from) "源语言" else "目标语言")
+        dialogs.show(BrowserDialog(activity, if (from) activity.getString(R.string.ui_source_language) else activity.getString(R.string.ui_target_language))
             .singleChoice(choices.map(TranslationLanguage::label), selected) { index ->
                 if (disposed) return@singleChoice
                 if (from) source = choices[index] else target = choices[index]
@@ -230,7 +230,7 @@ class TranslationPanel(private val activity: Activity, private val close: () -> 
         if (output.length() == 0) return
         activity.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText(null, output.text.toString()))
-        BrowserMessages.show(activity, "已复制文本")
+        BrowserMessages.show(activity, activity.getString(R.string.ref_context_action_text_copied))
     }
 
     private fun submitBackground(): RippleDrawable {

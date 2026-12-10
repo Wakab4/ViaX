@@ -64,7 +64,7 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
         setPadding(activity.dp(10), activity.dp(10), activity.dp(10), activity.dp(10))
         setImageResource(R.drawable.ref_reveal_exit)
         setColorFilter(Color.WHITE)
-        contentDescription = "退出全屏模式"
+        contentDescription = activity.getString(R.string.ui_close_fullscreen)
         background = StateListDrawable().apply {
             fun circle(color: Int) = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
             addState(intArrayOf(-android.R.attr.state_focused, android.R.attr.state_enabled, -android.R.attr.state_pressed), circle(0x99333333.toInt()))

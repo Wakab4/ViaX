@@ -1,5 +1,7 @@
 package moe.via.browser.feature.search
 
+import moe.via.browser.R
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.view.View
@@ -15,15 +17,15 @@ internal class SearchAddressActions(private val activity: ThemedActivity, privat
 
     fun show(anchor: View, url: String, internal: Boolean) {
         val copy = url.isNotEmpty() && !internal
-        val actions = if (copy) listOf("复制", "粘贴", "粘贴并前往") else listOf("粘贴", "粘贴并前往")
+        val actions = if (copy) listOf(activity.getString(android.R.string.copy), activity.getString(android.R.string.paste), activity.getString(R.string.ui_paste_go)) else listOf(activity.getString(android.R.string.paste), activity.getString(R.string.ui_paste_go))
         activity.dialogScope.show(BrowserDialog(activity).items(actions) { index ->
             when (actions[index]) {
-                "复制" -> {
+                activity.getString(android.R.string.copy) -> {
                     activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(null, url))
-                    messages.show("已复制链接")
+                    messages.show(activity.getString(R.string.ref_context_action_link_copied))
                 }
-                "粘贴" -> clipboard()?.takeIf(String::isNotEmpty)?.let(editor)
-                "粘贴并前往" -> clipboard()?.takeIf(String::isNotEmpty)?.let(::pasteAndGo)
+                activity.getString(android.R.string.paste) -> clipboard()?.takeIf(String::isNotEmpty)?.let(editor)
+                activity.getString(R.string.ui_paste_go) -> clipboard()?.takeIf(String::isNotEmpty)?.let(::pasteAndGo)
             }
         }.anchoredTo(anchor))
     }
@@ -38,9 +40,9 @@ internal class SearchAddressActions(private val activity: ThemedActivity, privat
         when (links.size) {
             0 -> submit(text, false)
             1 -> submit(links.first(), false)
-            else -> activity.dialogScope.show(BrowserDialog(activity, "提示", text)
+            else -> activity.dialogScope.show(BrowserDialog(activity, activity.getString(R.string.ref_first_run_hint), text)
                 .items(links) { submit(links[it], true) }
-                .positive("打开全部") { batch(links); true }
+                .positive(activity.getString(R.string.ui_open_all)) { batch(links); true }
                 .negative())
         }
     }

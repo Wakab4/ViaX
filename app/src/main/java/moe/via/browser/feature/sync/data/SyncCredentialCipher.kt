@@ -1,5 +1,8 @@
 package moe.via.browser.feature.sync.data
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -20,7 +23,7 @@ internal class SyncCredentialCipher(context: Context, purpose: String) {
             val cipher = Cipher.getInstance("AES/CBC/PKCS7Padding").apply { init(Cipher.ENCRYPT_MODE, key) }
             val bytes = value.toByteArray(Charsets.UTF_8)
             try { Base64.encodeToString(cipher.iv + cipher.doFinal(bytes), Base64.NO_WRAP) } finally { bytes.fill(0) }
-        } catch (error: Exception) { throw IOException("无法保存同步凭据。", error) }
+        } catch (error: Exception) { throw IOException(AppStrings.getString(R.string.ui_sync_credential_save_error), error) }
     }
     fun decrypt(value: String): String = synchronized(LOCK) {
         try {
@@ -31,7 +34,7 @@ internal class SyncCredentialCipher(context: Context, purpose: String) {
             }
             val plain = cipher.doFinal(bytes, 16, bytes.size - 16)
             try { String(plain, Charsets.UTF_8) } finally { plain.fill(0) }
-        } catch (error: Exception) { throw IOException("同步凭据不可用，已保留原配置。", error) }
+        } catch (error: Exception) { throw IOException(AppStrings.getString(R.string.ui_sync_credential_unavailable), error) }
     }
     private fun key(allowCreate: Boolean): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

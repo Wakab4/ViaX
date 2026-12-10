@@ -90,8 +90,8 @@ class PageInfoController(private val activity: Activity, parent: FrameLayout,
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = px(8) })
         header.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         if (!internal && url.isNotBlank()) {
-            header.addView(icon(R.drawable.ref_ic_history_search, "历史") { close(); actions.history(Uri.parse(url).host.orEmpty()) })
-            header.addView(icon(R.drawable.ref_ic_qrcode, "二维码") { close(); actions.qrCode(url) })
+            header.addView(icon(R.drawable.ref_ic_history_search, activity.getString(R.string.ref_menu_history)) { close(); actions.history(Uri.parse(url).host.orEmpty()) })
+            header.addView(icon(R.drawable.ref_ic_qrcode, activity.getString(R.string.ui_qr_code)) { close(); actions.qrCode(url) })
         }
         body.addView(header, LinearLayout.LayoutParams(-1, -2))
         if (!normal && readerState == 3) {
@@ -99,15 +99,15 @@ class PageInfoController(private val activity: Activity, parent: FrameLayout,
                 body.addView(it); showBody(body); return
             }
         }
-        if (web && view.certificate != null) body.addView(row("查看证书") { close(); data.certificate(view) })
-        if (web) body.addView(row("查看 Cookies") { close(); data.cookies(url) })
+        if (web && view.certificate != null) body.addView(row(activity.getString(R.string.ui_show_certificate)) { close(); data.certificate(view) })
+        if (web) body.addView(row(activity.getString(R.string.ui_show_cookies)) { close(); data.cookies(url) })
         val configured = sites.forUrl(url)?.enabled == true
-        body.addView(row(if (configured) "网站设定 (已启用)" else "网站设定") {
+        body.addView(row(if (configured) activity.getString(R.string.ui_site_settings_enabled) else activity.getString(R.string.ref_menu_site_settings)) {
             close(); SiteSettingsNavigation.open(activity, if (internal) null else url)
         })
-        if (web && actions.scriptsAvailable(tab)) body.addView(row("查看脚本") { close(); actions.scriptsOpen(tab) })
-        if (readerState == 3) body.addView(row("关闭阅读模式") { close(); actions.readerClose(tab) })
-        else if (web && readerState in listOf(1, 5)) body.addView(row("打开阅读模式") { close(); actions.readerOpen(tab) })
+        if (web && actions.scriptsAvailable(tab)) body.addView(row(activity.getString(R.string.ui_view_scripts)) { close(); actions.scriptsOpen(tab) })
+        if (readerState == 3) body.addView(row(activity.getString(R.string.ui_close_reader)) { close(); actions.readerClose(tab) })
+        else if (web && readerState in listOf(1, 5)) body.addView(row(activity.getString(R.string.ui_open_reader)) { close(); actions.readerOpen(tab) })
         showBody(body)
     }
     private fun showBody(body: View) {

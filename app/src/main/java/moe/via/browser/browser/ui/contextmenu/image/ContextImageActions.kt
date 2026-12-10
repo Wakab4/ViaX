@@ -65,8 +65,8 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
                 val result = runCatching { saveToPictures(image) }
                 activity.runOnUiThread {
                     if (disposed || activity.isDestroyed) return@runOnUiThread
-                    result.onSuccess { uri -> message.show("图片已保存到图库", "查看") { viewSaved(uri, image.mime) } }
-                        .onFailure { message.show("操作失败") }
+                    result.onSuccess { uri -> message.show(activity.getString(R.string.ui_image_saved), activity.getString(R.string.ref_saved_view)) { viewSaved(uri, image.mime) } }
+                        .onFailure { message.show(activity.getString(R.string.ref_external_app_failed)) }
                 }
         }
     }
@@ -82,7 +82,7 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
             activity.runOnUiThread {
                 if (disposed || activity.isDestroyed) return@runOnUiThread
                 val text = result.getOrNull()
-                if (text.isNullOrEmpty()) message.show("未检测到二维码") else showScanResult(text)
+                if (text.isNullOrEmpty()) message.show(activity.getString(R.string.ref_scan_page_not_found)) else showScanResult(text)
             }
         }
     }
@@ -90,9 +90,9 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
     fun reverseSearch(url: String, point: DialogAnchor) {
         if (disposed) return
         val providers = buildList {
-            add(ImageSearchProvider("谷歌", "https://www.google.com/searchbyimage?safe=off&image_url="))
-            add(ImageSearchProvider("谷歌 Lens", "https://lens.google.com/uploadbyurl?url="))
-            add(ImageSearchProvider("必应", "https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:"))
+            add(ImageSearchProvider(activity.getString(R.string.ui_search_google), "https://www.google.com/searchbyimage?safe=off&image_url="))
+            add(ImageSearchProvider(activity.getString(R.string.ui_search_google_lens), "https://lens.google.com/uploadbyurl?url="))
+            add(ImageSearchProvider(activity.getString(R.string.ui_search_bing), "https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:"))
             add(ImageSearchProvider("TinEye", "https://tineye.com/search/?url="))
             add(ImageSearchProvider("Yandex", "https://yandex.com/images/touch/search?family=yes&rpt=imageview&url="))
             add(ImageSearchProvider("SauceNAO", "https://saucenao.com/search.php?db=999&url="))
@@ -101,7 +101,7 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
             add(ImageSearchProvider("WhatAnime", "https://trace.moe/?url="))
             add(ImageSearchProvider("Ascii2D", "https://ascii2d.net/search/url/"))
         }
-        dialogs.show(BrowserDialog(activity, "以图搜图").items(providers.map { it.label }) { index ->
+        dialogs.show(BrowserDialog(activity, activity.getString(R.string.settings_context_image_search)).items(providers.map { it.label }) { index ->
             host.open(providers[index].prefix + Uri.encode(url))
         }.anchoredAt(point.x, point.y))
     }
@@ -110,11 +110,11 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
 
     private fun request(view: WebView, url: String, operations: Int) {
         if (disposed || url.isEmpty()) return
-        loader.load(view, url, operations) { message.show("稍等片刻…") }
+        loader.load(view, url, operations) { message.show(activity.getString(R.string.ref_ai_page_wait)) }
     }
 
     private fun read(result: Result<ContextImageResult>) {
-        if (!disposed && !activity.isDestroyed) result.onSuccess(::dispatch).onFailure { message.show("操作失败") }
+        if (!disposed && !activity.isDestroyed) result.onSuccess(::dispatch).onFailure { message.show(activity.getString(R.string.ref_external_app_failed)) }
     }
 
     private fun dispatch(result: ContextImageResult) {
@@ -130,11 +130,11 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
     }
 
     private fun showScanResult(text: String) {
-        dialogs.show(BrowserDialog(activity, "二维码扫描结果", text)
-            .negative().neutral("复制") {
-                activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("文本", text))
-                message.show("已复制文本"); true
-            }.positive(if (SearchUrlResolver.isAddress(text)) "新标签打开" else "搜索") { host.openText(text); true })
+        dialogs.show(BrowserDialog(activity, activity.getString(R.string.ref_scan_page_result_title), text)
+            .negative().neutral(activity.getString(android.R.string.copy)) {
+                activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.ui_clipboard_text), text))
+                message.show(activity.getString(R.string.ref_context_action_text_copied)); true
+            }.positive(if (SearchUrlResolver.isAddress(text)) activity.getString(R.string.ref_library_open_new_tab) else activity.getString(R.string.ref_home_search_title)) { host.openText(text); true })
     }
 
     private fun saveToPictures(image: ContextImage): Uri {
@@ -145,10 +145,10 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
                 put(MediaStore.Images.Media.MIME_TYPE, image.mime.takeIf { it.startsWith("image/") } ?: "image/*")
                 put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Via")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
-            }) ?: error("无法创建图片")
+            }) ?: error(activity.getString(R.string.ui_image_create_error))
             try {
                 resolver.openOutputStream(uri)?.use { output -> image.file.inputStream().use { it.copyTo(output) } }
-                    ?: error("无法保存图片")
+                    ?: error(activity.getString(R.string.ui_image_save_error))
                 check(resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null) > 0)
                 return uri
             } catch (error: Throwable) { resolver.delete(uri, null, null); throw error }
@@ -174,7 +174,7 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
             activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(target, mime).apply {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             })
-        }.onFailure { message.show("操作失败") }
+        }.onFailure { message.show(activity.getString(R.string.ref_external_app_failed)) }
     }
 
     private data class ImageSearchProvider(val label: String, val prefix: String)

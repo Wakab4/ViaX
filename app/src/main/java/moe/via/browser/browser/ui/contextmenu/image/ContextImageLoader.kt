@@ -1,5 +1,8 @@
 package moe.via.browser.browser.ui.contextmenu.image
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -77,11 +80,11 @@ internal class ContextImageLoader(context: Context, private val completed: (Resu
             DataUriInputStream.open(data).use { copy(it, DataUriInputStream.header(data).mime, decoded = true) }
         }
         fun direct() = work {
-            check(URLUtil.isNetworkUrl(url)) { "无法读取此图片" }
+            check(URLUtil.isNetworkUrl(url)) { AppStrings.getString(R.string.ui_image_read_error) }
             val request = Request.Builder().url(url).apply { headers.forEach { (name, value) -> if (value.isNotEmpty()) header(name, value) } }.build()
             val active = client.newCall(request); call = active
             active.execute().use { response ->
-                check(response.isSuccessful) { "图片下载失败" }
+                check(response.isSuccessful) { AppStrings.getString(R.string.ui_image_download_error) }
                 val body = response.body
                 val type = body.contentType()?.toString()?.substringBefore(';') ?: mimeForName(Uri.parse(url).lastPathSegment.orEmpty())
                 body.byteStream().use { copy(it, type) }
@@ -113,7 +116,7 @@ internal class ContextImageLoader(context: Context, private val completed: (Resu
                 file.outputStream().use { output ->
                     val buffer = ByteArray(32 * 1024)
                     while (true) {
-                        check(!cancelled.get()) { "读取已取消" }
+                        check(!cancelled.get()) { AppStrings.getString(R.string.ui_read_cancelled) }
                         val count = input.read(buffer); if (count < 0) break
                         output.write(buffer, 0, count)
                     }

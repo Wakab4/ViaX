@@ -1,5 +1,7 @@
 package moe.via.browser.feature.media.fullscreen
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.message.BrowserMessages
 
 import android.app.Activity
@@ -252,7 +254,7 @@ class MediaFullscreenController(
             val current = session ?: return
             val pip = current.pip ?: return
             if (!current.state.canEnterPip || current.state.locked) return
-            if (!pip.permitted()) { message("没有权限"); return }
+            if (!pip.permitted()) { message(activity.getString(R.string.ref_download_directory_permission_title)); return }
             current.enteringPip = true
             current.state = current.state.copy(inPipMode = true, gestureHud = null)
             current.overlay.render(current.state)

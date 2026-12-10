@@ -1,5 +1,8 @@
 package moe.via.browser.feature.download.transfer
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.util.Base64
 import android.util.Base64InputStream
 import java.io.InputStream
@@ -12,7 +15,7 @@ object DataUriInputStream {
     data class Header(val mime: String, val base64: Boolean, val body: Int)
     fun header(url: String): Header {
         require(url.startsWith("data:", true))
-        val comma = url.indexOf(','); require(comma >= 5) { "无效的 data 链接" }
+        val comma = url.indexOf(','); require(comma >= 5) { AppStrings.getString(R.string.ui_data_url_invalid) }
         val parts = url.substring(5, comma).split(';')
         return Header(parts.first().ifBlank { "text/plain" }, parts.drop(1).any { it.equals("base64", true) }, comma + 1)
     }
@@ -24,10 +27,10 @@ object DataUriInputStream {
     fun openEncoded(source: InputStream): InputStream {
         val header = StringBuilder()
         while (true) {
-            val byte = source.read(); require(byte >= 0) { "无效的 data 链接" }
+            val byte = source.read(); require(byte >= 0) { AppStrings.getString(R.string.ui_data_url_invalid) }
             header.append(byte.toChar())
             if (byte == ','.code) break
-            require(header.length <= 65536) { "data 链接头过长" }
+            require(header.length <= 65536) { AppStrings.getString(R.string.ui_data_url_header) }
         }
         val parsed = header(header.toString())
         val stream = PercentInputStream(source)
@@ -38,9 +41,9 @@ object DataUriInputStream {
             val first = source.read()
             if (first != '%'.code) return first
             val a = source.read(); val b = source.read()
-            require(a >= 0 && b >= 0) { "无效的百分号编码" }
+            require(a >= 0 && b >= 0) { AppStrings.getString(R.string.ui_percent_encoding) }
             val high = Character.digit(a.toChar(), 16); val low = Character.digit(b.toChar(), 16)
-            require(high >= 0 && low >= 0) { "无效的百分号编码" }
+            require(high >= 0 && low >= 0) { AppStrings.getString(R.string.ui_percent_encoding) }
             return (high shl 4) or low
         }
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {

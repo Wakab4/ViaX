@@ -5,6 +5,8 @@
     <string name="ref_network_page_resources_hint">下列是網頁載入中的資源記錄檔。</string>
     <string name="ref_network_page_log_hint">封鎖清單位於 %1$s\n你可以編輯這個清單，或長按下列項目以選擇是否封鎖。</string>
     <string name="ref_network_page_resources_empty">此網頁無資源。</string>
-    <string name="ref_network_page_resources_note">\n在播放音樂或影片時，更容易偵測媒體檔案。在部分網站資源監聽無法運作。</string>
+    <string name="ref_network_page_resources_note">\n播放音訊或影片時更容易偵測到媒體檔案。</string>
+    <string name="ui_network_log_other">其他</string>
+    <string name="ui_network_log_loaded">已載入</string>
     <string name="ref_network_page_empty">空空如也…</string>
 </resources>

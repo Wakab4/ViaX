@@ -1,5 +1,7 @@
 package moe.via.browser.browser.ui.contextmenu
 
+import moe.via.browser.R
+
 import android.app.Activity
 import android.webkit.WebView
 import moe.via.browser.ui.components.BrowserMessage
@@ -16,10 +18,10 @@ class PageImageModeController(private val activity: Activity) {
         if (disposed) return false
         if (!view.settings.javaScriptEnabled) return false
         return runCatching {
-            val source = script.replace("__NO_IMAGES__", "无图片").removePrefix("javascript:")
+            val source = script.replace("__NO_IMAGES__", activity.getString(R.string.ui_no_images)).removePrefix("javascript:")
             view.evaluateJavascript(source, null)
             true
-        }.getOrElse { message.show("操作失败"); false }
+        }.getOrElse { message.show(activity.getString(R.string.ref_external_app_failed)); false }
     }
 
     fun dispose() { disposed = true; message.close() }

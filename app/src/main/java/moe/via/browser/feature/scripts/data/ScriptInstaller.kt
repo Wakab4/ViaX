@@ -1,5 +1,8 @@
 package moe.via.browser.feature.scripts.data
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import moe.via.browser.ui.message.BrowserMessages
 
 import android.content.Context
@@ -19,7 +22,7 @@ object ScriptInstaller {
         if (script.requires.isNotEmpty() || script.resources.isNotEmpty()) BrowserExecutors.io.execute {
             val result = runCatching { ScriptRepository(app).use { ScriptAssetLoader().prepare(script.key, it) } }
             if (!result.getOrDefault(false)) Handler(Looper.getMainLooper()).post {
-                BrowserMessages.show(app, "下载 \"${script.name}\" 依赖失败！", BrowserMessages.LONG)
+                BrowserMessages.show(app, AppStrings.getString(R.string.ui_script_dependency_error, script.name), BrowserMessages.LONG)
             }
         }
         return id

@@ -1,5 +1,7 @@
 package moe.via.browser.feature.site.ui.common
 
+import android.content.Context
+
 import moe.via.browser.ui.theme.fonts.NativeTypography
 
 import android.app.Activity
@@ -13,7 +15,6 @@ import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.dialog.BrowserDialog
 import moe.via.browser.ui.dialog.DialogScope
 import moe.via.browser.ui.theme.palette
-import java.util.Locale
 
 /** Reusable Native pickers. They report values and never persist a site configuration. */
 class NativeSiteEntryDialogs(private val activity: Activity) : AutoCloseable {
@@ -50,7 +51,7 @@ class NativeSiteEntryDialogs(private val activity: Activity) : AutoCloseable {
         onDelete: (() -> Unit)? = null, onReset: (() -> Unit)? = null) {
         val column = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val sample = NativeTypography.text(activity).apply {
-            text = NativeSiteEntryDialogs.sample(); gravity = Gravity.CENTER; setTextColor(activity.palette.text)
+            text = NativeSiteEntryDialogs.sample(activity); gravity = Gravity.CENTER; setTextColor(activity.palette.text)
             setPadding(dp(12), dp(16), dp(12), dp(16))
         }
         column.addView(sample, LinearLayout.LayoutParams(-1, activity.dp(76)))
@@ -99,7 +100,6 @@ class NativeSiteEntryDialogs(private val activity: Activity) : AutoCloseable {
     override fun close() { scope.dispose(); current = null }
 
     companion object {
-        fun sample(): String = if (Locale.getDefault().country.equals("CN", true))
-            "莫忧世事兼身事，须著人间比梦间。" else "Less is more."
+        fun sample(context: Context): String = context.getString(R.string.settings_night_sample)
     }
 }

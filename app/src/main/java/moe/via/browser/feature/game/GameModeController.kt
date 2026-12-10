@@ -1,5 +1,7 @@
 package moe.via.browser.feature.game
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.message.BrowserMessages
 
 import android.app.Activity
@@ -72,7 +74,7 @@ class GameModeController(
         val previous = previousBack
         if (previous == null || now - previous > BACK_INTERVAL_MS) {
             previousBack = now
-            message("再按一次返回键退出游戏模式")
+            message(activity.getString(R.string.ui_game_back))
         } else {
             previousBack = null
             change(false, announce = true)
@@ -90,7 +92,7 @@ class GameModeController(
         // Chrome owns the 180 ms motion and restores its measured viewport at 200 ms.
         // Reapply the window insets at that same boundary after restoring normal system bars.
         if (!value) handler.postDelayed(refreshInsets, 200L)
-        if (announce) message(if (value) "游戏模式已开启，按两次返回键可退出" else "游戏模式 已关闭")
+        if (announce) message(if (value) activity.getString(R.string.ui_game_enabled) else activity.getString(R.string.ui_game_disabled))
     }
 
     private fun fullscreen(enabled: Boolean) = NativeFullscreenState.apply(activity.window, enabled)

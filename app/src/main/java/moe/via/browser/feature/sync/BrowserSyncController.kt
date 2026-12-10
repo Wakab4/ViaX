@@ -12,7 +12,7 @@ class BrowserSyncController(context: Context, private val imported: () -> Unit) 
         manager.onBrowserResume { result ->
             if (disposed || result.skipped || result.cancelled) return@onBrowserResume
             if (result.success) imported()
-            else android.util.Log.w("BrowserSync", "自动同步失败：" + (result.error ?: result.errors.joinToString { it.error.orEmpty() }))
+            else android.util.Log.w("BrowserSync", "Automatic sync failed: " + (result.error ?: result.errors.joinToString { it.error.orEmpty() }))
         }
     }
     fun dispose() { disposed = true; manager.close() }

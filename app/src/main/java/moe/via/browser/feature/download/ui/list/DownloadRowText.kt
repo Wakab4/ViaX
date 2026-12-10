@@ -5,6 +5,7 @@ import moe.via.browser.R
 import moe.via.browser.feature.download.DownloadNames
 import moe.via.browser.feature.download.model.DownloadState
 import moe.via.browser.feature.download.model.DownloadTask
+import moe.via.browser.feature.download.transfer.DownloadFailure
 
 /** DownloadTaskViewDelegate.A/r: display formatting does not alter queue state. */
 internal object DownloadRowText {
@@ -13,9 +14,7 @@ internal object DownloadRowText {
 
     fun description(context: Context, task: DownloadTask): String? {
         if (task.state == DownloadState.COMPLETE) return DownloadNames.size(maxOf(task.received, task.total))
-        if (task.state == DownloadState.FAILED) return if (task.error.isNullOrEmpty())
-            context.getString(R.string.ref_download_ui_failed)
-        else context.getString(R.string.ref_download_ui_failed_detail, task.error)
+        if (task.state == DownloadState.FAILED) return DownloadFailure.label(context, task.error)
         if (!running(task) && task.state != DownloadState.PAUSED) return null
         val received = DownloadNames.size(task.received)
         val size = if (task.total <= 0) context.getString(R.string.ref_download_ui_size_only, received)

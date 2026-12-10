@@ -104,8 +104,8 @@ class ReaderController(private val activity: ThemedActivity, private val current
         orientation = LinearLayout.VERTICAL
         addView(ReaderColorPicker(activity, preferences.themeColor) { preferences.themeColor = it; appearance() }, LinearLayout.LayoutParams(-1, -2))
         addView(ReaderFontSizeControl(activity, preferences.textSize) { preferences.textSize = it; appearance() }, LinearLayout.LayoutParams(-1, -2))
-        addView(row("关闭阅读模式") { close(); exit() })
-        addView(row("更多选项", { close(); openCssEditor() }) { more() })
+        addView(row(activity.getString(R.string.ui_close_reader)) { close(); exit() })
+        addView(row(activity.getString(R.string.ref_generated_history_context_more), { close(); openCssEditor() }) { more() })
     }
     private fun row(text: String, longClick: (() -> Unit)? = null, click: () -> Unit) = NativeTypography.text(activity).apply {
         this.text = text

@@ -37,12 +37,12 @@ internal class CustomTabToolbar(
         setBackgroundColor(activity.palette.panel)
     }
     private val title = NativeTypography.text(activity).apply {
-        text = "无标题"; textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
+        text = activity.getString(R.string.ref_tab_switcher_untitled); textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
         setTextColor(activity.palette.text); gravity = Gravity.CENTER_VERTICAL
         setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
     }
     init {
-        val closeIcon = image("向上导航", close)
+        val closeIcon = image(activity.getString(R.string.ref_page_navigation_up), close)
         request.closeIcon?.let { closeIcon.setImageDrawable(BitmapDrawable(activity.resources, it)) }
             ?: icons.image(closeIcon, R.drawable.ref_ic_close)
         root.addView(closeIcon, iconParams())
@@ -51,7 +51,7 @@ internal class CustomTabToolbar(
         root.addView(Space(activity), LinearLayout.LayoutParams(0, -1, 1f))
         val caller = request.action
         if (caller == null) {
-            root.addView(image("分享", action).also { icons.image(it, R.drawable.ref_ic_share) }, iconParams())
+            root.addView(image(activity.getString(R.string.ref_menu_share), action).also { icons.image(it, R.drawable.ref_ic_share) }, iconParams())
         } else if (caller.icon != null) {
             root.addView(image(caller.description.orEmpty(), action).apply { setImageDrawable(BitmapDrawable(activity.resources, caller.icon)) }, iconParams())
         } else {
@@ -62,7 +62,7 @@ internal class CustomTabToolbar(
                 setOnClickListener { action() }; captions += this
             }, LinearLayout.LayoutParams(-2, -1).apply { val margin = activity.dp(1); setMargins(margin, margin, margin, margin) })
         }
-        root.addView(image("更多") { overflow(root.getChildAt(root.childCount - 1)) }.also {
+        root.addView(image(activity.getString(R.string.settings_group_more)) { overflow(root.getChildAt(root.childCount - 1)) }.also {
             icons.image(it, R.drawable.ref_ic_overflow)
         }, iconParams())
     }

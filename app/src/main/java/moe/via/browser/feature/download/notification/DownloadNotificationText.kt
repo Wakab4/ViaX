@@ -5,13 +5,13 @@ import moe.via.browser.R
 import moe.via.browser.feature.download.DownloadNames
 import moe.via.browser.feature.download.model.DownloadState
 import moe.via.browser.feature.download.model.DownloadTask
+import moe.via.browser.feature.download.transfer.DownloadFailure
 
 /** Native notification speed zero is N/A, unlike the list row's zero-size-per-second text. */
 internal object DownloadNotificationText {
     fun body(context: Context, task: DownloadTask): String {
         if (task.state == DownloadState.COMPLETE) return context.getString(R.string.ref_download_notification_complete)
-        if (task.state == DownloadState.FAILED) return if (task.error.isNullOrEmpty()) context.getString(R.string.ref_download_ui_failed)
-            else context.getString(R.string.ref_download_ui_failed_detail, task.error)
+        if (task.state == DownloadState.FAILED) return DownloadFailure.label(context, task.error)
         val size = if (task.total <= 0) context.getString(R.string.ref_download_ui_size_only, DownloadNames.size(task.received))
             else context.getString(R.string.ref_download_ui_size_total, DownloadNames.size(task.received), DownloadNames.size(task.total))
         if (task.state == DownloadState.PAUSED || task.state == DownloadState.WAITING_NETWORK) return context.getString(R.string.ref_download_ui_size_status,

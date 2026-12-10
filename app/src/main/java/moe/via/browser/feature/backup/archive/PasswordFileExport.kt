@@ -1,5 +1,7 @@
 package moe.via.browser.feature.backup.archive
 
+import moe.via.browser.R
+
 import android.content.Context
 import moe.via.browser.feature.backup.crypto.InternalBackupProtocol
 import moe.via.browser.feature.backup.model.BackupData
@@ -14,7 +16,7 @@ import java.util.UUID
 /** Stages files using the existing protocol APIs; protocol implementation stays with its owner. */
 internal class PasswordFileExport(private val context: Context) {
     fun write(directory: File, password: CharArray?): BackupFileResult {
-        check(password != null) { "未提供备份密码" }
+        check(password != null) { context.getString(R.string.ui_backup_missing_password) }
         val effective = InternalBackupProtocol.password(password)
         val salt = UUID.randomUUID().toString().replace("-", "")
         try {

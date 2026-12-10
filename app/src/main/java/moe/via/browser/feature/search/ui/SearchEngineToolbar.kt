@@ -82,7 +82,7 @@ class SearchEngineToolbar(private val activity: Activity, private val callbacks:
             imageTintList = ColorStateList.valueOf(iconColor ?: activity.palette.icon)
             setPadding(dp(4), dp(4), dp(4), dp(4))
             setBackgroundResource(R.drawable.ref_search_round_feedback)
-            contentDescription = "搜索设置"
+            contentDescription = activity.getString(R.string.ref_search_page_title)
             setOnClickListener { callbacks.onSettings() }
         }, cell(activity.dp(48)))
         items.post {

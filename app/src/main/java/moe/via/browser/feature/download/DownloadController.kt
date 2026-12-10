@@ -1,5 +1,7 @@
 package moe.via.browser.feature.download
 
+import moe.via.browser.R
+
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.fragment.app.FragmentActivity
@@ -52,9 +54,9 @@ class DownloadController(private val activity: ThemedActivity, chrome: () -> Bro
         val stream = draft.url.startsWith("https://wormhole.app/download-stream/")
         if (blob || stream) {
             if (requests.managers.sendToSelected(activity, draft.url)) return
-            if (view == null) { BrowserMessages.show(activity, "仅可下载以 \"http\" 或 \"https\" 开头的网址"); return }
+            if (view == null) { BrowserMessages.show(activity, activity.getString(R.string.ui_download_http_only)); return }
             requests.notifyWebRequest()
-            BrowserMessages.show(activity, "处理 blob 数据中…")
+            BrowserMessages.show(activity, activity.getString(R.string.ui_new_prompt))
             if (blob) NativePageBridge.blob(view, draft.url)
             else {
                 NativeDownloadNames.remember(draft.url, DownloadNames.guess(draft))

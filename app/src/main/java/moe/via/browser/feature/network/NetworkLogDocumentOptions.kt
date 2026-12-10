@@ -12,8 +12,11 @@ data class NetworkLogDocumentOptions(
     val logHint: String,
     val empty: String,
     val resourcesEmpty: String,
-    val resourcesNote: String
+    val resourcesNote: String,
+    val labels: NetworkLogLabels,
 )
+
+data class NetworkLogLabels(val all: String, val image: String, val blocked: String, val other: String, val loaded: String)
 
 object NetworkLogDocumentTexts {
     fun options(window: Context, resources: Boolean, style: GeneratedPageStyle, rulesPath: String) =
@@ -24,6 +27,13 @@ object NetworkLogDocumentTexts {
             logHint = window.getString(R.string.ref_network_page_log_hint, rulesPath),
             empty = window.getString(R.string.ref_network_page_empty),
             resourcesEmpty = window.getString(R.string.ref_network_page_resources_empty),
-            resourcesNote = window.getString(R.string.ref_network_page_resources_note)
+            resourcesNote = window.getString(R.string.ref_network_page_resources_note),
+            labels = NetworkLogLabels(
+                window.getString(R.string.ref_download_ui_all),
+                window.getString(R.string.ref_image_page_title),
+                window.getString(R.string.ref_image_page_blocked),
+                window.getString(R.string.ui_network_log_other),
+                window.getString(R.string.ui_network_log_loaded),
+            ),
         )
 }

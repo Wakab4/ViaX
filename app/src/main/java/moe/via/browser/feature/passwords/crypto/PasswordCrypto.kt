@@ -1,5 +1,8 @@
 package moe.via.browser.feature.passwords.crypto
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -24,13 +27,13 @@ class PasswordCrypto(context: Context) : Closeable {
         val bytes = password.toByteArray(Charsets.UTF_8)
         try { Base64.encodeToString(PasswordCipher.encrypt(key(allowCreate), bytes), Base64.NO_WRAP) }
         catch (error: PasswordCryptoException) { throw error }
-        catch (error: Exception) { throw PasswordCryptoException("无法加密密码。", error) }
+        catch (error: Exception) { throw PasswordCryptoException(AppStrings.getString(R.string.ui_password_encrypt_error), error) }
         finally { bytes.fill(0) }
     }
 
     fun decrypt(encoded: String): String = synchronized(LOCK) {
         val bytes = try { Base64.decode(encoded, Base64.NO_WRAP) }
-        catch (error: IllegalArgumentException) { throw PasswordCryptoException("保存的密码格式无效。", error) }
+        catch (error: IllegalArgumentException) { throw PasswordCryptoException(AppStrings.getString(R.string.ui_password_format_invalid), error) }
         val plain = PasswordCipher.decrypt(key(false), bytes)
         try { String(plain, Charsets.UTF_8) } finally { plain.fill(0) }
     }

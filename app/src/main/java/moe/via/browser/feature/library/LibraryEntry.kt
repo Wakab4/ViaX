@@ -1,6 +1,6 @@
 package moe.via.browser.feature.library
 
-enum class LibraryTab(val label: String) { BOOKMARKS("书签"), HISTORY("历史"), OFFLINE("离线页面") }
+enum class LibraryTab { BOOKMARKS, HISTORY, OFFLINE }
 enum class LibraryKind { FOLDER, BOOKMARK, HISTORY, OFFLINE, FAVORITE }
 enum class BookmarkSort { OLDEST, NEWEST, NAME }
 

@@ -62,9 +62,9 @@ class MediaOverlay(private val activity: Activity, private val actions: MediaAct
         state = value
         views.title.text = value.title
         views.speedLabel.text = "${value.speed}X"
-        views.speed.contentDescription = "播放速度，当前 ${value.speed} 倍"
+        views.speed.contentDescription = activity.getString(R.string.ui_playback_speed, value.speed)
         views.lock.setImageResource(if (value.locked) R.drawable.ref_media_lock else R.drawable.ref_media_unlock)
-        views.lock.contentDescription = if (value.locked) "解锁" else "锁定"
+        views.lock.contentDescription = if (value.locked) activity.getString(R.string.ui_media_unlock) else activity.getString(R.string.ui_media_lock)
         if (previous.toolbarEnabled != value.toolbarEnabled || value.inPipMode) {
             holdToolbar(); hideToolbar()
         } else if (previous.inPipMode && !value.inPipMode) {

@@ -1,6 +1,6 @@
 package moe.via.browser.feature.download.transfer
 
-import java.io.EOFException
+
 import moe.via.browser.feature.download.data.DownloadPayloads
 import moe.via.browser.feature.download.data.DownloadRepository
 import moe.via.browser.feature.download.model.DownloadMetadata
@@ -13,7 +13,8 @@ class PayloadDownloadWorker(private val repository: DownloadRepository, private 
         val task = repository.get(id) ?: return DownloadState.CANCELED
         try {
             control.check()
-            val payload = payloads.get(task.payload ?: error("缺少页面下载内容")) ?: error("页面下载内容已失效")
+            val token = task.payload ?: throw DownloadFailure(DownloadFailure.PAYLOAD_MISSING)
+            val payload = payloads.get(token) ?: throw DownloadFailure(DownloadFailure.PAYLOAD_EXPIRED)
             repository.state(id, DownloadState.RUNNING)
             val old = repository.parts(id).singleOrNull()
             var bytes = if (!restart && old != null && old.start == 0L && old.end == payload.size - 1 && old.received <= payload.size && sink.size() >= old.received) old.received else 0L
@@ -25,7 +26,10 @@ class PayloadDownloadWorker(private val repository: DownloadRepository, private 
                     while (skipped < bytes) {
                         control.check()
                         val count = input.skip(bytes - skipped)
-                        if (count > 0) skipped += count else { if (input.read() < 0) throw EOFException("页面下载内容不完整"); skipped++ }
+                        if (count > 0) skipped += count else {
+                            if (input.read() < 0) throw DownloadFailure(DownloadFailure.PAYLOAD_INCOMPLETE)
+                            skipped++
+                        }
                     }
                     sink.open(bytes).use { output ->
                         var checkpoint = bytes; var last = System.nanoTime()
@@ -34,7 +38,7 @@ class PayloadDownloadWorker(private val repository: DownloadRepository, private 
                             val buffer = ByteArray(32 * 1024)
                             while (bytes < payload.size) {
                                 control.check(); val count = input.read(buffer, 0, minOf(buffer.size.toLong(), payload.size - bytes).toInt())
-                                if (count < 0) throw EOFException("页面下载内容不完整")
+                                if (count < 0) throw DownloadFailure(DownloadFailure.PAYLOAD_INCOMPLETE)
                                 output.write(buffer, count); bytes += count
                                 if (System.nanoTime() - last >= 250_000_000L) commit()
                             }

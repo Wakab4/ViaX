@@ -41,7 +41,7 @@ class ShortcutEditor(private val activity: Activity, draft: ShortcutDraft, previ
             if (approved) return@setOnClickListener
             val empty = if (url.text.toString().trim().isEmpty()) url else if (name.text.isEmpty()) name else null
             if (empty != null) {
-                empty.requestFocus(); empty.error = "不能为空"
+                empty.requestFocus(); empty.error = activity.getString(R.string.ui_field_required)
                 activity.getSystemService(InputMethodManager::class.java).showSoftInput(empty, InputMethodManager.SHOW_IMPLICIT)
             } else { approved = true; approve(snapshot().copy(url = url.text.toString().trim())); dismiss() }
         }

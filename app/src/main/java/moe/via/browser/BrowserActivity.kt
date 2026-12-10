@@ -1,5 +1,7 @@
 package moe.via.browser
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.components.insets.NativeFullscreenState
 import moe.via.browser.ui.components.insets.NativeSystemBarAppearance
 import moe.via.browser.ui.theme.skin.NativeSkinIcons
@@ -111,7 +113,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         BrowserStartup(this, customTabMode, preferences,
             showGate = { rootHost.showGate(it) },
             initialize = { state -> initializeBrowser(state); networkObserverDelegate.value.start() },
-            databaseError = { toast("浏览器数据无法打开：${it.message}") },
+            databaseError = { toast(getString(R.string.ui_open_database_error, it.message.orEmpty())) },
         )
     }
     private val entriesDelegate = lazy { BrowserEntryController(this) }
@@ -128,7 +130,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         }
         override fun persistenceError(error: Throwable) {
             moe.via.browser.core.logging.NativeLog.error("BrowserSession", "Cannot persist browser session", error)
-            toast("标签状态保存失败：${error.message}")
+            toast(getString(R.string.ui_save_tab_state_error, error.message.orEmpty()))
         }
         override fun engineUnavailable(error: moe.via.browser.webview.compat.WebEngineStartupException) {
             startup.engineUnavailable(error) {
@@ -766,12 +768,12 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         val generation = browserGeneration
         val request = entries.parse(incoming)
         if (request == null) {
-            if (incoming?.action == Intent.ACTION_VIEW && incoming.data?.scheme in setOf("file", "content")) toast("没有读取此文档的授权，或不支持此文档类型")
+            if (incoming?.action == Intent.ACTION_VIEW && incoming.data?.scheme in setOf("file", "content")) toast(getString(R.string.ui_document_permission))
             completed(null); return
         }
         entries.prepare(request) { result ->
             if (!browserReady(generation)) return@prepare
-            result.onFailure { toast(it.message ?: "无法打开文档") }
+            result.onFailure { toast(it.message ?: getString(R.string.ui_document_open_error)) }
             completed(result.getOrNull())
         }
     }
@@ -878,7 +880,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             override fun duplicate(index: Int) { tabs.getOrNull(index)?.let(::duplicateTab) }
             override fun copyUrl(url: String) {
                 getSystemService(android.content.ClipboardManager::class.java)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("网址", url))
+                    .setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.ui_url), url))
             }
         }).also { tabStrip = it }
         chrome.setTabStrip(strip.view)
@@ -1046,7 +1048,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             MenuAction.SAVE -> savePage.show(tab.webView)
             MenuAction.SOURCE -> if (tab.home) moe.via.browser.core.concurrent.BrowserExecutors.persistence.execute {
                 val source = runCatching { HomeDocument.sourceUrl(this) }
-                runOnUiThread { if (!isDestroyed) source.onSuccess { newTab("view-source:$it") }.onFailure { toast("无法读取主页源码") } }
+                runOnUiThread { if (!isDestroyed) source.onSuccess { newTab("view-source:$it") }.onFailure { toast(getString(R.string.ui_home_source_error)) } }
             } else newTab("view-source:" + tab.url)
             MenuAction.NETWORK_LOG -> networkTools.show(tab, false)
             MenuAction.RESOURCES -> networkTools.show(tab, true)
@@ -1079,7 +1081,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
                 val enabled = !settings.preferences.adblock
                 settings.preferences.adblock = enabled
                 if (!tab.home) tab.reload()
-                toast("广告拦截 ${if (enabled) "已开启" else "已关闭"}")
+                toast(getString(R.string.ui_adblock_state, getString(if (enabled) R.string.ref_site_on else R.string.ref_site_off)))
             }
             MenuAction.CLEAR_DATA -> clearData.show()
             MenuAction.PRINT -> tools.print(tab.webView)
@@ -1319,7 +1321,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             HistoryDirtyState.markDirty()
             applyWebSettings()
             if (!enabled) session.save()
-            toast(if (enabled) "已进入隐身浏览" else "退出隐身浏览")
+            toast(if (enabled) getString(R.string.ui_incognito_entered) else getString(R.string.ui_incognito_exited))
         }
         if (!privateMode) { session.save(); setMode(true) }
         else if (tabs.size > 1 || currentTab()?.home == false) {
@@ -1340,8 +1342,8 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             finish()
         }
         if (settings.preferences.confirmExit) {
-            dialogScope.show(moe.via.browser.ui.dialog.BrowserDialog(this, "退出", "确定退出浏览器？")
-                .positive("确定") { exit(); true }.negative())
+            dialogScope.show(moe.via.browser.ui.dialog.BrowserDialog(this, getString(R.string.ref_menu_exit), getString(R.string.ui_confirm_exit))
+                .positive(getString(android.R.string.ok)) { exit(); true }.negative())
         } else exit()
     }
 

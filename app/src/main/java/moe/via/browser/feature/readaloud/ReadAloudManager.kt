@@ -1,5 +1,8 @@
 package moe.via.browser.feature.readaloud
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -86,7 +89,7 @@ class ReadAloudManager private constructor(context: Context) {
         val accepted = engine.speak(current.segments[current.segmentIndex]) { outcome ->
             if (request != generation || task?.id != current.id || task?.segmentIndex != current.segmentIndex || task?.playing != true) return@speak
             if (outcome == SpeechOutcome.REJECTED) {
-                lastError = if (engine.state == SpeechState.FAILED) "文字转语音引擎加载失败" else "无法朗读当前段落"
+                lastError = if (engine.state == SpeechState.FAILED) AppStrings.getString(R.string.ui_tts_failed) else AppStrings.getString(R.string.ui_read_aloud_paragraph_failed)
                 task = current.copy(playing = false)
                 publish()
             } else {
@@ -95,7 +98,7 @@ class ReadAloudManager private constructor(context: Context) {
             }
         }
         if (!accepted && request == generation) {
-            lastError = if (engine.state == SpeechState.FAILED) "文字转语音引擎加载失败" else "无法朗读当前段落"
+            lastError = if (engine.state == SpeechState.FAILED) AppStrings.getString(R.string.ui_tts_failed) else AppStrings.getString(R.string.ui_read_aloud_paragraph_failed)
             task = current.copy(playing = false)
         }
         publish()
@@ -103,7 +106,7 @@ class ReadAloudManager private constructor(context: Context) {
 
     private fun engineChanged() {
         if (engine.state == SpeechState.FAILED) {
-            lastError = "文字转语音引擎加载失败"
+            lastError = AppStrings.getString(R.string.ui_tts_failed)
             task = task?.copy(playing = false)
         }
         publish()

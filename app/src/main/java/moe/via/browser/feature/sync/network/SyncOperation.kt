@@ -1,5 +1,8 @@
 package moe.via.browser.feature.sync.network
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import moe.via.browser.feature.sync.model.SyncCall
 import okhttp3.Call
 import java.io.InterruptedIOException
@@ -22,6 +25,6 @@ internal class SyncOperation : SyncCall {
     }
     fun attach(task: Future<*>) { future = task; if (isCancelled) task.cancel(true) }
     fun attach(call: Call) { calls.add(call); if (isCancelled) { call.cancel(); calls.remove(call) } }
-    fun check() { if (isCancelled || Thread.currentThread().isInterrupted) throw InterruptedIOException("同步已取消") }
+    fun check() { if (isCancelled || Thread.currentThread().isInterrupted) throw InterruptedIOException(AppStrings.getString(R.string.ui_sync_cancelled)) }
     fun finish() { done.set(true); calls.clear(); future = null; cancelledAction = null }
 }

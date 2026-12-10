@@ -1,5 +1,7 @@
 package moe.via.browser.feature.readaloud.ui
 
+import moe.via.browser.core.localization.AppStrings
+
 import moe.via.browser.ui.theme.fonts.NativeTypography
 
 import android.content.Context
@@ -29,12 +31,12 @@ internal class ReadAloudSpeedControl(
             resources.getDimensionPixelSize(R.dimen.dialog_body_size).toFloat())
         setTextColor(context.palette.secondary)
         setBackgroundResource(R.drawable.ref_tts_feedback)
-        contentDescription = "朗读语速"
+        contentDescription = AppStrings.getString(R.string.ui_read_aloud_speed)
     }
     val slider = (LayoutInflater.from(context).inflate(R.layout.ref_tts_speed, null) as SeekBar).apply {
         max = 13
         visibility = View.GONE
-        contentDescription = "朗读语速"
+        contentDescription = AppStrings.getString(R.string.ui_read_aloud_speed)
         splitTrack = false
         progressDrawable = track(context)
         thumb = GradientDrawable().apply {

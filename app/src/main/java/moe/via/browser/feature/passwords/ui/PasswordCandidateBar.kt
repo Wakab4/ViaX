@@ -43,7 +43,7 @@ class PasswordCandidateBar(private val activity: Activity, private val actions: 
         imageTintList = ColorStateList.valueOf(activity.palette.icon)
         setPadding(activity.dp(13), activity.dp(4), activity.dp(13), activity.dp(4))
         setBackgroundResource(R.drawable.ref_search_round_feedback)
-        contentDescription = "保存的密码"
+        contentDescription = activity.getString(R.string.ref_password_csv_saved)
         setOnClickListener {
             if (detail) { clearDetail(); actions.closeDetail() } else actions.picker()
         }
@@ -67,7 +67,7 @@ class PasswordCandidateBar(private val activity: Activity, private val actions: 
     fun showDetail(username: String, password: String) {
         if (disposed) return
         detail = true
-        picker.setImageResource(R.drawable.ref_ic_close); picker.contentDescription = "关闭"
+        picker.setImageResource(R.drawable.ref_ic_close); picker.contentDescription = activity.getString(R.string.ref_incognito_exit_close)
         items.removeAllViews()
         add(username, 200, copy = true, clicked = actions::copyUsername)
         // Keep only the mask in this view; the plaintext argument is never stored in UI state.
@@ -77,7 +77,7 @@ class PasswordCandidateBar(private val activity: Activity, private val actions: 
     fun clearDetail() {
         if (disposed) return
         detail = false
-        picker.setImageResource(R.drawable.ref_password_save); picker.contentDescription = "保存的密码"
+        picker.setImageResource(R.drawable.ref_password_save); picker.contentDescription = activity.getString(R.string.ref_password_csv_saved)
         items.removeAllViews()
         val maximum = if (entries.size >= 3) 120 else 200
         entries.forEach { entry -> add(entry.username, maximum) { actions.candidate(entry.id) } }
@@ -116,7 +116,7 @@ class PasswordCandidateBar(private val activity: Activity, private val actions: 
                 }
                 setCompoundDrawablesRelative(null, null, drawable, null)
                 compoundDrawablePadding = activity.dp(2)
-                contentDescription = if (items.childCount == 0) "复制用户名" else "复制密码"
+                contentDescription = if (items.childCount == 0) activity.getString(R.string.ref_password_page_copy_username) else activity.getString(R.string.ref_password_page_copy_password)
             }
             setOnClickListener { clicked() }
         }, LinearLayout.LayoutParams(-2, -1).apply {

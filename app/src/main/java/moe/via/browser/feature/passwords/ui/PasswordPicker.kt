@@ -95,7 +95,7 @@ class PasswordPicker(private val activity: ThemedActivity) {
             gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), 0, 0, 0)
         }
         private val input = NativeTypography.edit(activity).apply {
-            hint = "搜索"; textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
+            hint = activity.getString(R.string.ref_home_search_title); textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
             setTextColor(activity.palette.text); setHintTextColor(activity.palette.hint)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(); setPadding(dp(16), 0, 0, 0); setBackgroundColor(Color.TRANSPARENT)
@@ -103,7 +103,7 @@ class PasswordPicker(private val activity: ThemedActivity) {
         }
         private val icon = ImageView(activity).apply {
             setImageResource(R.drawable.ref_ic_search); imageTintList = ColorStateList.valueOf(activity.palette.icon)
-            contentDescription = "搜索"; setPadding(dp(13), dp(13), dp(13), dp(13)); background = activity.touchFeedback()
+            contentDescription = activity.getString(R.string.ref_home_search_title); setPadding(dp(13), dp(13), dp(13), dp(13)); background = activity.touchFeedback()
         }
         private val list = RecyclerView(activity).apply {
             id = android.R.id.list; layoutManager = LinearLayoutManager(activity); NativeRecyclerEdgeEffect.install(this)
@@ -179,7 +179,7 @@ class PasswordPicker(private val activity: ThemedActivity) {
                 input.animate().alpha(0f).setDuration(100).withEndAction { input.visibility = View.GONE }.start()
             }
             icon.setImageResource(if (searching) R.drawable.ref_ic_close else R.drawable.ref_ic_search)
-            icon.contentDescription = if (searching) "取消" else "搜索"
+            icon.contentDescription = if (searching) activity.getString(android.R.string.cancel) else activity.getString(R.string.ref_home_search_title)
         }
     }
 }

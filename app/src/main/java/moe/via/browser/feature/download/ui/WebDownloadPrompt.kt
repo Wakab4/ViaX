@@ -76,7 +76,7 @@ class WebDownloadPrompt(private val activity: Activity, draft: DownloadDraft,
     }
     private fun copied(value: String) {
         DownloadClipboard.put(activity, value).onSuccess { cancelledByUser = true; dismiss() }.onFailure {
-            copy.isEnabled = true; BrowserMessages.show(activity, "无法复制链接")
+            copy.isEnabled = true; BrowserMessages.show(activity, activity.getString(R.string.ui_copy_link_error))
         }
     }
     override fun show() {
@@ -105,7 +105,7 @@ class WebDownloadPrompt(private val activity: Activity, draft: DownloadDraft,
         }
     }
     private fun refresh() {
-        size.text = "文件大小：${DownloadNames.size(request.length)}"
+        size.text = activity.getString(R.string.ui_file_size, DownloadNames.size(request.length))
         copy.visibility = if (request.length > if (request.payload != null || request.url.startsWith("data:")) 1019904 else 64198568) View.GONE else View.VISIBLE
     }
     override fun updateGeometry() {

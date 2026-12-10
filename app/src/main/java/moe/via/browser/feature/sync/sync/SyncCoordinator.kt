@@ -1,5 +1,8 @@
 package moe.via.browser.feature.sync.sync
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.util.AtomicFile
 import moe.via.browser.feature.backup.model.ImportMode
 import moe.via.browser.feature.sync.data.SyncRepository
@@ -79,8 +82,8 @@ internal class SyncCoordinator(private val repository: SyncRepository, private v
                 } catch (error: Exception) {
                     operation.check()
                     val message = when (error) {
-                        is SyncNetworkException -> error.message ?: "连接失败。"
-                        else -> "无法处理${data.fileName}。"
+                        is SyncNetworkException -> error.message ?: AppStrings.getString(R.string.ui_sync_connection_failed)
+                        else -> AppStrings.getString(R.string.ui_sync_file_error, data.fileName)
                     }
                     items += SyncItemResult(data, false, errorCode,
                         (if (errorCode == 201) "Cannot push: " else if (errorCode == 301) "Cannot pull: " else "Cannot merge: ") + message)

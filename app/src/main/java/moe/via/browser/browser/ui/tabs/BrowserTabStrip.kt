@@ -122,7 +122,7 @@ class BrowserTabStrip(private val activity: Activity, private val actions: Actio
         icons.control(this, R.drawable.ref_ic_add, iconColor)
         setPadding(0, activity.dp(7), 0, activity.dp(7))
         scaleType = ImageView.ScaleType.FIT_CENTER
-        contentDescription = "新建标签"
+        contentDescription = activity.getString(R.string.ref_tab_switcher_new_tab)
         background = feedback(round = true)
         setOnClickListener { if (!disposed) actions.newTab() }
     }
@@ -213,7 +213,7 @@ class BrowserTabStrip(private val activity: Activity, private val actions: Actio
             setPadding(activity.dp(14), 0, activity.dp(14), 0)
             scaleType = ImageView.ScaleType.FIT_CENTER
             background = feedback(round = true)
-            contentDescription = "关闭标签"
+            contentDescription = activity.getString(R.string.settings_action_close_tab)
             setOnClickListener { index(id).takeIf { it >= 0 }?.let(actions::close) }
         }
         val item = LinearLayout(activity).apply {
@@ -231,8 +231,8 @@ class BrowserTabStrip(private val activity: Activity, private val actions: Actio
                     super.onInitializeAccessibilityNodeInfo(host, info)
                     val position = index(id)
                     info.collectionItemInfo = AccessibilityNodeInfo.CollectionItemInfo.obtain(0, 1, position.coerceAtLeast(0), 1, false, selectedId == id)
-                    if (position > 0) info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.tab_strip_move_before, "将标签向前移动"))
-                    if (position >= 0 && position < tabs.lastIndex) info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.tab_strip_move_after, "将标签向后移动"))
+                    if (position > 0) info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.tab_strip_move_before, activity.getString(R.string.ui_move_tab_forward)))
+                    if (position >= 0 && position < tabs.lastIndex) info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.tab_strip_move_after, activity.getString(R.string.ui_move_tab_back)))
                 }
                 override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
                     val from = index(id)
@@ -312,17 +312,17 @@ class BrowserTabStrip(private val activity: Activity, private val actions: Actio
         val tab = tabs.getOrNull(position) ?: return
         val commands = mutableListOf<Pair<String, () -> Unit>>()
         if (tabs.size > 1) {
-            commands += "关闭所有标签页" to { actions.closeIndices(tabs.indices.toList()) }
-            commands += "关闭其它标签页" to { actions.closeIndices(tabs.indices.filter { it != index(id) }) }
+            commands += activity.getString(R.string.ref_tab_switcher_close_all) to { actions.closeIndices(tabs.indices.toList()) }
+            commands += activity.getString(R.string.ref_tab_switcher_close_others) to { actions.closeIndices(tabs.indices.filter { it != index(id) }) }
         }
         if (position > 0 && position < tabs.lastIndex) {
             val rtl = root.layoutDirection == View.LAYOUT_DIRECTION_RTL
-            commands += "关闭左侧标签页" to { closeSide(id, before = !rtl) }
-            commands += "关闭右侧标签页" to { closeSide(id, before = rtl) }
+            commands += activity.getString(R.string.ui_close_tabs_left) to { closeSide(id, before = !rtl) }
+            commands += activity.getString(R.string.ui_close_tabs_right) to { closeSide(id, before = rtl) }
         }
         if (!tab.home && (tab.url.startsWith("http://", true) || tab.url.startsWith("https://", true)))
-            commands += "复制标签页" to { index(id).takeIf { it >= 0 }?.let(actions::duplicate) }
-        if (!tab.home && !tab.url.startsWith("file://", true)) commands += "复制链接" to { actions.copyUrl(tab.url) }
+            commands += activity.getString(R.string.ref_tab_switcher_duplicate) to { index(id).takeIf { it >= 0 }?.let(actions::duplicate) }
+        if (!tab.home && !tab.url.startsWith("file://", true)) commands += activity.getString(R.string.ref_adblock_page_copy_link) to { actions.copyUrl(tab.url) }
         if (commands.isEmpty()) return
         menu?.dismiss()
         menu = BrowserDialog(activity).items(commands.map { it.first }) { commands[it].second() }.anchoredTo(anchor).apply {

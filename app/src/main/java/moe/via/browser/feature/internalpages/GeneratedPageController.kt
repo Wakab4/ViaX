@@ -6,6 +6,7 @@ import android.os.Looper
 import moe.via.browser.core.logging.NativeLog as Log
 import moe.via.browser.core.concurrent.BrowserExecutors
 import moe.via.browser.browser.session.BrowserTab
+import moe.via.browser.feature.offline.document.SavedDocument
 import java.lang.ref.WeakReference
 
 /** ua.s1/h and x1/q share rendering, but use different navigation targets on completion. */
@@ -53,7 +54,7 @@ class GeneratedPageController(context: Context, private val host: Host) {
             2, 11 -> GeneratedPageDirtyState.BOOKMARKS
             4 -> GeneratedPageDirtyState.ABOUT
             5 -> GeneratedPageDirtyState.CATALOG
-            // ua.x1 does not rebuild saved/network pages merely because they are selected.
+            7 -> if (SavedDocument.needsLanguageRefresh(window)) 0 else return
             else -> return
         }
         if (bit != 0 && !GeneratedPageDirtyState.isDirty(bit)) return

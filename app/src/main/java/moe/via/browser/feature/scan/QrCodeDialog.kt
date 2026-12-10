@@ -38,7 +38,7 @@ class QrCodeDialog(private val activity: Activity,
         if (text.isEmpty()) return
         if (text.length > 1024) {
             notice.show(activity.getString(R.string.ref_qr_prompt_too_long), activity.getString(R.string.ref_qr_prompt_copy)) {
-                activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("网址", text))
+                activity.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText(activity.getString(R.string.ui_url), text))
                 BrowserMessages.show(activity, R.string.ref_qr_prompt_copied)
             }
             return
@@ -47,10 +47,10 @@ class QrCodeDialog(private val activity: Activity,
         val body = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; background = activity.surface(radius = 18); clipToOutline = true
         }
-        val image = ImageView(activity).apply { setPadding(dp(6), dp(6), dp(6), 0); contentDescription = "二维码" }
+        val image = ImageView(activity).apply { setPadding(dp(6), dp(6), dp(6), 0); contentDescription = activity.getString(R.string.ui_qr_code) }
         body.addView(image, LinearLayout.LayoutParams(-1, width))
         val save = NativeTypography.text(activity).apply {
-            this.text = "保存图片"; textSize = 14f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
+            this.text = activity.getString(R.string.settings_context_save_image); textSize = 14f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER; setTextColor(activity.palette.accent)
             setPadding(0, dp(14), 0, dp(14)); background = activity.touchFeedback(); isEnabled = false
         }
@@ -76,7 +76,7 @@ class QrCodeDialog(private val activity: Activity,
                             if (Manifest.permission.WRITE_EXTERNAL_STORAGE in allowed) save(bitmap, save, dialog)
                         }
                     }
-                }.onFailure { dialog.dismiss(); message("操作失败") }
+                }.onFailure { dialog.dismiss(); message(activity.getString(R.string.ref_external_app_failed)) }
             }
         }
     }
@@ -91,7 +91,7 @@ class QrCodeDialog(private val activity: Activity,
                     val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
                         put(MediaStore.MediaColumns.DISPLAY_NAME, name); put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
                         put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS); put(MediaStore.MediaColumns.IS_PENDING, 1)
-                    }) ?: error("无法创建图片")
+                    }) ?: error(activity.getString(R.string.ui_image_create_error))
                     try {
                         resolver.openOutputStream(uri)!!.use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
                         resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
@@ -107,7 +107,7 @@ class QrCodeDialog(private val activity: Activity,
             }
             activity.runOnUiThread {
                 if (!activity.isDestroyed) {
-                    message(if (result.isSuccess) "二维码已保存到相册" else "操作失败")
+                    message(if (result.isSuccess) activity.getString(R.string.ui_qr_saved) else activity.getString(R.string.ref_external_app_failed))
                     if (result.isSuccess) dialog.dismiss() else button.isEnabled = true
                 }
             }

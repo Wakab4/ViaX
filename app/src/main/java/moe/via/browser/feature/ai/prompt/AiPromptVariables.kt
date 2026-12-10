@@ -1,5 +1,8 @@
 package moe.via.browser.feature.ai.prompt
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import moe.via.browser.feature.ai.model.AiPageAttachment
 import moe.via.browser.feature.ai.model.AiPrompt
 import java.text.SimpleDateFormat
@@ -19,11 +22,11 @@ object AiPromptVariables {
 
     fun available(type: Int): List<AiPromptVariable> = buildList {
         if (type == AiPrompt.TYPE_SYSTEM) {
-            add(AiPromptVariable(PAGE_URL, "当前网页的链接。"))
-            add(AiPromptVariable(PAGE_TITLE, "当前网页的标题。"))
-            add(AiPromptVariable(PAGE_CONTENT, "当前网页的纯文本内容。"))
-        } else add(AiPromptVariable(INPUT, "输入框内容。"))
-        add(AiPromptVariable(TIME, "当前时间 yyyy-MM-dd HH:mm:ss EEEE (ZZZZ)。"))
+            add(AiPromptVariable(PAGE_URL, AppStrings.getString(R.string.ref_ai_page_page_url)))
+            add(AiPromptVariable(PAGE_TITLE, AppStrings.getString(R.string.ref_ai_page_page_title)))
+            add(AiPromptVariable(PAGE_CONTENT, AppStrings.getString(R.string.ref_ai_page_page_content)))
+        } else add(AiPromptVariable(INPUT, AppStrings.getString(R.string.ref_ai_page_input)))
+        add(AiPromptVariable(TIME, AppStrings.getString(R.string.ref_ai_page_time)))
     }
 
     fun scan(content: String, type: Int): List<String> {

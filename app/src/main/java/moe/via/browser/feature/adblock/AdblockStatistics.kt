@@ -1,7 +1,6 @@
 package moe.via.browser.feature.adblock
 
 import android.content.SharedPreferences
-import moe.via.browser.feature.download.DownloadNames
 import java.security.MessageDigest
 
 object AdblockStatistics {
@@ -11,6 +10,4 @@ object AdblockStatistics {
         do { estimate /= 2 } while (estimate > 80)
         values.edit().putInt("adblockedtimes", values.getInt("adblockedtimes", 0) + 1).putLong("savedata", values.getLong("savedata", 0) + estimate).apply()
     }
-    fun summary(values: SharedPreferences): String = if (!moe.via.browser.storage.preferences.BrowserPreferences(values).adblock) "未启用" else
-        "已拦截 ${values.getInt("adblockedtimes", 0)} 个广告，共节省 ${DownloadNames.size(values.getLong("savedata", 0) * 1024)}"
 }

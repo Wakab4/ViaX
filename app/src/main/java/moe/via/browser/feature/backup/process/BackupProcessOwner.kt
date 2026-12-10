@@ -1,5 +1,8 @@
 package moe.via.browser.feature.backup.process
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -106,11 +109,11 @@ internal class BackupProcessOwner(context: Context, private val legacyImport: ((
         val secret = password; password = null
         if (BackupData.PASSWORDS in selected && secret == null) {
             BrowserExecutors.persistence.execute { documents.finish(uri, false) }
-            fail("导出已中断，请重试"); return
+            fail(AppStrings.getString(R.string.ui_backup_export_interrupted)); return
         }
         worker(BackupPhase.EXPORTING, {
             try {
-                val output = app.contentResolver.openOutputStream(uri, "wt") ?: error("无法创建备份文件")
+                val output = app.contentResolver.openOutputStream(uri, "wt") ?: error(AppStrings.getString(R.string.ui_backup_create_error))
                 val result = try { archive.exportTo(output, selected, secret) } finally { NativeStreams.close(output) }
                 documents.finish(uri, true); result
             } catch (error: Exception) { documents.finish(uri, false); throw error }
@@ -120,7 +123,7 @@ internal class BackupProcessOwner(context: Context, private val legacyImport: ((
     fun importTarget(uri: Uri) {
         if (closed || phase != BackupPhase.IMPORT_DOCUMENT || work != null) return
         worker(BackupPhase.PREPARING_IMPORT, {
-            val input = app.contentResolver.openInputStream(uri) ?: error("无法打开备份文件")
+            val input = app.contentResolver.openInputStream(uri) ?: error(AppStrings.getString(R.string.ui_backup_open_error))
             input.buffered().use { stream ->
                 stream.mark(512)
                 val probe = ByteArray(256); val count = stream.read(probe); stream.reset()
@@ -129,7 +132,7 @@ internal class BackupProcessOwner(context: Context, private val legacyImport: ((
                     val buffer = ByteArray(8192); val output = java.io.ByteArrayOutputStream()
                     while (true) {
                         val size = stream.read(buffer); if (size < 0) break
-                        check(output.size() + size <= 64 * 1024 * 1024) { "备份文件过大" }; output.write(buffer, 0, size)
+                        check(output.size() + size <= 64 * 1024 * 1024) { AppStrings.getString(R.string.ui_backup_too_large) }; output.write(buffer, 0, size)
                     }
                     ImportSource.Legacy(legacyImport.invoke(output.toString("UTF-8").trimStart('\uFEFF')))
                 } else ImportSource.Archive(archive.prepare(stream))
@@ -159,7 +162,7 @@ internal class BackupProcessOwner(context: Context, private val legacyImport: ((
         importNotified = true; return true
     }
     fun acknowledge() { if (phase == BackupPhase.RESULT && !closed) { outcome = null; publish(BackupPhase.IDLE) } }
-    fun fail(message: String = "操作失败") { if (!closed) { clearSecrets(); discardPrepared(); finish(BackupOutcome(failure = message)) } }
+    fun fail(message: String = AppStrings.getString(R.string.ref_external_app_failed)) { if (!closed) { clearSecrets(); discardPrepared(); finish(BackupOutcome(failure = message)) } }
     fun cancel() {
         if (closed || work != null) return
         clearSecrets(); discardPrepared(); documents.pendingName = null; outcome = null; publish(BackupPhase.IDLE)

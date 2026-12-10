@@ -1,5 +1,8 @@
 package moe.via.browser.feature.download
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
@@ -17,7 +20,7 @@ class DownloadFileProvider : ContentProvider() {
     override fun onCreate() = true
     override fun getType(uri: Uri) = task(uri)?.mime
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-        if (mode != "r") throw FileNotFoundException("只允许读取下载文件")
+        if (mode != "r") throw FileNotFoundException(AppStrings.getString(R.string.ui_download_read_only))
         val entry = task(uri) ?: throw FileNotFoundException()
         val target = Uri.parse(entry.target)
         if (target.scheme != "file") throw FileNotFoundException()

@@ -1,5 +1,8 @@
 package moe.via.browser.feature.passwords.data
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -67,7 +70,7 @@ class PasswordRepository(context: Context) : Closeable {
 
     /** Capture does not trim fields. The manager editor applies its own four-field trim. */
     fun save(entry: PasswordEntry, password: String): PasswordEntry = synchronized(LOCK) {
-        require(entry.name.isNotEmpty() && password.isNotEmpty()) { "站点和密码不能为空。" }
+        require(entry.name.isNotEmpty() && password.isNotEmpty()) { AppStrings.getString(R.string.ui_password_site_empty) }
         val previous = get(entry.id)
         val now = System.currentTimeMillis()
         val saved = entry.copy(id = entry.id.ifEmpty { UUID.randomUUID().toString() },

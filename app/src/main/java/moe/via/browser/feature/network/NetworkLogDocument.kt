@@ -28,7 +28,7 @@ object NetworkLogDocument {
                     val entry = requests[index]
                     if (!resources || entry.resource) {
                         count++
-                        rows.append(NetworkLogMarkup.row(entry, time.format(Date(entry.time))))
+                        rows.append(NetworkLogMarkup.row(entry, time.format(Date(entry.time)), options.labels))
                     }
                 }
             }
@@ -38,7 +38,7 @@ object NetworkLogDocument {
                 else -> options.empty
             }
             append(GeneratedPageMarkup.hint(hint))
-            if (!resources && count > 0) append(NetworkLogMarkup.filter)
+            if (!resources && count > 0) append(NetworkLogMarkup.filter(options.labels))
             append(rows)
             append("<script type=\"text/javascript\">")
             append(NetworkLogMarkup.boldDomainScript)

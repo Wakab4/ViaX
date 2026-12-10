@@ -1,5 +1,7 @@
 package moe.via.browser.feature.download.ui
 
+import moe.via.browser.R
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -87,7 +89,7 @@ class DownloadRequests(private val activity: FragmentActivity, private val fragm
         }
         if (!draft.manual && managers.selected == "system") {
             runCatching { managers.enqueueSystem(draft.url, draft.name!!, draft.mime!!, headers) }
-                .onSuccess { toast("已开始下载") }.onFailure { toast("下载失败") }
+                .onSuccess { toast(activity.getString(R.string.ui_download_started)) }.onFailure { toast(activity.getString(R.string.ref_download_ui_failed)) }
             draft.payload?.let(handingOff::remove); discard(draft.payload)
         } else {
             val owner = WeakReference(this)
@@ -99,10 +101,10 @@ class DownloadRequests(private val activity: FragmentActivity, private val fragm
                 token?.let { current?.handingOff?.remove(it) }
                 result.onSuccess { id ->
                     transfers.requestStart(id)
-                    if (current?.canReport() == true) current.toast("已开始下载")
+                    if (current?.canReport() == true) current.toast(activity.getString(R.string.ui_download_started))
                 }.onFailure { error ->
                     token?.let { payload -> BrowserExecutors.persistence.execute { store.removeUnused(payload) } }
-                    if (current?.canReport() == true) current.toast("下载失败：${error.message}")
+                    if (current?.canReport() == true) current.toast(activity.getString(R.string.ui_download_failed_detail, error.message.orEmpty()))
                 }
             }
         }
@@ -141,7 +143,7 @@ class DownloadRequests(private val activity: FragmentActivity, private val fragm
                         val ready = draft.copy(url = "data:${payload.mime};base64,", mime = payload.mime, length = payload.size, payload = payload.token)
                         if (current.canPresent()) current.confirm(ready) else current.defer(ready)
                     }
-                }.onFailure { if (current?.canReport() == true && control.requestedState == null) current.toast("页面下载失败：${it.message}") }
+                }.onFailure { if (current?.canReport() == true && control.requestedState == null) current.toast(activity.getString(R.string.ui_page_download_failed, it.message.orEmpty())) }
             }
         }
     }

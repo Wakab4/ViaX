@@ -1,5 +1,7 @@
 package moe.via.browser.feature.scripts.ui
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.message.BrowserMessages
 
 import android.net.Uri
@@ -22,56 +24,56 @@ class ScriptInstallDialogs(private val activity: ThemedActivity, private val rep
             val parsed = NativeAddonParser.parse(payload)
             activity.runOnUiThread {
                 if (active() && !activity.isDestroyed && !activity.isFinishing) {
-                    if (parsed == null) toast("解析脚本失败！") else review(parsed, false)
+                    if (parsed == null) toast(activity.getString(R.string.ui_script_parse_failed)) else review(parsed, false)
                 }
             }
         }
     }
     fun download() {
-        val dialog = BrowserDialog(activity, "下载脚本")
-        val input = dialog.field("", "地址")
-        scope.show(dialog.positive("确定") {
+        val dialog = BrowserDialog(activity, activity.getString(R.string.ref_script_page_download))
+        val input = dialog.field("", activity.getString(R.string.ref_bookmark_form_url_hint))
+        scope.show(dialog.positive(activity.getString(android.R.string.ok)) {
             val value = input.text.toString().trim()
-            if (!value.startsWith("http://", true) && !value.startsWith("https://", true)) { toast("链接无效。"); return@positive false }
+            if (!value.startsWith("http://", true) && !value.startsWith("https://", true)) { toast(activity.getString(R.string.ref_adblock_page_invalid_url)); return@positive false }
             request(value); true
         })
     }
     fun request(url: String, page: Boolean = false, targetId: Long? = null) {
-        toast("解析脚本中…")
+        toast(activity.getString(R.string.ui_script_parsing))
         BrowserExecutors.network.execute {
             val parsed = runCatching { ScriptParser.parse(ScriptSourceLoader.load(url).orEmpty(), url) }.getOrNull()
             activity.runOnUiThread { if (active() && !activity.isDestroyed && !activity.isFinishing) {
-                if (parsed == null) toast("解析脚本失败！") else review(parsed, page, targetId)
+                if (parsed == null) toast(activity.getString(R.string.ui_script_parse_failed)) else review(parsed, page, targetId)
             } }
         }
     }
     fun review(content: String, url: String?) {
         val parsed = ScriptParser.parse(content, url)
-        if (parsed == null) { toast("解析脚本失败！"); return }
+        if (parsed == null) { toast(activity.getString(R.string.ui_script_parse_failed)); return }
         review(parsed, false)
     }
     private fun review(parsed: UserScript, page: Boolean, targetId: Long? = null) {
         BrowserExecutors.persistence.execute {
             val installed = runCatching { targetId?.let(repository::get) ?: if (page) repository.findForPageInstall(parsed.key, parsed.downloadUrl) else repository.find(parsed.key) }
             activity.runOnUiThread {
-                if (active() && !activity.isDestroyed && !activity.isFinishing) installed.onSuccess { confirm(parsed, it) }.onFailure { toast("解析脚本失败！") }
+                if (active() && !activity.isDestroyed && !activity.isFinishing) installed.onSuccess { confirm(parsed, it) }.onFailure { toast(activity.getString(R.string.ui_script_parse_failed)) }
             }
         }
     }
     private fun confirm(parsed: UserScript, installed: UserScript?) {
-        val prompt = ScriptInstallationPrompt.forScript(parsed, installed)
+        val prompt = ScriptInstallationPrompt.forScript(activity, parsed, installed)
         var installing = false
-        val dialog = BrowserDialog(activity, prompt.title, prompt.message).negative().positive("确定") { current ->
+        val dialog = BrowserDialog(activity, prompt.title, prompt.message).negative().positive(activity.getString(android.R.string.ok)) { current ->
             if (installing) return@positive false
             installing = true
             BrowserExecutors.persistence.execute {
                 val result = runCatching {
-                    if (installed != null) check(repository.get(installed.id) != null) { "脚本已删除" }
+                    if (installed != null) check(repository.get(installed.id) != null) { activity.getString(R.string.ui_script_deleted) }
                     moe.via.browser.feature.scripts.data.ScriptInstaller.save(activity.applicationContext, repository, parsed, installed?.id)
                 }
                 activity.runOnUiThread { installing = false; if (active() && !activity.isDestroyed && !activity.isFinishing) result.onSuccess {
-                    current.dismiss(); changed(); toast("安装 \"${parsed.name}\" 成功！")
-                }.onFailure { toast("安装 \"${parsed.name}\" 失败！") } }
+                    current.dismiss(); changed(); toast(activity.getString(R.string.ui_script_install_success, parsed.name))
+                }.onFailure { toast(activity.getString(R.string.ui_script_install_failed, parsed.name)) } }
             }; true
         }
         scope.show(dialog)

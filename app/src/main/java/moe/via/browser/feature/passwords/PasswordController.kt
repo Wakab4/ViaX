@@ -1,5 +1,7 @@
 package moe.via.browser.feature.passwords
 
+import moe.via.browser.R
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -101,8 +103,8 @@ class PasswordController(private val activity: ThemedActivity, private val actio
     }
 
     private fun promptSave(capture: Capture, request: Long) {
-        val dialog = BrowserDialog(activity, "保存 ${capture.name} 上的密码吗?").widthDp(268)
-            .items(listOf("保存密码", "此网站一律不提示", "取消")) { index ->
+        val dialog = BrowserDialog(activity, activity.getString(R.string.ui_password_save_confirm, capture.name)).widthDp(268)
+            .items(listOf(activity.getString(R.string.ui_password_save), activity.getString(R.string.ui_password_never_prompt), activity.getString(android.R.string.cancel))) { index ->
                 if (request != captureRequest) return@items
                 if (index == 0) persist(capture, null)
                 else if (index == 1) background({ ignored.add(capture.name) }) { }
@@ -110,15 +112,15 @@ class PasswordController(private val activity: ThemedActivity, private val actio
         saveDialog = activity.dialogScope.show(dialog) { if (saveDialog === dialog) saveDialog = null }
     }
     private fun promptUpdate(capture: Capture, previous: PasswordEntry, request: Long) {
-        val dialog = BrowserDialog(activity, "更新密码", "更新 ${capture.name} 上的密码吗?")
-            .positive("确定") { if (request == captureRequest) persist(capture, previous); true }.negative()
+        val dialog = BrowserDialog(activity, activity.getString(R.string.ui_password_update), activity.getString(R.string.ui_password_update_confirm, capture.name))
+            .positive(activity.getString(android.R.string.ok)) { if (request == captureRequest) persist(capture, previous); true }.negative()
         saveDialog = activity.dialogScope.show(dialog) { if (saveDialog === dialog) saveDialog = null }
     }
     private fun persist(capture: Capture, previous: PasswordEntry?) {
         val entry = previous?.copy(url = capture.url) ?: PasswordEntry(UUID.randomUUID().toString(), capture.name,
             capture.url, capture.username, "", 0, 0)
         background({ repository.save(entry, capture.password) }) {
-            messages.show(if (previous == null) "密码已保存" else "密码已更新")
+            messages.show(if (previous == null) activity.getString(R.string.ui_password_saved) else activity.getString(R.string.ui_password_updated))
             if (visible) focused(actions.current(), true)
         }
     }
@@ -132,7 +134,7 @@ class PasswordController(private val activity: ThemedActivity, private val actio
         val view = tab.liveView ?: return
         val document = documents[tab]
         val url = tab.url
-        authentication.authenticate("填充密码", "解锁设备来填充密码", onSuccess = {
+        authentication.authenticate(activity.getString(R.string.ui_password_fill), activity.getString(R.string.ui_password_unlock_fill), onSuccess = {
             if (!current(tab, view, url, document)) return@authenticate
             background({ repository.decrypt(id) }) { credential ->
                 if (credential == null || !current(tab, view, url, document)) return@background
@@ -173,7 +175,7 @@ class PasswordController(private val activity: ThemedActivity, private val actio
         }
     }
     private fun selectHttp(request: HttpRequest, id: String) {
-        authentication.authenticate("填充密码", "解锁设备来填充密码", onSuccess = {
+        authentication.authenticate(activity.getString(R.string.ui_password_fill), activity.getString(R.string.ui_password_unlock_fill), onSuccess = {
             if (http !== request || actions.current() !== request.tab) return@authenticate
             background({ repository.decrypt(id) }) { credential ->
                 if (http === request && actions.current() === request.tab && credential != null)
@@ -190,7 +192,7 @@ class PasswordController(private val activity: ThemedActivity, private val actio
         val clip = ClipData.newPlainText(null, text)
         if (sensitive) clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
-        messages.show("已复制文本")
+        messages.show(activity.getString(R.string.ref_context_action_text_copied))
     }
     private fun clearDetail() { detail = null; if (visible) bar.clearDetail() }
     private fun hide() { candidateRequest++; clearDetail(); visible = false; actions.toolbar(null) }
@@ -204,7 +206,7 @@ class PasswordController(private val activity: ThemedActivity, private val actio
         if (disposed) return
         BrowserExecutors.persistence.execute {
             val result = runCatching(work)
-            main.post { if (!disposed) result.onSuccess(done).onFailure { messages.show("操作失败") } }
+            main.post { if (!disposed) result.onSuccess(done).onFailure { messages.show(activity.getString(R.string.ref_external_app_failed)) } }
         }
     }
     fun dispose() {

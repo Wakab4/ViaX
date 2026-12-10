@@ -1,5 +1,8 @@
 package moe.via.browser.feature.reader.ui
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.Gravity
@@ -18,7 +21,7 @@ class ReaderFontSizeControl(
     private val slider = SeekBar(context).apply {
         max = 20
         progress = initialSize.coerceIn(10, 30) - 10
-        contentDescription = "字体大小"
+        contentDescription = AppStrings.getString(R.string.ref_home_tool_font_size)
         progressTintList = ColorStateList.valueOf(context.palette.accent)
         thumbTintList = ColorStateList.valueOf(context.palette.accent)
     }

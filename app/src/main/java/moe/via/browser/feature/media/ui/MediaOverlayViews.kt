@@ -40,9 +40,9 @@ internal class MediaOverlayViews(private val context: Context, root: FrameLayout
         background = roundSurface(Int.MIN_VALUE, 18)
     }
     val controls = RelativeLayout(context)
-    val lock = button(R.drawable.ref_media_unlock, "锁定")
-    val orientation = button(R.drawable.ref_media_orientation, "屏幕方向")
-    val pip = button(R.drawable.ref_media_pip, "画中画")
+    val lock = button(R.drawable.ref_media_unlock, context.getString(R.string.ui_media_lock))
+    val orientation = button(R.drawable.ref_media_orientation, context.getString(R.string.ref_menu_orientation))
+    val pip = button(R.drawable.ref_media_pip, context.getString(R.string.ui_picture_in_picture))
     val speedLabel = NativeTypography.text(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
         NativeTypography.style(this, android.graphics.Typeface.BOLD)

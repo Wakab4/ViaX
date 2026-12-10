@@ -86,10 +86,10 @@ internal class MediaPipController(
     private fun params() = PictureInPictureParams.Builder().setAspectRatio(ratio).apply {
         sourceRect?.let(::setSourceRectHint)
         setActions(if (playingState <= 0) emptyList() else listOf(
-            action(R.drawable.ref_media_rewind, "倒带", rewindAction, 0),
-            if (playingState == 1) action(R.drawable.ref_media_play, "恢复", playAction, 1)
-            else action(R.drawable.ref_media_pause, "暂停", playAction, 1),
-            action(R.drawable.ref_media_fast_forward, "快进", forwardAction, 2)
+            action(R.drawable.ref_media_rewind, activity.getString(R.string.ui_rewind), rewindAction, 0),
+            if (playingState == 1) action(R.drawable.ref_media_play, activity.getString(R.string.ref_download_ui_resume), playAction, 1)
+            else action(R.drawable.ref_media_pause, activity.getString(R.string.ref_download_ui_pause), playAction, 1),
+            action(R.drawable.ref_media_fast_forward, activity.getString(R.string.ui_fast_forward), forwardAction, 2)
         ))
         if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(false)
     }.build()

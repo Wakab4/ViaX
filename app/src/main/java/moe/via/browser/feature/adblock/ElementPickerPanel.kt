@@ -38,8 +38,8 @@ class ElementPickerPanel(private val activity: Activity, private val parent: () 
         selector = content.findViewById<TextView>(R.id.element_picker_selector).apply {
             setTextColor(activity.palette.secondary); setHintTextColor(activity.palette.secondary)
             setOnLongClickListener {
-                if (text.isNotEmpty()) runCatching { activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("内容", text)) }
-                    .onSuccess { BrowserMessages.show(activity, "已复制内容") }
+                if (text.isNotEmpty()) runCatching { activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.ref_site_section_content), text)) }
+                    .onSuccess { BrowserMessages.show(activity, activity.getString(R.string.ui_copied_content)) }
                 true
             }
         }
@@ -50,7 +50,7 @@ class ElementPickerPanel(private val activity: Activity, private val parent: () 
         content.findViewById<View>(R.id.element_picker_cancel).setOnClickListener { actions.cancel() }
         content.findViewById<ImageView>(R.id.element_picker_move).apply { imageTintList = android.content.res.ColorStateList.valueOf(activity.palette.icon); setOnClickListener { move() } }
         layer = FrameLayout(activity).also { parent().addView(it, FrameLayout.LayoutParams(-1, -1)) }
-        content.accessibilityPaneTitle = "标记广告"
+        content.accessibilityPaneTitle = activity.getString(R.string.ref_menu_mark_ad)
         bind()
         content.alpha = 0f; content.translationY = if (top) -120f else 120f
         content.animate().alpha(1f).translationY(0f).setDuration(160).setInterpolator(AccelerateInterpolator()).start()

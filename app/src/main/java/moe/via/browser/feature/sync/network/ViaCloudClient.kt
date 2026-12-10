@@ -1,5 +1,8 @@
 package moe.via.browser.feature.sync.network
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import moe.via.browser.feature.sync.model.SyncCredentials
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -10,11 +13,11 @@ import java.net.URLEncoder
 internal class ViaCloudClient(serverIndex: Int, private val operation: SyncOperation) {
     private val base = if (serverIndex == 1) "https://app.viayoo.com/api/" else "https://us.app.viayoo.com/api/"
     fun login(credentials: SyncCredentials): Int = when (get("user", credentials)) {
-        "0" -> 0; "1" -> throw SyncNetworkException("密码错误。")
-        "2" -> 2; else -> throw SyncNetworkException("服务器异常。")
+        "0" -> 0; "1" -> throw CloudPasswordException()
+        "2" -> 2; else -> throw SyncNetworkException(AppStrings.getString(R.string.ui_sync_server_error))
     }
     fun download(credentials: SyncCredentials): String = get("sync", credentials).also {
-        if (it.isEmpty()) throw SyncNetworkException("服务器异常。")
+        if (it.isEmpty()) throw SyncNetworkException(AppStrings.getString(R.string.ui_sync_server_error))
     }
     fun upload(credentials: SyncCredentials, fields: Map<String, String?>) {
         val values = linkedMapOf<String, String?>("name" to credentials.username, "psw" to credentials.password)

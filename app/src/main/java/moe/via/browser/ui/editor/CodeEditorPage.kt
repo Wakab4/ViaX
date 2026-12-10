@@ -29,5 +29,5 @@ class CodeEditorPage(activity: Activity, title: String, initial: String, hint: S
         if (Build.VERSION.SDK_INT >= 35) setLocalePreferredLineHeightForMinimumUsed(false)
         isHorizontalScrollBarEnabled = false
     }
-    init { scaffold.addTextAction("帮助", help); scaffold.addTextAction("保存", save); scaffold.body.addView(input, LinearLayout.LayoutParams(-1, -1)) }
+    init { scaffold.addTextAction(activity.getString(R.string.settings_help), help); scaffold.addTextAction(activity.getString(R.string.ref_menu_save), save); scaffold.body.addView(input, LinearLayout.LayoutParams(-1, -1)) }
 }

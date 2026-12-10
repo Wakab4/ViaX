@@ -1,5 +1,8 @@
 package moe.via.browser.feature.ai.prompt
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import moe.via.browser.feature.ai.model.AiBackend
 import java.net.URI
 import java.util.Locale
@@ -17,12 +20,12 @@ object AiTemplates {
             preset("GEMINI", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/",
                 "gemini-2.0-flash", "gemini-1.5-pro"),
             preset("CLAUDE", "Claude", "https://api.anthropic.com/v1/", "claude-3-7-sonnet-20250219"),
-            preset("BYTEDANCE", if (chinaRegion) "字节火山引擎" else "ByteDance", "https://ark.cn-beijing.volces.com/api/v3",
+            preset("BYTEDANCE", if (chinaRegion) AppStrings.getString(R.string.ui_provider_volcengine) else "ByteDance", "https://ark.cn-beijing.volces.com/api/v3",
                 "deepseek-v3-250324", "deepseek-r1-250120"),
-            preset("ALIYUN", if (chinaRegion) "阿里云百炼" else "AlibabaCloud", "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            preset("ALIYUN", if (chinaRegion) AppStrings.getString(R.string.ui_provider_model_studio) else "AlibabaCloud", "https://dashscope.aliyuncs.com/compatible-mode/v1",
                 "deepseek-v3", "deepseek-r1"),
             preset("DEEPSEEK", "DeepSeek", "https://api.deepseek.com", "deepseek-chat", "deepseek-reasoner"),
-            preset("SILICONFLOW", if (chinaRegion) "硅基流动" else "SiliconFlow", "https://api.siliconflow.cn/v1",
+            preset("SILICONFLOW", if (chinaRegion) AppStrings.getString(R.string.ui_provider_siliconflow) else "SiliconFlow", "https://api.siliconflow.cn/v1",
                 "deepseek-ai/DeepSeek-V3", "deepseek-ai/DeepSeek-R1", "Qwen/Qwen3-8B")
         ).associateBy(AiBackend::id)
         val order = if (chinaRegion) listOf("BYTEDANCE", "ALIYUN", "DEEPSEEK", "SILICONFLOW", "OPENROUTER", "CHATGPT", "GEMINI", "CLAUDE")

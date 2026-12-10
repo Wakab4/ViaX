@@ -36,8 +36,8 @@ internal object ScriptRowViews {
         if (checked != null) content.addView(CheckBox(activity).apply {
             isChecked = checked; buttonDrawable = activity.getDrawable(R.drawable.dialog_checkbox); buttonTintList = null
             minimumWidth = 0; minimumHeight = 0; setPadding(0, 0, 0, 0); background = null
-            contentDescription = "$title ${if (checked) "已启用" else "已禁用"}"
-            isEnabled = enabled; setOnCheckedChangeListener { _, value -> contentDescription = "$title ${if (value) "已启用" else "已禁用"}"; toggle?.invoke(value) }
+            contentDescription = activity.getString(R.string.ui_script_accessibility_state, title, activity.getString(if (checked) R.string.ref_script_popup_enabled else R.string.ui_disabled))
+            isEnabled = enabled; setOnCheckedChangeListener { _, value -> contentDescription = activity.getString(R.string.ui_script_accessibility_state, title, activity.getString(if (value) R.string.ref_script_popup_enabled else R.string.ui_disabled)); toggle?.invoke(value) }
         }, LinearLayout.LayoutParams(-2, activity.dp(20)).apply { marginStart = activity.dp(12) })
         if (!enabled) content.alpha = .5f
         return content

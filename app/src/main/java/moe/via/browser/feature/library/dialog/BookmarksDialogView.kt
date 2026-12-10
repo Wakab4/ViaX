@@ -26,7 +26,7 @@ internal class BookmarksDialogView(private val activity: Activity, onManager: ()
     val root = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, 0) }
     val title = NativeTypography.text(activity).apply {
         id = R.id.ref_library_dialog_title
-        text = "书签"; textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
+        text = activity.getString(R.string.ref_menu_bookmarks); textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
         setTextColor(activity.palette.text); gravity = Gravity.CENTER_VERTICAL
         setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END
         setPadding(0, dp(8), 0, dp(8))
@@ -36,7 +36,7 @@ internal class BookmarksDialogView(private val activity: Activity, onManager: ()
         NativeRecyclerEffects.install(this, topDivider = true)
     }
     private val empty = NativeTypography.text(activity).apply {
-        text = "¯\\_(ツ)_/¯"; contentDescription = "空空如也…"; textSize = 14f
+        text = "¯\\_(ツ)_/¯"; contentDescription = activity.getString(R.string.ref_ai_dialog_missing_message); textSize = 14f
         setTextColor(activity.palette.secondary); gravity = Gravity.CENTER
         visibility = View.GONE
     }
@@ -47,7 +47,7 @@ internal class BookmarksDialogView(private val activity: Activity, onManager: ()
             id = R.id.ref_library_dialog_manager
             icons.image(this, R.drawable.ref_ic_open_external)
             imageTintList = android.content.res.ColorStateList.valueOf(activity.palette.icon)
-            contentDescription = "外部打开"; setPadding(dp(14), dp(14), dp(14), dp(14))
+            contentDescription = activity.getString(R.string.ui_external_open); setPadding(dp(14), dp(14), dp(14), dp(14))
             background = activity.touchFeedback(); setOnClickListener { onManager() }
         }, LinearLayout.LayoutParams(activity.dp(48), -1).apply { marginStart = activity.dp(2); marginEnd = activity.dp(2) })
         root.addView(header, LinearLayout.LayoutParams(-1, activity.dp(48)))

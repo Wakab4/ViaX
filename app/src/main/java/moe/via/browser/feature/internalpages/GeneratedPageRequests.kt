@@ -50,7 +50,8 @@ internal object GeneratedPageRequests {
             6, 10 -> NetworkRequest(network ?: GeneratedNetworkSource("", emptyList()), kind == 10,
                 NetworkLogDocumentTexts.options(context, kind == 10, style, CustomRuleFiles.file(context).absolutePath))
             7 -> SavedRequest(SavedDocumentOptions(context.getString(R.string.ref_saved_page_title),
-                context.getString(R.string.ref_saved_page_empty), context.getString(R.string.ref_saved_page_hint), style))
+                context.getString(R.string.ref_saved_page_empty), context.getString(R.string.ref_saved_page_hint), style,
+                context.resources.configuration.locales.toLanguageTags()))
             12 -> BlankRequest(context.getString(R.string.ref_blank_page_title))
             else -> null
         }

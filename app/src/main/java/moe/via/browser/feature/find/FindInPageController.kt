@@ -31,7 +31,7 @@ class FindInPageController(private val activity: Activity, private val parent: F
         close()
         webView = view
         val input = NativeTypography.edit(activity).apply {
-            hint = "页内查找"
+            hint = activity.getString(R.string.ref_menu_find)
             textSize = 14f
             setSingleLine(true)
             background = null
@@ -48,9 +48,9 @@ class FindInPageController(private val activity: Activity, private val parent: F
         }
         row.addView(input, LinearLayout.LayoutParams(0, -1, 1f))
         row.addView(count, LinearLayout.LayoutParams(activity.dp(44), -1))
-        row.addView(button(R.drawable.ref_ic_next, "上一个", 180f) { view.findNext(false) })
-        row.addView(button(R.drawable.ref_ic_next, "下一个") { view.findNext(true) })
-        row.addView(button(R.drawable.ref_ic_close, "关闭查找") { close() })
+        row.addView(button(R.drawable.ref_ic_next, activity.getString(R.string.ui_find_previous), 180f) { view.findNext(false) })
+        row.addView(button(R.drawable.ref_ic_next, activity.getString(R.string.ui_find_next)) { view.findNext(true) })
+        row.addView(button(R.drawable.ref_ic_close, activity.getString(R.string.ui_close_find)) { close() })
         view.setFindListener { activeMatchOrdinal, numberOfMatches, isDoneCounting ->
             if (isDoneCounting) count.text = if (input.text.isEmpty()) "" else "${if (numberOfMatches == 0) 0 else activeMatchOrdinal + 1}/$numberOfMatches"
         }

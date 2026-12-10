@@ -1,5 +1,8 @@
 package moe.via.browser.feature.download.data
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.ContentValues
 import android.content.Context
 import android.util.Base64
@@ -54,12 +57,12 @@ class DownloadPayloads(context: Context, private val store: BrowserDatabase = Br
         if (!referenced) { db.delete("download_payloads", "token=?", arrayOf(token)); file(token).delete() }
     }
     fun dataUrl(token: String): String {
-        val payload = get(token) ?: throw FileNotFoundException("页面下载内容已失效")
+        val payload = get(token) ?: throw FileNotFoundException(AppStrings.getString(R.string.ui_download_payload_expired))
         if (payload.format == "DATA_URI_GZIP") return GZIPInputStream(payload.file.inputStream()).reader(Charsets.UTF_8).use { it.readText() }
         return "data:${payload.mime};base64," + Base64.encodeToString(payload.file.readBytes(), Base64.NO_WRAP)
     }
     fun input(token: String): InputStream {
-        val payload = get(token) ?: throw FileNotFoundException("页面下载内容已失效")
+        val payload = get(token) ?: throw FileNotFoundException(AppStrings.getString(R.string.ui_download_payload_expired))
         return if (payload.format == "DATA_URI_GZIP") DataUriInputStream.openEncoded(GZIPInputStream(payload.file.inputStream())) else payload.file.inputStream()
     }
     fun fromDataUri(url: String, control: DownloadControl? = null): DownloadPayload {
@@ -77,7 +80,7 @@ class DownloadPayloads(context: Context, private val store: BrowserDatabase = Br
         } catch (error: Exception) { writer.close(); removeUnused(writer.token); throw error }
     }
     private fun file(token: String): File {
-        require(TOKEN.matches(token)) { "无效的下载内容标识" }
+        require(TOKEN.matches(token)) { AppStrings.getString(R.string.ui_download_payload_invalid) }
         return File(directory, "$token.bin")
     }
     inner class Writer(val token: String, private val mime: String, private val raw: FileOutputStream, private val format: String) : AutoCloseable {

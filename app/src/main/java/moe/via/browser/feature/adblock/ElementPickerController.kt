@@ -1,5 +1,7 @@
 package moe.via.browser.feature.adblock
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.message.BrowserMessages
 
 import android.app.Activity
@@ -26,7 +28,7 @@ class ElementPickerController(private val activity: Activity, parent: () -> Fram
     fun show(current: BrowserTab) {
         close()
         val web = current.webView
-        if (!web.settings.javaScriptEnabled) { BrowserMessages.show(activity, "仅在允许 JavaScript 运行时支持"); return }
+        if (!web.settings.javaScriptEnabled) { BrowserMessages.show(activity, activity.getString(R.string.ref_reader_requires_javascript)); return }
         if (!current.url.startsWith("http://") && !current.url.startsWith("https://")) return
         tab = current; view = web; markerTabId = current.id
         panel.show()
@@ -35,7 +37,7 @@ class ElementPickerController(private val activity: Activity, parent: () -> Fram
     private fun command(code: String) { view?.let { ElementPickerBridge.command(it, code) } }
     fun update(selector: String) { if (isActive) panel.update(selector) }
     fun confirm(host: String, selector: String) {
-        val dialog = BrowserDialog(activity, "标记广告", "确定将其标记为广告？($selector)").negative().positive("确定") {
+        val dialog = BrowserDialog(activity, activity.getString(R.string.ref_menu_mark_ad), activity.getString(R.string.ui_confirm_mark_ad, selector)).negative().positive(activity.getString(android.R.string.ok)) {
             BrowserExecutors.persistence.execute {
                 runCatching { CustomBlockRules(activity.applicationContext).addElement(host, selector) }
                     .onFailure { moe.via.browser.core.logging.NativeLog.warn("ElementPicker", "Save element rule", it) }

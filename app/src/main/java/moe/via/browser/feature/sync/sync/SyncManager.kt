@@ -1,5 +1,10 @@
 package moe.via.browser.feature.sync.sync
 
+import moe.via.browser.feature.sync.network.CloudPasswordException
+
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -43,9 +48,9 @@ class SyncManager(context: Context, private val adapter: SyncDataAdapter = Brows
         mode: SyncMode, force: Boolean, automatic: Boolean, operation: SyncOperation, progress: (SyncProgress) -> Unit
     ): SyncReport {
         val profile = syncLocal(operation) { repository.webDav() }
-        if (profile == null || !profile.configured) return if (automatic) SyncReport(skipped = true) else SyncReport(error = "无配置")
+        if (profile == null || !profile.configured) return if (automatic) SyncReport(skipped = true) else SyncReport(error = AppStrings.getString(R.string.ref_sync_page_no_configuration))
         if (automatic && !profile.autoSync) return SyncReport(skipped = true)
-        if (profile.data.isEmpty()) return if (automatic) SyncReport(skipped = true) else SyncReport(error = "请选择同步的数据。")
+        if (profile.data.isEmpty()) return if (automatic) SyncReport(skipped = true) else SyncReport(error = AppStrings.getString(R.string.ui_sync_select_data))
         return SyncCoordinator(repository, adapter).run(profile, mode, force, operation) { state ->
             main.post { if (!closed.get() && !operation.isCancelled) progress(state) }
         }
@@ -53,7 +58,7 @@ class SyncManager(context: Context, private val adapter: SyncDataAdapter = Brows
 
     fun loginCloud(username: String, password: String, complete: (Result<CloudLoginResult>) -> Unit): SyncCall =
         cloud(complete) { operation ->
-            require(username.isNotEmpty() && password.isNotEmpty()) { "用户名和密码不能为空。" }
+            require(username.isNotEmpty() && password.isNotEmpty()) { AppStrings.getString(R.string.ui_sync_user_password_required) }
             val hash = SyncRepository.md5(password)
             val server = syncLocal(operation) { repository.cloudServerIndex() }
             val generation = syncLocal(operation) { repository.rememberCloud(username, hash, false); repository.cloudGeneration() }
@@ -80,14 +85,14 @@ class SyncManager(context: Context, private val adapter: SyncDataAdapter = Brows
         val text = ViaCloudClient(server, operation).download(credentials)
         // Unlike Native's early success dialog, completion waits for actual parsing and local commits.
         syncLocal(operation) { repository.checkCloudGeneration(generation); ViaCloudDataCodec(app).use { it.importText(text) } }.also {
-            if (it <= 0) throw SyncNetworkException("服务器返回的数据无效，未完成同步。")
+            if (it <= 0) throw SyncNetworkException(AppStrings.getString(R.string.ui_sync_invalid_response))
         }
     }
 
     fun deleteCloudAccount(password: String, complete: (Result<Unit>) -> Unit): SyncCall = cloud(complete) { operation ->
         val (server, credentials) = syncLocal(operation) { repository.cloudServerIndex() to repository.cloudCredentials() }
         if (!MessageDigest.isEqual(SyncRepository.md5(password).toByteArray(Charsets.UTF_8), credentials.password.toByteArray(Charsets.UTF_8)))
-            throw SyncNetworkException("密码错误。")
+            throw CloudPasswordException()
         // Native logs out at submission, including HTTP failures. This is a deletion request, not proof of deletion.
         syncLocal(operation) { repository.logoutCloud() }
         ViaCloudClient(server, operation).delete(credentials)
@@ -121,7 +126,7 @@ class SyncManager(context: Context, private val adapter: SyncDataAdapter = Brows
         is SyncNetworkException -> error
         is CloudBookmarkTooLargeException -> error
         // URLs, account query fields and Authorization headers never enter a public error/log message.
-        else -> Exception("同步失败，请检查配置或数据。")
+        else -> Exception(AppStrings.getString(R.string.ui_sync_failed))
     }
     private companion object { val CLOUD_LOCK = ReentrantLock() }
 }

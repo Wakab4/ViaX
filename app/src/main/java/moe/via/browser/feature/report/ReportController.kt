@@ -1,5 +1,7 @@
 package moe.via.browser.feature.report
 
+import moe.via.browser.R
+
 import android.app.Activity
 import moe.via.browser.ui.components.BrowserMessage
 import moe.via.browser.ui.dialog.BrowserDialog
@@ -17,16 +19,16 @@ class ReportController(
     fun show(url: String?): Boolean {
         if (disposed || !supports(url)) return false
         val pageUrl = url ?: return false
-        val dialog = BrowserDialog(activity, "举报网站")
-            .singleChoice(REASONS, -1)
-        val note = dialog.field("", "备注（可不填）", 1)
-        dialog.positive("确定") { form ->
+        val dialog = BrowserDialog(activity, activity.getString(R.string.ref_menu_report))
+            .singleChoice(REASONS.map { activity.getString(it) }, -1)
+        val note = dialog.field("", activity.getString(R.string.ui_report_note), 1)
+        dialog.positive(activity.getString(android.R.string.ok)) { form ->
             val value = note.text.toString()
             val reason = reasonCode(form.selectedIndices)
             if (value.isNotEmpty() || reason != 0) {
                 ReportClient.submit(ReportPayload(pageUrl, reason, currentTitle(), value))
                 // Native acknowledges dispatch immediately; there is no response-dependent form state.
-                messages.show("举报成功")
+                messages.show(activity.getString(R.string.ui_report_success))
             }
             true
         }.negative()
@@ -44,7 +46,7 @@ class ReportController(
     }
 
     companion object {
-        private val REASONS = listOf("干扰内容太多", "这是危险网站", "页面显示不正确")
+        private val REASONS = listOf(R.string.ui_report_ads, R.string.ui_report_danger, R.string.ui_report_layout)
 
         fun supports(url: String?): Boolean = url != null &&
             (url.length > 6 && url.startsWith("http://", true) ||

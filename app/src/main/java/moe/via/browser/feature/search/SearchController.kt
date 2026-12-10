@@ -1,5 +1,7 @@
 package moe.via.browser.feature.search
 
+import moe.via.browser.R
+
 import android.app.SearchManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -91,10 +93,10 @@ class SearchController(private val activity: ThemedActivity, private val actions
             if (!SearchHistoryNavigation.reuse(tab, engine, match.query, actions.desktop())) {
                 val target = SearchTemplate.apply(engine.template(actions.desktop()), match.query)
                 if (!SearchUrlResolver.isAddress(target)) {
-                    activity.dialogScope.show(BrowserDialog(activity, "无效链接", target)
-                        .positive("复制") {
+                    activity.dialogScope.show(BrowserDialog(activity, activity.getString(R.string.ui_search_invalid_link), target)
+                        .positive(activity.getString(android.R.string.copy)) {
                             activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(null, target))
-                            messages.show("已复制文本"); true
+                            messages.show(activity.getString(R.string.ref_context_action_text_copied)); true
                         }.negative())
                     return false
                 }
@@ -177,7 +179,7 @@ class SearchController(private val activity: ThemedActivity, private val actions
     fun chooseEngine(anchor: View) {
         if (disposed) return
         readEngines { loaded ->
-            activity.dialogScope.show(BrowserDialog(activity, "搜索引擎")
+            activity.dialogScope.show(BrowserDialog(activity, activity.getString(R.string.ref_search_page_engines))
                 .singleChoice(loaded.all.map(SearchEngine::name), loaded.all.indexOfFirst { it.id == preferences.engineId }) { index ->
                     val engine = loaded.all[index]
                     BrowserExecutors.persistence.execute {
@@ -273,7 +275,7 @@ class SearchController(private val activity: ThemedActivity, private val actions
             val result = runCatching { Engines(repository.all(), repository.selected()) }
             main.post {
                 if (!disposed) result.onSuccess { engines = it; completed(it) }
-                    .onFailure { messages.show("无法读取搜索引擎") }
+                    .onFailure { messages.show(activity.getString(R.string.ui_search_engine_read_error)) }
             }
         }
     }

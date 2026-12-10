@@ -35,10 +35,10 @@ internal class SearchInputBar(
 ) : LinearLayout(activity) {
     val input = SearchAddressEditText(activity)
     private val badge = NativeTypography.text(activity)
-    private val clearButton = icon(R.drawable.ref_search_clear, "清除文本", clear)
-    private val engineButton = icon(R.drawable.ref_search_search, "搜索引擎") { chooseEngine(getChildAt(0)) }
-    private val expandButton = icon(R.drawable.ref_search_expand, "展开文本", expand)
-    private val goButton = icon(R.drawable.ref_search_go, "搜索", submit)
+    private val clearButton = icon(R.drawable.ref_search_clear, activity.getString(R.string.ui_clear_text), clear)
+    private val engineButton = icon(R.drawable.ref_search_search, activity.getString(R.string.ref_search_page_engines)) { chooseEngine(getChildAt(0)) }
+    private val expandButton = icon(R.drawable.ref_search_expand, activity.getString(R.string.ui_expand_text), expand)
+    private val goButton = icon(R.drawable.ref_search_go, activity.getString(R.string.ref_home_search_title), submit)
     private var muted = false
     private var textColor = activity.palette.text
 
@@ -58,7 +58,7 @@ internal class SearchInputBar(
         input.apply {
             inputType = 524289
             imeOptions = EditorInfo.IME_ACTION_GO or if (incognito) 17301504 else 0
-            hint = "搜索"
+            hint = activity.getString(R.string.ref_home_search_title)
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,
                 resources.getDimensionPixelSize(R.dimen.ref_search_input_size).toFloat())
             gravity = Gravity.CENTER_VERTICAL

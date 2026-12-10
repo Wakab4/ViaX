@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ViaX</string>
+    <string name="ref_adblock_page_save_exit">儲存並離開</string>
+    <string name="ref_download_not_selected">未選取</string>
+    <string name="ref_download_selected">已選取</string>
+    <string name="ref_engine_title">糟糕</string>
+    <string name="ref_file_open_empty">找不到可開啟此檔案的應用程式。</string>
+    <string name="ref_file_open_pdf">預覽 PDF</string>
+    <string name="ref_page_tool_changed">已將 %1$s 設為 %2$s</string>
+    <string name="ref_search_page_duplicate_shortcut">此快捷字詞已被使用</string>
+    <string name="ref_search_page_invalid_shortcut">無效的快捷字詞</string>
+    <string name="ref_search_page_shortcut_help">輸入「快捷字詞＋空格＋搜尋內容」即可使用此引擎搜尋，例如「g Via」。快捷字詞最多可使用 16 個不含空格的字元，留空即可停用。</string>
+    <string name="ref_search_page_shortcut_hint">搜尋快捷字詞</string>
+    <string name="ref_site_all_conflict">%1$s 已有網站設定。</string>
+    <string name="ref_site_permission_unknown">未知網站</string>
+    <string name="ref_text_editor_save_exit">儲存並離開</string>
+    <string name="ref_ua_save_exit">儲存並離開</string>
+</resources>

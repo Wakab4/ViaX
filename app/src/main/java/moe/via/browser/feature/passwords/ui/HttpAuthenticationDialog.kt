@@ -42,12 +42,12 @@ class HttpAuthenticationDialog(
     private val body = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL; setPadding(0, activity.dp(12), 0, 0)
         setBackgroundResource(R.drawable.browser_dialog_background)
-        contentDescription = "登录 $host"
+        contentDescription = activity.getString(R.string.ui_login_host, host)
     }
-    private val username = input("用户名").apply {
+    private val username = input(activity.getString(R.string.ref_password_page_username)).apply {
         imeOptions = EditorInfo.IME_ACTION_NEXT; setAutofillHints(View.AUTOFILL_HINT_USERNAME)
     }
-    private val password = input("密码").apply {
+    private val password = input(activity.getString(R.string.ref_password_page_password)).apply {
         imeOptions = EditorInfo.IME_ACTION_DONE; setAutofillHints(View.AUTOFILL_HINT_PASSWORD)
     }
     private val candidates = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -58,7 +58,7 @@ class HttpAuthenticationDialog(
     }
     private val picker = ImageView(activity).apply {
         setImageResource(R.drawable.ref_password_save); imageTintList = ColorStateList.valueOf(activity.palette.icon)
-        setPadding(activity.dp(7), 0, activity.dp(7), 0); contentDescription = "保存的密码"
+        setPadding(activity.dp(7), 0, activity.dp(7), 0); contentDescription = activity.getString(R.string.ref_password_csv_saved)
         background = activity.touchFeedback(); setOnClickListener { onPicker() }
     }
 
@@ -71,7 +71,7 @@ class HttpAuthenticationDialog(
         setCancelable(true); setCanceledOnTouchOutside(false)
         window?.setDimAmount(.4f)
         body.addView(NativeTypography.text(activity).apply {
-            text = "登录"; textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD); setTextColor(activity.palette.text)
+            text = activity.getString(R.string.ui_login); textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD); setTextColor(activity.palette.text)
             textDirection = View.TEXT_DIRECTION_LOCALE
             setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(8))
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = activity.dp(6) })
@@ -95,8 +95,8 @@ class HttpAuthenticationDialog(
         body.addView(passwordRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = activity.dp(12) })
         body.addView(candidateScroll, LinearLayout.LayoutParams(-1, activity.dp(40)))
         val buttons = LinearLayout(activity).apply { gravity = Gravity.END; orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(button("取消") { cancel() })
-        buttons.addView(button("确定", ::submit))
+        buttons.addView(button(activity.getString(android.R.string.cancel)) { cancel() })
+        buttons.addView(button(activity.getString(android.R.string.ok), ::submit))
         body.addView(buttons, LinearLayout.LayoutParams(-1, -2))
         username.nextFocusForwardId = password.id
         username.setOnEditorActionListener { _, action, _ ->

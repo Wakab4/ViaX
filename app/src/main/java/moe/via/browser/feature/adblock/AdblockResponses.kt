@@ -1,5 +1,8 @@
 package moe.via.browser.feature.adblock
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.SettingsContext
+
 import android.content.Context
 import android.util.Base64
 import android.webkit.WebResourceResponse
@@ -27,7 +30,12 @@ object AdblockResponses {
     fun document(context: Context, url: String, rule: String): String {
         val html = template ?: context.assets.open("adblock/blocked.html").bufferedReader().use { it.readText().trimEnd() }.also { template = it }
         val night = context.palette.night
-        val values = mapOf("title" to escape(AdblockNavigationState.host(url)), "background" to if (night) "#000" else "#fff",
+        val strings = SettingsContext.wrap(context)
+        val values = mapOf(
+            "blocked_notice" to escape(strings.getString(R.string.ui_adblock_blocked_page)),
+            "blocked_rule" to escape(strings.getString(R.string.ui_adblock_blocked_rule)),
+            "continue_label" to escape(strings.getString(R.string.ui_adblock_continue)),
+            "title" to escape(AdblockNavigationState.host(url)), "background" to if (night) "#000" else "#fff",
             "text" to if (night) "#fff" else "#000", "code" to if (night) "#303030" else "#e0e0e6",
             "url" to escape(url), "rule" to escape(rule), "continue" to escape("v://blocker/jump?url=" + URLEncoder.encode(url, "UTF-8")))
         return placeholder.replace(html) { match -> values.getValue(match.groupValues[1]) }

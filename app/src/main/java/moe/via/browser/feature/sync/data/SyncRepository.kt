@@ -1,5 +1,8 @@
 package moe.via.browser.feature.sync.data
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.util.AtomicFile
 import moe.via.browser.feature.sync.model.CloudAccount
@@ -35,14 +38,14 @@ class SyncRepository(context: Context) {
         remotePath: String = "/Via", flags: Int? = null
     ): WebDavProfile = synchronized(LOCK) {
         val url = baseUrl.trim().let { if (it.endsWith('/')) it else "$it/" }
-        require(url != "/" && username.isNotEmpty()) { "地址和用户名不能为空。" }
+        require(url != "/" && username.isNotEmpty()) { AppStrings.getString(R.string.ui_sync_url_user_required) }
         val old = readProfile()
         val oldConfig = old?.optJSONObject("config")
         val oldUser = oldConfig?.optString("user")?.takeIf(String::isNotEmpty)?.let(webCipher::decrypt)
         val same = oldConfig?.optString("url") == url && oldUser == username
         val secret = password?.takeIf(String::isNotEmpty) ?: if (same) oldConfig?.optString("pass")
             ?.takeIf(String::isNotEmpty)?.let(webCipher::decrypt) else null
-        require(!secret.isNullOrEmpty()) { "请输入密码。" }
+        require(!secret.isNullOrEmpty()) { AppStrings.getString(R.string.ui_sync_password_required) }
         val id = if (same) old!!.getString("id") else buildString { repeat(4) { append(('a'.code + RANDOM.nextInt(26)).toChar()) } }
         val config = JSONObject().put("url", url).put("user", webCipher.encrypt(username, old == null))
             .put("pass", webCipher.encrypt(secret, old == null)).put("digestAuth", digestAuth).put("path", normalizePath(remotePath))
@@ -89,8 +92,8 @@ class SyncRepository(context: Context) {
     }
     internal fun cloudCredentials(): SyncCredentials = synchronized(LOCK) {
         val account = cloudAccount()
-        check(account.loggedIn) { "请先登录。" }
-        SyncCredentials(account.username, cloudCipher.decrypt(cloud.getString("hash", null) ?: throw IOException("缺少账号凭据。")))
+        check(account.loggedIn) { AppStrings.getString(R.string.ui_sync_login_required) }
+        SyncCredentials(account.username, cloudCipher.decrypt(cloud.getString("hash", null) ?: throw IOException(AppStrings.getString(R.string.ui_sync_credential_missing))))
     }
     internal fun cloudServerIndex(): Int = cloud.getInt("server", defaultServer())
     internal fun cloudGeneration(): Long = CLOUD_GENERATION.get()
@@ -98,8 +101,8 @@ class SyncRepository(context: Context) {
         check(CLOUD_GENERATION.get() == expected) { "Cloud account configuration changed" }
     }
     internal fun webDavCredentials(expected: WebDavProfile): SyncCredentials = synchronized(LOCK) {
-        val raw = readProfile() ?: throw IOException("无配置")
-        check(raw.optString("id") == expected.id) { "同步配置已更改。" }
+        val raw = readProfile() ?: throw IOException(AppStrings.getString(R.string.ref_sync_page_no_configuration))
+        check(raw.optString("id") == expected.id) { AppStrings.getString(R.string.ui_sync_config_changed) }
         val config = raw.getJSONObject("config")
         SyncCredentials(webCipher.decrypt(config.getString("user")), webCipher.decrypt(config.getString("pass")))
     }
@@ -142,7 +145,7 @@ class SyncRepository(context: Context) {
         return profile.copy(lastSuccessAt = profile.data.maxOfOrNull { states[prefix + it.fileName]?.lastSynced ?: 0 } ?: 0)
     }
     private fun profileDirectory(profile: WebDavProfile): File {
-        require(profile.id.matches(Regex("[a-z]{4}"))) { "同步配置标识无效。" }
+        require(profile.id.matches(Regex("[a-z]{4}"))) { AppStrings.getString(R.string.ui_sync_config_invalid) }
         // Isolate profiles and changed directories instead of reusing Native's global timestamp cache.
         return File(File(root, "profiles"), profile.id + "-" + md5(profile.baseUrl + "\n" + profile.username + "\n" + profile.remotePath))
     }

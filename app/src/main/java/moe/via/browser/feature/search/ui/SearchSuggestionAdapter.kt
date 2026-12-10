@@ -86,7 +86,7 @@ internal class SearchSuggestionAdapter(
         }
         val fill = icon().apply {
             setImageResource(R.drawable.ref_search_fill)
-            contentDescription = "填入输入框"
+            contentDescription = activity.getString(R.string.ui_fill_search_field)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             if (!this@SearchSuggestionAdapter.top) rotation = -90f
             setBackgroundResource(R.drawable.ref_search_round_feedback)

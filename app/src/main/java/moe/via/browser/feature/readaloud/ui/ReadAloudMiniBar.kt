@@ -22,9 +22,9 @@ class ReadAloudMiniBar(context: Context, private val actions: Actions) : LinearL
         fun pause()
         fun stop()
     }
-    private val article = button(R.drawable.ref_ic_menu_read_aloud, "朗读网页", 6) { actions.panel() }
-    private val toggle = button(R.drawable.ref_tts_play_initial, "恢复", 7) { if (playing) actions.pause() else actions.play() }
-    private val stop = button(R.drawable.ref_tts_stop, "停止", 7) { actions.stop() }
+    private val article = button(R.drawable.ref_ic_menu_read_aloud, context.getString(R.string.ref_menu_read_aloud), 6) { actions.panel() }
+    private val toggle = button(R.drawable.ref_tts_play_initial, context.getString(R.string.ref_download_ui_resume), 7) { if (playing) actions.pause() else actions.play() }
+    private val stop = button(R.drawable.ref_tts_stop, context.getString(R.string.ref_ai_dialog_stop), 7) { actions.stop() }
     private var spin: ObjectAnimator? = null
     private var playing = false
     private var downX = 0f
@@ -45,7 +45,7 @@ class ReadAloudMiniBar(context: Context, private val actions: Actions) : LinearL
         playing = value
         if (value) startAnimation() else { spin?.cancel(); spin = null }
         toggle.setImageResource(if (value) R.drawable.ref_tts_pause else R.drawable.ref_tts_play)
-        toggle.contentDescription = if (value) "暂停" else "恢复"
+        toggle.contentDescription = if (value) context.getString(R.string.ref_download_ui_pause) else context.getString(R.string.ref_download_ui_resume)
         stop.visibility = if (value) View.GONE else View.VISIBLE
     }
 

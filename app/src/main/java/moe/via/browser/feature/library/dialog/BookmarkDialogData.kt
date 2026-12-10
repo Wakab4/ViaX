@@ -1,5 +1,8 @@
 package moe.via.browser.feature.library.dialog
 
+import moe.via.browser.R
+import moe.via.browser.core.localization.AppStrings
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -34,10 +37,10 @@ internal class BookmarkDialogData(context: Context, private val injected: Librar
                 val rows = store.bookmarks(id, sort = BookmarkSort.entries[order]).map { BookmarkDialogRow(it) }.toMutableList()
                 if (id.isNotEmpty()) {
                     val parentId = folder?.parentId.orEmpty()
-                    val parent = folders.firstOrNull { it.id == parentId } ?: LibraryEntry("", LibraryKind.FOLDER, "书签")
+                    val parent = folders.firstOrNull { it.id == parentId } ?: LibraryEntry("", LibraryKind.FOLDER, AppStrings.getString(R.string.ref_menu_bookmarks))
                     rows.add(0, BookmarkDialogRow(parent.copy(title = ".."), parent = true))
                 }
-                BookmarkDialogFolder(id, if (id.isEmpty()) "书签" else folder?.title?.takeIf(String::isNotEmpty) ?: "无标题", rows)
+                BookmarkDialogFolder(id, if (id.isEmpty()) AppStrings.getString(R.string.ref_menu_bookmarks) else folder?.title?.takeIf(String::isNotEmpty) ?: AppStrings.getString(R.string.ref_tab_switcher_untitled), rows)
             }
             main.post { if (!closed && request == generation) completed(result) }
         }

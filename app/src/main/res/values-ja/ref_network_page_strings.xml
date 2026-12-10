@@ -5,6 +5,8 @@
     <string name="ref_network_page_resources_hint">アイテムを表示するにはタップ、ダウンロードするには長押ししてください。</string>
     <string name="ref_network_page_log_hint">アドレスもしくはドメインをコピーし %1$s に貼り付けて広告ブロックリストを作成できます。</string>
     <string name="ref_network_page_resources_empty">このページにはメディアがありません。</string>
-    <string name="ref_network_page_resources_note">\nPS: 見つからない場合は、動画や音声を再生してみてください。</string>
+    <string name="ref_network_page_resources_note">\n見つからない場合は、動画や音声を再生してみてください。</string>
+    <string name="ui_network_log_other">その他</string>
+    <string name="ui_network_log_loaded">読み込み済み</string>
     <string name="ref_network_page_empty">表示できる項目はありません</string>
 </resources>

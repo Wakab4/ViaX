@@ -1,9 +1,13 @@
 package moe.via.browser.feature.reader
 
+import moe.via.browser.R
+import org.json.JSONObject
+import android.text.Html
+
 import android.content.Context
 
 /** Reader DOM assets and appearance are independent from browser chrome and settings screens. */
-class ReaderScripts(context: Context) {
+class ReaderScripts(private val context: Context) {
     private val assets = context.applicationContext.assets
     private val enter by lazy { asset("enter.js") }
     private val exit by lazy { asset("exit.js") }
@@ -13,7 +17,12 @@ class ReaderScripts(context: Context) {
 
     fun probeState(url: String) = if (ReaderProbeRules.restricted(url)) active else state
     fun baseStyle() = style("__via_reader__", base)
-    fun enter() = enter
+    fun enter(): String {
+        fun label(id: Int) = JSONObject.quote(Html.escapeHtml(context.getString(id)))
+        return enter.replace("__VIA_READER_NEXT__", label(R.string.ui_reader_next))
+            .replace("__VIA_READER_PREVIOUS__", label(R.string.ui_reader_previous))
+            .replace("__VIA_READER_CONTENTS__", label(R.string.ui_reader_contents))
+    }
     fun exit() = exit
     fun active() = active
 

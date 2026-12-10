@@ -1,5 +1,7 @@
 package moe.via.browser.ui.components
 
+import moe.via.browser.R
+
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
@@ -29,7 +31,7 @@ class ContentOverlay(private val activity: Activity, private val parent: FrameLa
         val backdrop = ColorDrawable(Color.BLACK).apply { alpha = if (moveBackdrop) 0x38 else 0 }
         val overlay = FrameLayout(activity).apply {
             background = backdrop
-            contentDescription = "隐藏弹出式窗口"
+            contentDescription = activity.getString(R.string.ref_download_panel_hide)
             setOnClickListener { close() }
         }
         body.background = GradientDrawable().apply {

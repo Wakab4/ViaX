@@ -1,5 +1,7 @@
 package moe.via.browser.feature.shortcut
 
+import moe.via.browser.R
+
 import moe.via.browser.ui.message.BrowserMessages
 
 import android.app.Activity
@@ -21,7 +23,7 @@ class ShortcutController(private val activity: Activity) {
     private var generation = 0
     private var returnedImage: Uri? = null
     fun show(url: String, title: String, favicon: Bitmap? = null) {
-        if (!shortcuts.supported) { toast("操作失败"); return }
+        if (!shortcuts.supported) { toast(activity.getString(R.string.ref_external_app_failed)); return }
         val operation = ++generation
         if (favicon == null) { open(ShortcutDraft(url, title)); return }
         BrowserExecutors.network.execute {
@@ -49,16 +51,16 @@ class ShortcutController(private val activity: Activity) {
                             runCatching { shortcuts.pin(ready, padded) }.onSuccess { result ->
                                 val host = android.net.Uri.parse(ready.url).host ?: ready.url
                                 toast(when (result) {
-                                    PageShortcuts.PinResult.REQUESTED -> "已为 $host 创建桌面快捷方式"
-                                    PageShortcuts.PinResult.UPDATED -> "已为 $host 更新桌面快捷方式"
-                                    PageShortcuts.PinResult.FAILED -> "操作失败"
+                                    PageShortcuts.PinResult.REQUESTED -> activity.getString(R.string.ui_shortcut_created_host, host)
+                                    PageShortcuts.PinResult.UPDATED -> activity.getString(R.string.ui_shortcut_updated_host, host)
+                                    PageShortcuts.PinResult.FAILED -> activity.getString(R.string.ref_external_app_failed)
                                 })
-                            }.onFailure { toast("操作失败") }
+                            }.onFailure { toast(activity.getString(R.string.ref_external_app_failed)) }
                         }
                     }
                 }
                 icons.remove(ready.icon)
-                if (result.isFailure) activity.runOnUiThread { if (!disposed) toast("操作失败") }
+                if (result.isFailure) activity.runOnUiThread { if (!disposed) toast(activity.getString(R.string.ref_external_app_failed)) }
             }
         }
         editor = dialog
@@ -70,7 +72,7 @@ class ShortcutController(private val activity: Activity) {
     }
     private fun pick() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
-        runCatching { @Suppress("DEPRECATION") activity.startActivityForResult(intent, REQUEST) }.onFailure { toast("操作失败") }
+        runCatching { @Suppress("DEPRECATION") activity.startActivityForResult(intent, REQUEST) }.onFailure { toast(activity.getString(R.string.ref_external_app_failed)) }
     }
     fun onActivityResult(request: Int, result: Int, data: Intent?): Boolean {
         if (request != REQUEST) return false
@@ -89,7 +91,7 @@ class ShortcutController(private val activity: Activity) {
                 imported.onSuccess { token ->
                     if (disposed || editor !== dialog || !dialog.isShowing) icons.remove(token)
                     else icons.read(token)?.let { bitmap -> icons.remove(dialog.snapshot().icon); dialog.updateIcon(token, bitmap) }
-                }.onFailure { if (!disposed) toast("无法读取图片") }
+                }.onFailure { if (!disposed) toast(activity.getString(R.string.ui_image_read_failed)) }
             }
         }
     }
