@@ -21,19 +21,21 @@ internal class NativeFilterSubscriptionStore private constructor(context: Contex
     private var records: MutableList<FilterSubscription> = ArrayList()
     val missing: Boolean get() = manifest.isDirectory || !manifest.exists()
     fun newPath(): String = File(directory, UUID.randomUUID().toString() + ".txt").absolutePath
-    fun all(): MutableList<FilterSubscription> {
+    @Synchronized fun all(): MutableList<FilterSubscription> {
         if (!loaded) { load(); loaded = true }
-        return records
+        return records.mapTo(ArrayList()) { it.copy() }
     }
     private fun load() {
         if (missing) return
         try {
             val result = ArrayList<FilterSubscription>()
-            BufferedReader(InputStreamReader(FileInputStream(manifest))).use { reader ->
+            android.util.AtomicFile(manifest).openRead().bufferedReader().use { reader ->
                 while (true) {
                     val line = reader.readLine() ?: break
                     if (line.isNotEmpty()) NativeFilterSubscriptionCodec.parse(line)?.let {
-                        if (it.filePath.isNullOrEmpty()) it.filePath = newPath()
+                        val target = it.filePath?.let(::File)?.canonicalFile
+                        if (target == null || target.parentFile != directory.canonicalFile ||
+                            target.name in setOf("custom.txt","subscribed.txt") || target.extension != "txt") it.filePath = newPath()
                         result.add(it)
                     }
                 }
@@ -41,17 +43,27 @@ internal class NativeFilterSubscriptionStore private constructor(context: Contex
             }
         } catch (error: Exception) { moe.via.browser.core.logging.NativeLog.warn("FilterSubscriptions", "Load list: ${error.javaClass.simpleName}") }
     }
-    fun publish(items: MutableList<FilterSubscription>): Boolean {
+    @Synchronized fun publish(items: List<FilterSubscription>): Boolean {
         if (manifest.isDirectory) return false
-        records = items
-        loaded = true
-        var writer: BufferedWriter? = null
+        val snapshot = items.mapTo(ArrayList()) { it.copy() }
+        val file = android.util.AtomicFile(manifest)
+        var output: FileOutputStream? = null
         return try {
-            writer = BufferedWriter(OutputStreamWriter(FileOutputStream(manifest)))
-            records.forEach { writer.write(NativeFilterSubscriptionCodec.encode(it)); writer.newLine() }
+            output = file.startWrite()
+            val writer = BufferedWriter(OutputStreamWriter(output))
+            snapshot.forEach { writer.write(NativeFilterSubscriptionCodec.encode(it)); writer.newLine() }
+            writer.flush()
+            file.finishWrite(output)
+            records = snapshot
+            loaded = true
             true
-        } catch (_: IOException) { false }
-        finally { try { writer?.close() } catch (_: Exception) { } }
+        } catch (_: IOException) { file.failWrite(output); false }
+    }
+    @Synchronized fun updateMetadata(item: FilterSubscription): Boolean {
+        val known = all()
+        val row = known.firstOrNull { it.id == item.id && it.url == item.url } ?: return false
+        row.title = item.title; row.homepage = item.homepage; row.license = item.license; row.count = item.count
+        return publish(known)
     }
     companion object {
         @Volatile private var instance: NativeFilterSubscriptionStore? = null

@@ -11,6 +11,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebResourceResponse
+import moe.via.browser.feature.adblock.AdblockNavigationState
+import moe.via.browser.feature.adblock.rules.NetworkRule
 import moe.via.browser.feature.home.HomeDocument
 import moe.via.browser.feature.network.NetworkLogPages
 import moe.via.browser.webview.bridge.NativePageBridge
@@ -25,10 +27,12 @@ class BrowserPageBinder(
     private val preferences: SharedPreferences,
     private val callbacks: Callbacks,
     private val permissions: WebPermissionsController,
-    private val blockRequest: (BrowserTab, WebView, WebResourceRequest, String) -> Boolean = { _, _, _, _ -> false },
+    private val blockRequest: (WebResourceRequest, String) -> NetworkRule? = { _, _ -> null },
     private val contextMenu: (BrowserTab, WebView) -> Boolean = { _, _ -> false }
 ) {
     private val pageSecret = java.util.UUID.randomUUID().toString()
+    private data class Popup(val opener: java.lang.ref.WeakReference<BrowserTab>, val origin: String, var blocked: Boolean = false)
+    private val popups = java.util.WeakHashMap<WebView, Popup>()
     private val pageLifecycle = NativePageLifecycle(preferences, callbacks::clipboardDecision, callbacks::desktopDecision, callbacks::readerProbe)
     fun pagePhase(view: WebView, runAt: Int) = pageLifecycle.phase(view, runAt)
     fun pageSettingsChanged(view: WebView) = pageLifecycle.settingsChanged(view)
@@ -70,6 +74,7 @@ class BrowserPageBinder(
         fun javascriptDialog(view: WebView, kind: moe.via.browser.browser.page.dialog.JavaScriptDialogKind, url: String, message: String?, defaultValue: String?, result: android.webkit.JsResult): Boolean = false
         fun formResubmission(view: WebView, cancel: Message, resend: Message) { cancel.sendToTarget() }
         fun closeWindow(tab: BrowserTab, source: WebView) = Unit
+        fun discardPopup(tab: BrowserTab, opener: BrowserTab?)
     }
 
     fun configure(tab: BrowserTab, view: WebView) {
@@ -99,12 +104,27 @@ class BrowserPageBinder(
             override fun addon(value: String) = callbacks.pageAddon(value)
             override fun record(url: String, selector: String?) {
                 val app = view.context.applicationContext
+                val origin = tab.sourceUrl(view) ?: return
+                if (moe.via.browser.feature.adblock.rules.FilterUrls.host(origin) != moe.via.browser.feature.adblock.rules.FilterUrls.host(url)) return
                 moe.via.browser.core.concurrent.BrowserExecutors.persistence.execute {
-                    moe.via.browser.feature.adblock.CustomBlockRules(app).addElement(url, selector.orEmpty())
+                    moe.via.browser.feature.adblock.CustomBlockRules(app).addElement(origin, selector.orEmpty())
                 }
             }
             override fun toast(value: String) = moe.via.browser.ui.message.BrowserMessages.show(view.context, value)
             override fun message(value: NativePageMessage) = callbacks.pageMessage(value)
+            override fun pageFilters(documentUrl: String, mainFrame: Boolean): String {
+                val topPage = if (mainFrame) documentUrl else tab.sourceUrl(view).orEmpty()
+                return moe.via.browser.feature.adblock.AdblockEngine.get(view.context).pageRules(documentUrl, topPage)
+            }
+            override fun filterAddress(documentUrl: String, target: String, type: String, method: String, mainFrame: Boolean): String {
+                val engine = moe.via.browser.feature.adblock.AdblockEngine.get(view.context)
+                if (!mainFrame && !engine.enabled(tab.sourceUrl(view).orEmpty())) return target
+                if (type == "popup") return if (engine.blocksPopup(documentUrl, target, method)) "" else target
+                return engine.cleanUrl(target, documentUrl, when (type) {
+                    "xhr" -> 16384; "script" -> 32; "image" -> 64; "media" -> 1024
+                    "stylesheet" -> 128; "subdocument" -> 256; "document" -> 512; else -> 16
+                }, method.uppercase())
+            }
         }) { callbacks.pageDownload(tab, view, it) }
         moe.via.browser.feature.translation.PageTranslationBridge.install(view)
         moe.via.browser.feature.scripts.runtime.UserScriptBridge.install(view, object : moe.via.browser.feature.scripts.runtime.ScriptActions {
@@ -114,7 +134,14 @@ class BrowserPageBinder(
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (!tab.owns(view)) return true
+                if (request.isForMainFrame && rejectPopup(tab, view, request.url.toString(), request.method)) return true
                 if (callbacks.interceptNavigation(view, request.url.toString())) return true
+                if (request.isForMainFrame && request.method == "GET") {
+                    val target = request.url.toString()
+                    val clean = moe.via.browser.feature.adblock.AdblockEngine.get(view.context)
+                        .cleanUrl(target, tab.sourceUrl(view).orEmpty(), moe.via.browser.feature.adblock.FilterRequestTypes.DOCUMENT)
+                    if (clean != target) { callbacks.navigateHome(tab, view, clean); return true }
+                }
                 tab.beforeNavigation(view, request.url.toString())?.let { return it }
                 if (tab.sourceUrl(view)?.startsWith("view-source:", true) == true && request.isForMainFrame && request.hasGesture() && !request.url.toString().startsWith("view-source:", true)) {
                     tab.urlChanged(view, request.url.toString())
@@ -139,16 +166,18 @@ class BrowserPageBinder(
                     HomeDocument.response(view.context, request.url, moe.via.browser.storage.preferences.BrowserNightMode.global(view.context))?.let { return it }
                 }
                 NetworkLogPages.response(view.context, request.url, moe.via.browser.storage.preferences.BrowserNightMode.global(view.context))?.let { return it }
-                moe.via.browser.feature.adblock.AdblockPagePolicy.response(view, request.url.toString())?.let { return it }
-                val blocked = blockRequest(tab, view, request, pageUrl)
+                moe.via.browser.feature.adblock.AdblockPagePolicy.response(view, request.url.toString(), pageUrl)?.let { return it }
+                val permitted = request.isForMainFrame && AdblockNavigationState.of(tab).allowed(request.url.toString())
+                val rule = if (permitted) null else blockRequest(request, pageUrl)
                 tab.pageId(view)?.let { pageId ->
-                    tab.requests.record(pageId, request.url.toString(), blocked, range = request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value)
+                    tab.requests.record(pageId, request.url.toString(), rule != null, range = request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value)
                 }
-                return if (blocked) moe.via.browser.feature.adblock.AdblockResponses.response(view.context, tab, request.url.toString()) else null
+                return rule?.let { moe.via.browser.feature.adblock.AdblockResponses.response(view.context, request, it) }
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 if (!tab.owns(view)) return
+                if (rejectPopup(tab, view, url, "")) { view.stopLoading(); return }
                 (view as? moe.via.browser.webview.selection.BrowserPageView)?.cancelSelection()
                 val logical = callbackUrl(tab, view, url)
                 tab.pageId(view)?.let(tab.requests::pageStarted)
@@ -160,10 +189,15 @@ class BrowserPageBinder(
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (!tab.owns(view)) return
+                if (popups[view]?.blocked == true) return
+                if (view.url == url && android.webkit.URLUtil.isNetworkUrl(url)) popups.remove(view)
                 val logical = callbackUrl(tab, view, url)
                 tab.pageFinished(view, logical)
                 pageLifecycle.finished(view, url)
                 callbacks.pageFinished(tab, view, logical)
+            }
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                if (popups[view]?.blocked != true && android.webkit.URLUtil.isNetworkUrl(url)) popups.remove(view)
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
@@ -256,8 +290,11 @@ class BrowserPageBinder(
                 if (!tab.owns(view)) return false
                 // e8.c0.e acknowledges hidden-page popup requests without creating a window.
                 if (!view.isShown) return true
-                permissions.popup(tab.sourceUrl(view).orEmpty(), isUserGesture) { allowed ->
-                    (resultMsg.obj as WebView.WebViewTransport).webView = if (allowed && tab.owns(view)) callbacks.createPopup(tab, view) else null
+                val origin = tab.sourceUrl(view).orEmpty()
+                permissions.popup(origin, isUserGesture) { allowed ->
+                    (resultMsg.obj as WebView.WebViewTransport).webView = if (allowed && tab.owns(view)) {
+                        callbacks.createPopup(tab, view)?.also { popups[it] = Popup(java.lang.ref.WeakReference(tab), origin) }
+                    } else null
                     resultMsg.sendToTarget()
                 }
                 return true
@@ -268,6 +305,17 @@ class BrowserPageBinder(
         }
         view.setOnLongClickListener { tab.isCurrent(view) && contextMenu(tab, view) }
         WebTouchPoint.observe(view)
+    }
+
+    private fun rejectPopup(tab: BrowserTab, view: WebView, url: String, method: String): Boolean {
+        val popup = popups[view] ?: return false
+        if (popup.blocked) return true
+        if (!moe.via.browser.feature.adblock.AdblockEngine.get(view.context).blocksPopup(popup.origin, url, method)) return false
+        popup.blocked = true
+        view.post {
+            if (popups.remove(view) === popup && tab.owns(view)) callbacks.discardPopup(tab, popup.opener.get())
+        }
+        return true
     }
 
     private fun javascriptDialog(tab: BrowserTab, source: WebView, kind: moe.via.browser.browser.page.dialog.JavaScriptDialogKind,

@@ -4,24 +4,28 @@ package moe.via.browser.feature.adblock.rules
 internal class FilterRuleSet(chromiumMajor: Int) {
     private val network = NetworkRuleIndex()
     private val elements = ElementRuleIndex(chromiumMajor)
+    private val scripts = ScriptletIndex()
 
-    fun begin() {
-        network.clear()
-        network.begin()
-        elements.clear()
-        elements.begin()
-    }
-    fun finish() { network.finish(); elements.finish() }
     fun load(rules: List<FilterRule>) = rules.forEach(::add)
-    fun add(rule: FilterRule) = when (rule) {
+    @Synchronized fun add(rule: FilterRule) = when (rule) {
         is FilterRule.Network -> network.add(rule.value)
+        is FilterRule.DisabledNetwork -> network.disable(rule.value)
         is FilterRule.Element -> elements.add(rule.value)
+        is FilterRule.Scriptlet -> scripts.add(rule.value)
     }
-    fun remove(rule: FilterRule) = when (rule) {
+    @Synchronized fun remove(rule: FilterRule) = when (rule) {
         is FilterRule.Network -> network.remove(rule.value)
+        is FilterRule.DisabledNetwork -> network.enable(rule.value)
         is FilterRule.Element -> elements.remove(rule.value)
+        is FilterRule.Scriptlet -> scripts.remove(rule.value)
     }
-    fun match(url: String, origin: String?, types: Int) = network.match(url, origin, types)
-    fun css(url: String) = elements.css(url)
-    companion object { fun valid(line: String) = FilterRule.parse(line) != null }
+    @Synchronized fun match(url: String, origin: String?, types: Int, method: String = "GET", skipGeneric: Boolean = false) =
+        network.match(url, origin, types, method, skipGeneric)
+    @Synchronized fun css(url: String, skipGeneric: Boolean) = elements.css(url, skipGeneric)
+    @Synchronized fun extended(url: String, skipGeneric: Boolean) = elements.extended(url, skipGeneric)
+    @Synchronized fun cleanUrl(url: String, origin: String?, types: Int, method: String) = network.cleanUrl(url, origin, types, method)
+    @Synchronized fun has(action: FilterAction) = network.has(action)
+    @Synchronized fun hasPopups() = network.popupCount > 0
+    @Synchronized fun scriptlets(url: String) = scripts.forPage(url)
+    companion object { fun valid(line: String) = FilterRule.parse(line, trusted = true) != null }
 }

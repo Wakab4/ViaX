@@ -11,7 +11,6 @@ import moe.via.browser.BrowserActivity
 import moe.via.browser.R
 import moe.via.browser.core.files.NativeTextFiles
 import moe.via.browser.core.text.NativeStringFingerprint
-import moe.via.browser.core.concurrent.BrowserExecutors
 import moe.via.browser.feature.adblock.AdblockEngine
 import moe.via.browser.feature.adblock.rules.CustomRuleFiles
 import moe.via.browser.feature.adblock.rules.FilterRuleSet
@@ -46,14 +45,12 @@ class FilterEditorFragment : AdblockRecordPage() {
     private fun persist(action: () -> Unit) {
         val input = content!!.input
         val app = requireContext().applicationContext
-        val file = CustomRuleFiles.file(app)
+        val text = input.text.toString()
         work({
-            val text = input.text.toString()
-            val invalid = if (NativeTextFiles.write(file, text)) text.split('\n').filter {
+            val invalid = if (AdblockEngine.get(app).saveEditorRules(text)) text.split('\n').filter {
                 it.isNotEmpty() && it[0] != '!' && !FilterRuleSet.valid(it)
             }.toMutableList() else null
             if (!invalid.isNullOrEmpty()) invalid.add(0, app.getString(R.string.ref_adblock_page_invalid_rules))
-            BrowserExecutors.io.execute { AdblockEngine.get(app).reload() }
             invalid
         }) { invalid ->
             if (invalid.isNullOrEmpty()) action() else {

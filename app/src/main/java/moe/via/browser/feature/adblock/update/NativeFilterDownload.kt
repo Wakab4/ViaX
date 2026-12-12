@@ -1,41 +1,61 @@
 package moe.via.browser.feature.adblock.update
 
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
-import java.io.Closeable
-import java.io.FileOutputStream
-import java.io.IOException
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.security.DigestInputStream
+import moe.via.browser.feature.adblock.data.FilterProvenance
 
-/** b5.c.d/e writes directly and only retries when its original mirror mapper has an address. */
+/** Publish a complete subscription so a failed refresh cannot discard existing exception rules. */
 internal object NativeFilterDownload {
-    fun download(url: String, path: String?): Boolean {
-        if (once(url, path)) return true
-        return mirror(url)?.let { once(it, path) } ?: false
+    fun download(url: String, path: String?, secure: Boolean): String? {
+        return once(url, path, secure) ?: mirror(url)?.let { once(it, path, secure) }
     }
-    private fun once(url: String, path: String?): Boolean {
-        if (url.isEmpty() || path.isNullOrEmpty()) return false
-        var input: BufferedInputStream? = null
-        var output: BufferedOutputStream? = null
+    private fun once(url: String, path: String?, secure: Boolean): String? {
+        if (url.isEmpty() || path.isNullOrEmpty()) return null
+        val target = File(path)
+        var connection: HttpURLConnection? = null
+        var temporary: File? = null
         return try {
-            val connection = URL(url).openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"; connection.doOutput = false; connection.doInput = true
-            connection.connectTimeout = 5000
-            connection.setRequestProperty("User-Agent", USER_AGENT)
-            connection.connect()
-            val status = connection.responseCode
-            val type = connection.getHeaderField("Content-Type")
-            if (status != 200 || type == null || !type.trim { it <= ' ' }.startsWith("text/plain")) return false
-            input = BufferedInputStream(connection.inputStream)
-            output = BufferedOutputStream(FileOutputStream(path))
-            val buffer = ByteArray(1024)
-            while (true) { val count = input.read(buffer); if (count == -1) break; output.write(buffer, 0, count) }
-            true
-        } catch (_: Exception) { false }
-        finally { close(input); close(output) }
+            val response = open(url, secure) ?: return null
+            connection = response
+            if (response.responseCode != HttpURLConnection.HTTP_OK ||
+                !response.contentType?.substringBefore(';')?.trim().equals("text/plain", true)) return null
+            val file = File.createTempFile(".subscription-", ".tmp", target.absoluteFile.parentFile)
+            temporary = file
+            val digest = MessageDigest.getInstance("SHA-256")
+            val bytes = DigestInputStream(response.inputStream, digest).use { input ->
+                file.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            val expected = response.contentLengthLong
+            if (response.contentEncoding == null && expected >= 0 && bytes != expected) return null
+            if (Thread.currentThread().isInterrupted) return null
+            Files.move(file.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            FilterProvenance.encode(digest.digest())
+        } catch (_: Exception) { null }
+        finally { temporary?.delete(); connection?.disconnect() }
     }
-    private fun close(value: Closeable?) { try { value?.close() } catch (_: IOException) { } }
+    private fun open(address: String, secure: Boolean): HttpURLConnection? {
+        var url = URL(address)
+        repeat(6) {
+            if (url.protocol != "https" && (secure || url.protocol != "http")) return null
+            val connection = url.openConnection() as HttpURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = 5000; connection.readTimeout = 30_000
+                connection.setRequestProperty("User-Agent", USER_AGENT)
+                if (connection.responseCode !in setOf(301,302,303,307,308)) return connection
+                val next = connection.getHeaderField("Location")
+                if (next == null) { connection.disconnect(); return null }
+                url = URL(url, next)
+            } catch (error: Exception) { connection.disconnect(); throw error }
+            connection.disconnect()
+        }
+        return null
+    }
     private fun mirror(url: String): String? {
         if (url.isEmpty() || url.startsWith("https://fastly.jsdelivr.net/")) return null
         return when {

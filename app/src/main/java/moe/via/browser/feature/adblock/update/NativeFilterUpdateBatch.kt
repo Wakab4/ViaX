@@ -19,7 +19,11 @@ internal class NativeFilterUpdateBatch(private val context: Context, private val
                 val remaining = AtomicInteger(targets.size)
                 val failed = AtomicBoolean(false)
                 targets.forEach { item -> BrowserExecutors.io.execute {
-                    try { moe.via.browser.core.logging.NativeLog.debug("FilterUpdater", "Update ${item.url}: ${NativeFilterUpdateWorker.update(item)}") }
+                    try {
+                        val downloaded = NativeFilterUpdateWorker.update(context, item)
+                        if (downloaded) moe.via.browser.feature.adblock.data.NativeFilterSubscriptionStore.get(context).updateMetadata(item)
+                        moe.via.browser.core.logging.NativeLog.debug("FilterUpdater", "Update ${item.url}: $downloaded")
+                    }
                     catch (error: Exception) { failed.set(true); moe.via.browser.core.logging.NativeLog.warn("FilterUpdater", "Automatic update: ${error.javaClass.simpleName}") }
                     if (remaining.decrementAndGet() == 0 && !failed.get()) complete()
                 } }
@@ -28,7 +32,7 @@ internal class NativeFilterUpdateBatch(private val context: Context, private val
     }
     private fun complete() {
         if (repository.all().isEmpty()) return
-        if (repository.publish()) AdblockEngine.changed(context)
+        AdblockEngine.changed(context)
         preferences.completedAt = System.currentTimeMillis()
     }
 }

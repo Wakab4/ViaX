@@ -34,7 +34,10 @@ class FilterSubscriptionsFragment : AdblockRecordPage() {
         val activity = requireActivity() as ThemedActivity
         return AdblockListPage(activity, getString(R.string.ref_adblock_page_subscriptions), appliesWindowInsets, ::closePage).also {
             page = it
-            adapter = FilterSubscriptionRows(activity, ::interval, { item -> repository.setEnabled(item.id, !item.enabled) },
+            adapter = FilterSubscriptionRows(activity, ::interval, { item ->
+                repository.setEnabled(item.id, !item.enabled)
+                if (item.enabled && item.updated == 0L) updateOne(item)
+            },
                 { item, anchor -> subscriptionDialogs?.menu(item, anchor) }, ::detail)
             it.list.adapter = adapter
             it.page.addIconAction(R.drawable.ref_ic_add, getString(R.string.ref_adblock_page_new)) { subscriptionDialogs?.create(presets) }
@@ -78,19 +81,27 @@ class FilterSubscriptionsFragment : AdblockRecordPage() {
     }
     private fun updateOne(item: FilterSubscription) {
         message(R.string.ref_adblock_page_update_started)
-        work({ NativeFilterUpdateWorker.update(item) }, error = { NativeLog.error(null, it) }) { downloaded ->
-            if (downloaded && repository.all().any { it.url.equals(item.url, true) }) render()
+        val app = requireContext().applicationContext
+        val snapshot = repository.all().map { it.copy() }
+        val data = repository
+        repository.consumeChanged()
+        BrowserExecutors.persistence.execute {
+            if (data.publish(snapshot)) moe.via.browser.feature.adblock.FilterSubscriptionUpdater.get(app).update(item) { result ->
+                result.exceptionOrNull()?.let { NativeLog.error(null, it) }
+                if (view != null && isAdded) render()
+            }
         }
     }
     private fun updateAll() {
         if (updating) return
-        updating = true
         val enabled = repository.all().filter(FilterSubscription::enabled)
         if (enabled.isEmpty()) return
+        updating = true
         preferences.completedAt = System.currentTimeMillis(); message(R.string.ref_adblock_page_download_started)
         val jobs = NativeViewJobs().also { batchJobs = it }
         var pending = enabled.size
-        enabled.forEach { item -> jobs.launch({ NativeFilterUpdateWorker.update(item) }, failed = { error ->
+        val app = requireContext().applicationContext
+        enabled.forEach { item -> jobs.launch({ NativeFilterUpdateWorker.update(app, item) }, failed = { error ->
             jobs.close(); NativeLog.error(null, error)
         }) { downloaded ->
             if (downloaded && repository.all().any { it.url.equals(item.url, true) }) { repository.markChanged(); if (view != null) render() }
@@ -105,7 +116,8 @@ class FilterSubscriptionsFragment : AdblockRecordPage() {
         if (!repository.consumeChanged()) return
         val app = requireContext().applicationContext
         val data = repository
-        BrowserExecutors.io.execute { if (data.publish()) AdblockEngine.changed(app) }
+        val snapshot = data.all().map { it.copy() }
+        BrowserExecutors.persistence.execute { if (data.publish(snapshot)) BrowserExecutors.io.execute { AdblockEngine.changed(app) } }
     }
     private fun message(id: Int) = BrowserMessages.show(requireActivity(), getString(id))
     override fun onPause() { commitChanges(); super.onPause() }

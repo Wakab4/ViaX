@@ -90,13 +90,23 @@ class BrowserSession(private val context: Context, private val isPrivate: () -> 
     }
 
     fun closeIndices(indices: List<Int>) {
+        closeIndices(indices, remember = true, preferred = current?.id)
+    }
+    fun discardPopup(tab: BrowserTab, opener: BrowserTab?) {
+        val index = records.indexOf(tab)
+        if (index >= 0) closeIndices(listOf(index), remember = false, preferred = if (current === tab) opener?.id else current?.id)
+    }
+    private fun closeIndices(indices: List<Int>, remember: Boolean, preferred: String?) {
         val removed = indices.distinct().sorted().mapNotNull(records::getOrNull)
         if (removed.isEmpty()) return
         val previous = current?.id
         val nextIndex = selectedIndex
         records.removeAll(removed.toSet())
         // Capture all page slots before final disposal; disposal is distinct from memory hibernation.
-        val writes = removed.map { capture(it, selected = it.id == previous) }
+        val writes = removed.map { tab ->
+            val write = capture(tab, selected = tab.id == previous)
+            if (remember) write else write.copy(persistable = false)
+        }
         val singleClose = if (removed.size == 1 && writes.first().persistable && !writes.first().isPrivate)
             recentClosed.beginSingleClose() else null
         removed.forEach(BrowserTab::dispose)
@@ -110,7 +120,7 @@ class BrowserSession(private val context: Context, private val isPrivate: () -> 
             }
         }
         if (records.isEmpty()) { selectedIndex = -1; callbacks.changed(); callbacks.requestDefaultPage() }
-        else select(records.indexOfFirst { it.id == previous }.takeIf { it >= 0 } ?: nextIndex.coerceIn(records.indices))
+        else select(records.indexOfFirst { it.id == preferred }.takeIf { it >= 0 } ?: nextIndex.coerceIn(records.indices))
         save()
     }
 

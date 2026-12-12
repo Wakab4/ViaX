@@ -5,8 +5,9 @@ import moe.via.browser.core.localization.SettingsContext
 
 import android.content.Context
 import android.util.Base64
+import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import moe.via.browser.browser.session.BrowserTab
+import moe.via.browser.feature.adblock.rules.NetworkRule
 import moe.via.browser.ui.theme.palette
 import java.net.URLEncoder
 
@@ -14,18 +15,22 @@ object AdblockResponses {
     private val gif = Base64.decode("R0lGODlhAQABAID/AMDAwAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==", Base64.DEFAULT)
     @Volatile private var template: String? = null
     private val placeholder = Regex("\\{\\{(\\w+)\\}\\}")
-    fun response(context: Context, tab: BrowserTab, url: String): WebResourceResponse? {
-        if (url == tab.url) {
-            if (AdblockNavigationState.of(tab).allowed(url)) return null
-            val rule = AdblockEngine.get(context).documentRule(url)
-            return WebResourceResponse("text/html", "UTF-8", document(context, url, rule).byteInputStream()).apply {
-                responseHeaders = mapOf("Cache-Control" to "no-cache", "Access-Control-Allow-Origin" to "*", "Content-Type" to "text/css")
-            }
+    fun response(context: Context, request: WebResourceRequest, rule: NetworkRule): WebResourceResponse {
+        val local = if (rule.action == moe.via.browser.feature.adblock.rules.FilterAction.REDIRECT ||
+            rule.action == moe.via.browser.feature.adblock.rules.FilterAction.REDIRECT_IF_BLOCKED)
+                AdblockRedirects.response(context, rule.argument, request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value)
+            else null
+        val response = local ?: when (FilterRequestTypes.of(request)) {
+            FilterRequestTypes.DOCUMENT -> WebResourceResponse("text/html", "UTF-8",
+                document(context, request.url.toString(), rule.text()).byteInputStream())
+            32 -> WebResourceResponse("application/javascript", "UTF-8", byteArrayOf().inputStream())
+            128 -> WebResourceResponse("text/css", "UTF-8", byteArrayOf().inputStream())
+            64 -> WebResourceResponse("image/gif", null, gif.inputStream())
+            else -> WebResourceResponse("text/plain", "UTF-8", byteArrayOf().inputStream())
         }
-        // The reference checks its dot-prefixed extension against this literal list.
-        val extension = extension(url)
-        return if (extension.length > 1 && "html|htm|css|js".contains(extension)) WebResourceResponse("text/plain", "UTF-8", byteArrayOf().inputStream())
-            else WebResourceResponse("image/gif", "UTF-8", gif.inputStream())
+        response.responseHeaders = response.responseHeaders.orEmpty() +
+            mapOf("Cache-Control" to "no-store", "Access-Control-Allow-Origin" to "*")
+        return response
     }
     fun document(context: Context, url: String, rule: String): String {
         val html = template ?: context.assets.open("adblock/blocked.html").bufferedReader().use { it.readText().trimEnd() }.also { template = it }
@@ -39,11 +44,6 @@ object AdblockResponses {
             "text" to if (night) "#fff" else "#000", "code" to if (night) "#303030" else "#e0e0e6",
             "url" to escape(url), "rule" to escape(rule), "continue" to escape("v://blocker/jump?url=" + URLEncoder.encode(url, "UTF-8")))
         return placeholder.replace(html) { match -> values.getValue(match.groupValues[1]) }
-    }
-    private fun extension(url: String): String {
-        var value = url.substringBeforeLast('?', url).substringAfterLast('/')
-        value.lastIndexOf('.').takeIf { it >= 0 }?.let { value = value.substring(it) }
-        return value.takeIf { it.length in 2..6 && it.startsWith('.') }.orEmpty()
     }
     private fun escape(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
 }

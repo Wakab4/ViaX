@@ -5,38 +5,41 @@ import android.webkit.WebResourceRequest
 import java.util.Locale
 
 object FilterRequestTypes {
-    fun of(request: WebResourceRequest, page: String): Int {
-        val url = request.url.toString()
-        val main = request.isForMainFrame && url == page
-        var type = if (main) 512 else 0
-        if (url.startsWith("ws")) type = type or 8192
-        if (request.requestHeaders["X-Requested-With"] == "XMLHttpRequest") type = type or 16384
-        extension(url)?.let { return type or it }
-        if (main) return type or 16
-        val accept = request.requestHeaders["Accept"]
-        return type or if (accept == null || accept == "*/*") 3312 else mime(accept.substringBefore(',').trim())
+    const val DOCUMENT = 512
+
+    fun of(request: WebResourceRequest): Int {
+        if (request.isForMainFrame) return DOCUMENT
+        if (request.url.scheme in setOf("ws", "wss")) return 8192
+        val headers = request.requestHeaders
+        fun header(name: String) = headers.entries.firstOrNull { it.key.equals(name, true) }?.value
+        if (header("X-Requested-With").equals("XMLHttpRequest", true)) return 16384
+        when (header("Sec-Fetch-Dest")?.lowercase(Locale.ROOT)) {
+            "script", "worker", "sharedworker", "serviceworker" -> return 32
+            "style" -> return 128
+            "image" -> return 64
+            "audio", "video", "track" -> return 1024
+            "font" -> return 2048
+            "iframe", "frame" -> return 256
+            "object", "embed" -> return moe.via.browser.feature.adblock.rules.NetworkRule.OBJECT
+            "empty" -> return 16384
+        }
+        val extension = request.url.lastPathSegment.orEmpty().substringAfterLast('.', "").lowercase(Locale.ROOT)
+        return fromExtension(extension) ?: mime(header("Accept").orEmpty().substringBefore(',').substringBefore(';').trim())
     }
-    fun forUrl(url: String, page: String?): Int {
-        var type = if (url == page) 512 else 0
-        if (url.startsWith("ws")) type = type or 8192
-        return type or (extension(url) ?: if (url == page) 16 else 3312)
-    }
-    private fun extension(url: String): Int? {
-        val path = url.substringBefore('?').substringAfterLast('/')
-        val extension = path.indexOf('.').takeIf { it > 0 }?.let { path.substring(it + 1).lowercase(Locale.ROOT).takeIf { value -> value.length in 1..8 } }
+    private fun fromExtension(extension: String): Int? {
         when (extension) {
-            "js" -> return 32
+            "js", "mjs" -> return 32
             "css" -> return 128
             "otf", "ttf", "ttc", "woff", "woff2" -> return 2048
         }
         if (extension != "php") {
-            val mime = when (extension) { "json" -> "application/json"; "mht", "mhtml" -> "multipart/related"; else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension.orEmpty()) }
+            val mime = when (extension) { "json" -> "application/json"; "mht", "mhtml" -> "multipart/related"; else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) }
             if (!mime.isNullOrEmpty() && mime != "application/octet-stream") return mime(mime)
         }
         return null
     }
     private fun mime(value: String): Int = when {
-        value in setOf("application/javascript", "application/x-javascript", "text/javascript", "application/json") -> 32
+        value in setOf("application/javascript", "application/x-javascript", "text/javascript") -> 32
         value == "text/css" -> 128
         value.startsWith("image/") -> 64
         value.startsWith("video/") || value.startsWith("audio/") -> 1024

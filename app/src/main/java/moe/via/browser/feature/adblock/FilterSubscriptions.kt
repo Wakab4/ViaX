@@ -14,7 +14,7 @@ class FilterSubscriptions(context: Context) : AutoCloseable {
         local = if (data.missing) presets.map { new(it.url, it.title) }.toMutableList() else ArrayList(data.all())
     }
     fun all(): List<FilterSubscription> = local ?: data.all()
-    private fun editable(): MutableList<FilterSubscription> = local ?: data.all()
+    private fun editable(): MutableList<FilterSubscription> = local ?: data.all().also { local = it }
     private fun new(url: String, title: String?) = FilterSubscription(url, title, filePath = data.newPath())
     fun add(url: String, title: String? = null): FilterSubscription {
         editable().firstOrNull { it.url == url }?.let { return it }
@@ -35,8 +35,7 @@ class FilterSubscriptions(context: Context) : AutoCloseable {
     }
     fun markChanged() { changed = true }
     fun consumeChanged(): Boolean = changed.also { changed = false }
-    fun publish(): Boolean = data.publish(editable())
+    fun publish(items: List<FilterSubscription> = all()): Boolean = data.publish(items)
     fun file(id: String): File = File(requireNotNull(all().first { it.id == id }.filePath))
-    fun texts(): List<File> = all().filter(FilterSubscription::enabled).mapNotNull { it.filePath?.let(::File) }.filter(File::isFile)
     override fun close() = Unit
 }

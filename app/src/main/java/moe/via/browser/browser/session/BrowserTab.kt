@@ -53,7 +53,12 @@ class BrowserTab(private val context: Context, snapshot: TabSnapshot,
             this@BrowserTab.title = title.orEmpty()
             this@BrowserTab.progress = progress
         }
-        override fun engineUrl(url: String) = normalizeAddress(url)
+        override fun engineUrl(url: String): String {
+            val address = normalizeAddress(url)
+            return if ('?' in address && android.webkit.URLUtil.isNetworkUrl(address))
+                moe.via.browser.feature.adblock.AdblockEngine.get(context).cleanUrl(address, this@BrowserTab.url,
+                    moe.via.browser.feature.adblock.FilterRequestTypes.DOCUMENT) else address
+        }
         override fun logicalUrl(url: String, previousUrl: String?): String {
             val logical = moe.via.browser.browser.navigation.links.BrowserErrorLinks.logicalUrl(normalizeAddress(url))
             return if (previousUrl?.startsWith("view-source:") == true && !logical.startsWith("view-source:"))

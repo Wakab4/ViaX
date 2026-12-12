@@ -12,10 +12,10 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
 /** y4.a keeps parsed custom rules and uses the original append/rewrite file operations. */
-internal class NativeCustomFilterSource(private val path: File) {
+internal class NativeCustomFilterSource(private val path: File, private val provenance: FilterProvenance) {
     private var cached: MutableList<FilterRule>? = null
 
-    fun load(): List<FilterRule> = NativeFilterRuleSources.file(path).also { cached = it }
+    fun load(): List<FilterRule> = NativeFilterRuleSources.file(path, approval = provenance.editorApproval()).also { cached = it }
     private fun file(): File? {
         val parent = path.parentFile
         return path.takeIf { parent == null || parent.exists() || parent.mkdirs() }
@@ -59,7 +59,7 @@ internal class NativeCustomFilterSource(private val path: File) {
     fun remove(raw: String): FilterRule? {
         if (raw.isEmpty() || raw[0] == '!') return null
         val source = file() ?: return null
-        val rule = FilterRule.parse(raw) ?: return null
+        val rule = FilterRule.parse(raw, provenance.editorApproval()(raw)) ?: return null
         val rules = cached ?: load().toMutableList().also { cached = it }
         if (!rules.remove(rule)) return null
         val temporary = File(source.parent, ".${source.name}")
@@ -80,7 +80,7 @@ internal class NativeCustomFilterSource(private val path: File) {
     fun replace(raw: String): Boolean {
         val source = file() ?: return false
         val text = raw.trim { it <= ' ' }
-        if (text.isEmpty()) return source.delete()
+        if (text.isEmpty()) return !source.exists() || source.delete()
         var writer: BufferedWriter? = null
         return try {
             writer = BufferedWriter(OutputStreamWriter(FileOutputStream(source, false)))
