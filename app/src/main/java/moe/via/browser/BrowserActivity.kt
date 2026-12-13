@@ -637,8 +637,8 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             override fun formResubmission(view: WebView, cancel: android.os.Message, resend: android.os.Message) = interactions.formResubmission(view, cancel, resend)
             override fun closeWindow(tab: BrowserTab, source: WebView) { tabs.indexOf(tab).takeIf { it >= 0 }?.let(::closeTab) }
             override fun discardPopup(tab: BrowserTab, opener: BrowserTab?) = session.discardPopup(tab, opener)
-        }, webPermissions, blockRequest = { request, pageUrl ->
-            if (HomeDocument.isHome(this, pageUrl)) null else adblock.blockingRule(request, pageUrl)
+        }, webPermissions, filterRequest = { request, pageUrl ->
+            if (HomeDocument.isHome(this, pageUrl)) null else adblock.intercept(request, pageUrl)
         }, contextMenu = { tab, view -> if (gameActive) false else
             networkContext.show(tab, view) || pageContext.show(view) })
 

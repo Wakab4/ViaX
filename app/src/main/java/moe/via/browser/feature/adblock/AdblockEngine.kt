@@ -48,8 +48,9 @@ class AdblockEngine private constructor(private val context: Context) {
     @Synchronized internal fun containsCustom(raw: String): Boolean { loaded(); return custom.contains(raw) }
     @Synchronized internal fun replaceCustom(raw: String): Boolean = custom.replace(raw).also { if (it) reload() }
     @Synchronized internal fun saveEditorRules(raw: String): Boolean {
+        val previous = custom.text()
         if (!custom.replace(raw)) return false
-        provenance.approveEditor(raw)
+        provenance.approveEditor(previous, raw)
         reload()
         return true
     }
@@ -66,15 +67,18 @@ class AdblockEngine private constructor(private val context: Context) {
         return true
     }
     fun enabled(url: String) = sites.resolve(url, SiteFeature.ADBLOCK, settings) == SiteDecision.ALLOW
-    fun blockingRule(request: WebResourceRequest, page: String): NetworkRule? {
+    internal fun intercept(request: WebResourceRequest, page: String): AdblockResult? {
         if (request.url.scheme == "file" || page.startsWith("file://") || !enabled(page)) return null
-        val rules = loaded()
-        if (exempt(rules, page, NetworkRule.URL_BLOCK)) return null
-        val rule = rules.match(request.url.toString(), page, FilterRequestTypes.of(request), request.method,
-            exempt(rules, page, NetworkRule.GENERIC_BLOCK))
-        if (rule == null || rule.exception) return null
-        BrowserExecutors.persistence.execute { AdblockStatistics.record(settings.values, request.url.toString()) }
-        return rule
+        val url = request.url.toString()
+        val rules = loaded().request(url, page, FilterRequestTypes.of(request), request.method,
+            network(page) && network(url) && FilteredHttp.accepts(request))
+        fun block(rule: NetworkRule): AdblockResult {
+            BrowserExecutors.persistence.execute { AdblockStatistics.record(settings.values, url) }
+            return AdblockResult(AdblockResponses.response(context, request, rule), blocked = true)
+        }
+        rules.block?.let { return block(it) }
+        val plan = rules.http ?: return null
+        return FilteredHttp.load(request, plan, ::block)
     }
     private fun exempt(rules: FilterRuleSet, page: String, policy: Int): Boolean =
         rules.match(page, page, FilterRequestTypes.DOCUMENT or policy)?.exception == true
@@ -105,7 +109,11 @@ class AdblockEngine private constructor(private val context: Context) {
         if (!network(topPage) || !enabled(topPage) || documentUrl != topPage && !enabled(documentUrl)) return ""
         fun allowed(policy: Int) = !exempt(rules, topPage, policy) && (documentUrl == topPage || !exempt(rules, documentUrl, policy))
         return JSONObject().apply {
-            if (allowed(NetworkRule.INLINE_SCRIPT)) rules.scriptlets(documentUrl).takeIf { it.length() > 0 }?.let { put("scripts", it) }
+            if (allowed(NetworkRule.INLINE_SCRIPT)) {
+                rules.scriptlets(documentUrl).takeIf { it.length() > 0 }?.let { put("scripts", it) }
+                val sources = rules.javaScript(documentUrl)
+                if (sources.isNotEmpty()) put("javascript", org.json.JSONArray(sources))
+            }
             if (allowed(NetworkRule.ELEMENT_HIDE)) {
                 val skipGeneric = !allowed(NetworkRule.GENERIC_HIDE)
                 rules.extended(documentUrl, skipGeneric).takeIf { it.length() > 0 }?.let { put("extended", it) }

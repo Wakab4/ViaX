@@ -12,7 +12,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebResourceResponse
 import moe.via.browser.feature.adblock.AdblockNavigationState
-import moe.via.browser.feature.adblock.rules.NetworkRule
+import moe.via.browser.feature.adblock.AdblockResult
+import moe.via.browser.feature.adblock.FilteredHttp
 import moe.via.browser.feature.home.HomeDocument
 import moe.via.browser.feature.network.NetworkLogPages
 import moe.via.browser.webview.bridge.NativePageBridge
@@ -27,7 +28,7 @@ class BrowserPageBinder(
     private val preferences: SharedPreferences,
     private val callbacks: Callbacks,
     private val permissions: WebPermissionsController,
-    private val blockRequest: (WebResourceRequest, String) -> NetworkRule? = { _, _ -> null },
+    private val filterRequest: (WebResourceRequest, String) -> AdblockResult? = { _, _ -> null },
     private val contextMenu: (BrowserTab, WebView) -> Boolean = { _, _ -> false }
 ) {
     private val pageSecret = java.util.UUID.randomUUID().toString()
@@ -80,6 +81,7 @@ class BrowserPageBinder(
     fun configure(tab: BrowserTab, view: WebView) {
         pageLifecycle.settingsChanged(view)
         NativeWebViewDefaults.apply(view)
+        FilteredHttp.configure(view.settings)
         @Suppress("DEPRECATION")
         view.settings.apply {
             javaScriptEnabled = moe.via.browser.storage.preferences.BrowserPreferences(preferences).javascript
@@ -168,11 +170,13 @@ class BrowserPageBinder(
                 NetworkLogPages.response(view.context, request.url, moe.via.browser.storage.preferences.BrowserNightMode.global(view.context))?.let { return it }
                 moe.via.browser.feature.adblock.AdblockPagePolicy.response(view, request.url.toString(), pageUrl)?.let { return it }
                 val permitted = request.isForMainFrame && AdblockNavigationState.of(tab).allowed(request.url.toString())
-                val rule = if (permitted) null else blockRequest(request, pageUrl)
-                tab.pageId(view)?.let { pageId ->
-                    tab.requests.record(pageId, request.url.toString(), rule != null, range = request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value)
+                val pageId = tab.pageId(view)
+                val result = if (permitted) null else filterRequest(request, if (request.isForMainFrame) request.url.toString() else pageUrl)
+                if (pageId != null) {
+                    tab.requests.record(pageId, request.url.toString(), result?.blocked == true,
+                        range = request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value)
                 }
-                return rule?.let { moe.via.browser.feature.adblock.AdblockResponses.response(view.context, request, it) }
+                return result?.response
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {

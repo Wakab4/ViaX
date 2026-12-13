@@ -5,6 +5,7 @@ import android.webkit.WebResourceRequest
 import java.util.Locale
 
 object FilterRequestTypes {
+    const val FRAME = 256
     const val DOCUMENT = 512
 
     fun of(request: WebResourceRequest): Int {
@@ -19,7 +20,7 @@ object FilterRequestTypes {
             "image" -> return 64
             "audio", "video", "track" -> return 1024
             "font" -> return 2048
-            "iframe", "frame" -> return 256
+            "iframe", "frame" -> return FRAME
             "object", "embed" -> return moe.via.browser.feature.adblock.rules.NetworkRule.OBJECT
             "empty" -> return 16384
         }
@@ -41,6 +42,7 @@ object FilterRequestTypes {
     private fun mime(value: String): Int = when {
         value in setOf("application/javascript", "application/x-javascript", "text/javascript") -> 32
         value == "text/css" -> 128
+        value == "text/html" || value == "application/xhtml+xml" -> FRAME
         value.startsWith("image/") -> 64
         value.startsWith("video/") || value.startsWith("audio/") -> 1024
         value.startsWith("font/") -> 2048

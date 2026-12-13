@@ -8,6 +8,9 @@ A lightweight Android WebView browser written in Kotlin.
 
 - Pinch to zoom in or out while scanning a QR code.
 - Inject matching userscripts into nested `iframe` elements.
+- Expanded AdGuard rule support includes scriptlets and extended CSS to block click-triggered ad redirects, hide ads, and strip tracking parameters.
+  - On WebViews with cookie interception, rules can filter cookies, inspect HTTP headers, add Content Security Policy (CSP) directives, and rewrite text responses for matching GET and HEAD requests.
+  - Only trusted rules can run JavaScript directly, remove HTTP headers, or rewrite response bodies.
 - ViaX removes the built-in blocklists for resource detection and userscript injection.
 - Hide bookmark folders. Use the More menu on the Bookmarks page to show hidden folders temporarily or make them visible again.
 - In Settings → Website data, sort sites by the storage size reported by WebView. Delete cookies for a specific URL or select multiple sites to clear cookies, cache, and web storage for those sites and their subdomains.

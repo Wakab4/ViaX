@@ -15,7 +15,8 @@ internal object FilterSyntax {
             if (expression) {
                 if (c == '[') bracket = true else if (c == ']') bracket = false
                 else if (c == '/' && !bracket) expression = false
-            } else if (c == '/' && (i == start || text[i - 1] in "=~|")) expression = true
+            } else if (c == '/' && (i == start || text[i - 1] in "=~|" ||
+                    text[i - 1] == ':' && text.startsWith("header=", start))) expression = true
             else if (c == separator) { parts.add(text.substring(start, i)); start = i + 1 }
         }
         parts.add(text.substring(start))

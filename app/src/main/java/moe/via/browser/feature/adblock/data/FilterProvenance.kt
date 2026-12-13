@@ -14,17 +14,22 @@ internal class FilterProvenance(context: Context) {
     fun expected(url: String): String? = if (provider(url)) data.getString(url, null) else null
     fun received(url: String, digest: String) { if (provider(url)) data.edit().putString(url, digest).apply() }
 
-    fun approveEditor(text: String) {
-        val entries = text.lineSequence().filter(::scriptRule).map(::fingerprint).toSet()
+    fun approveEditor(previous: String, text: String) {
+        // Editing an unrelated rule must not authorize code that came from a backup or sync.
+        val old = previous.lineSequence().filter(::privileged).map(::fingerprint).toSet()
+        val approved = data.getStringSet("editor", emptySet()).orEmpty()
+        val entries = text.lineSequence().filter(::privileged).map(::fingerprint)
+            .filter { it !in old || it in approved }.toSet()
         data.edit().putStringSet("editor", entries).apply()
     }
     fun editorApproval(): (String) -> Boolean {
         val entries = data.getStringSet("editor", emptySet()).orEmpty()
-        return { line -> entries.isNotEmpty() && scriptRule(line) && fingerprint(line) in entries }
+        return { line -> entries.isNotEmpty() && privileged(line) && fingerprint(line) in entries }
     }
     companion object {
         fun encode(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.NO_WRAP)
         private fun fingerprint(text: String) = encode(MessageDigest.getInstance("SHA-256").digest(text.trim().toByteArray()))
-        private fun scriptRule(line: String) = "#%#" in line || "##+js(" in line
+        private fun privileged(line: String) = "#%#" in line || "#@%#" in line || "##+js(" in line ||
+            "removeheader" in line || "replace" in line
     }
 }

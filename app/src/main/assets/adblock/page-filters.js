@@ -8,6 +8,7 @@
     const packed = window.via.pageFilters(key, page, main);
     if (!packed) return;
     const plan = JSON.parse(packed);
+    const PageFunction = window.Function;
     Object.defineProperty(window, installed, { value: true });
     const handlers = new Map();
     const aborts = new Set();
@@ -351,6 +352,14 @@
             handlers.get(call[0])?.(...call.slice(1));
         } catch (_) {
             /* Ignore an invalid subscription argument. */
+        }
+    }
+    for (const source of plan.javascript || []) {
+        try {
+            // Run trusted rules in page scope without capturing the native bridge key.
+            PageFunction(source).call(window);
+        } catch (_) {
+            // A malformed rule or a site's CSP may prevent this one rule from running.
         }
     }
     if (plan.css && injectNativeCss) {

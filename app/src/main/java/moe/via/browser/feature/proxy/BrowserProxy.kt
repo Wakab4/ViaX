@@ -38,6 +38,9 @@ internal object BrowserProxy {
 
     fun dnsConfiguration(): WebDnsSettings = runCatching { dnsStore.read() }.getOrDefault(WebDnsSettings())
 
+    /** Requests handled for WebView use its current relay, including DNS-only configurations. */
+    @Synchronized fun webProxy(): Proxy? = webRelay?.let { Proxy(Proxy.Type.HTTP, it.address) }
+
     fun openDownload(url: URL): HttpURLConnection {
         val proxy = synchronized(this) {
             val settings = savedSettings()
