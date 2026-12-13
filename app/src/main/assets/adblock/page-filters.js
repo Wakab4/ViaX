@@ -1,8 +1,9 @@
-(function (key, modules, injectNativeCss) {
+(function (key, modules, protectFingerprint, injectNativeCss) {
     'use strict';
-    if (!/^https?:$/.test(location.protocol) || typeof window.via?.pageFilters !== 'function') return;
-    const page = location.href;
     const main = window === window.top;
+    const page = location.href;
+    const embedded = !main && (page === 'about:blank' || page === 'about:srcdoc');
+    if ((!embedded && !/^https?:$/.test(location.protocol)) || typeof window.via?.pageFilters !== 'function') return;
     const installed = Symbol.for('ViaX.contentFilters');
     if (window[installed]) return;
     const packed = window.via.pageFilters(key, page, main);
@@ -10,6 +11,10 @@
     const plan = JSON.parse(packed);
     const PageFunction = window.Function;
     Object.defineProperty(window, installed, { value: true });
+    if (plan.fingerprint) {
+        protectFingerprint(plan.fingerprint);
+        if (Object.keys(plan).length === 1) return;
+    }
     const handlers = new Map();
     const aborts = new Set();
     let listensForAborts = false;

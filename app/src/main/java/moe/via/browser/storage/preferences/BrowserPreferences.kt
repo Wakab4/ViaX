@@ -107,6 +107,7 @@ class BrowserPreferences(val values: SharedPreferences) {
     var externalVideoPlayer by string("videoplayer")
     var homepage by string("home", "about:home")
     var simplifyUserAgent by flag("webflag2", 1)
+    var fingerprintProtection by flag("webflag2", 2)
     var desktopUserAgentId by integer("duachoice", 0)
     var labsEnabled by flag("labflag", 1)
     var blurEnabled by flag("labflag", 2)

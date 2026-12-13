@@ -104,11 +104,11 @@ class AdblockEngine private constructor(private val context: Context) {
             else rules.cleanUrl(url, page, type, method)
     }
     private fun network(url: String) = url.startsWith("https://", true) || url.startsWith("http://", true)
-    internal fun pageRules(documentUrl: String, topPage: String): String {
+    internal fun appendPageRules(plan: JSONObject, documentUrl: String, topPage: String) {
+        if (!network(documentUrl) || !network(topPage) || !enabled(topPage) || documentUrl != topPage && !enabled(documentUrl)) return
         val rules = loaded()
-        if (!network(topPage) || !enabled(topPage) || documentUrl != topPage && !enabled(documentUrl)) return ""
         fun allowed(policy: Int) = !exempt(rules, topPage, policy) && (documentUrl == topPage || !exempt(rules, documentUrl, policy))
-        return JSONObject().apply {
+        plan.apply {
             if (allowed(NetworkRule.INLINE_SCRIPT)) {
                 rules.scriptlets(documentUrl).takeIf { it.length() > 0 }?.let { put("scripts", it) }
                 val sources = rules.javaScript(documentUrl)
@@ -123,7 +123,7 @@ class AdblockEngine private constructor(private val context: Context) {
                 if (rules.hasPopups()) put("popup", true)
                 if (rules.has(FilterAction.REMOVE_PARAM)) put("clean", true)
             }
-        }.takeIf { it.length() > 0 }?.toString().orEmpty()
+        }
     }
     companion object {
         @Volatile private var instance: AdblockEngine? = null

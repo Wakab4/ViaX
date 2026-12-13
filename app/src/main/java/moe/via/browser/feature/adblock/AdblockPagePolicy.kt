@@ -9,12 +9,11 @@ object AdblockPagePolicy {
     /** Providers without document-start injection can still apply filters in the page's head phase. */
     fun head(view: WebView, url: String): String {
         if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return ""
-        val engine = AdblockEngine.get(view.context)
-        if (!engine.enabled(url)) return ""
         val late = moe.via.browser.webview.bridge.NativePageBridge.deferredFilters(view)
         if (late.isEmpty()) return ""
-        // Keep plain CSS independent of the JavaScript syntax supported by older system WebViews.
+        // Privacy settings also use the document-start program when ad blocking is off.
         view.evaluateJavascript(late, null)
+        if (!AdblockEngine.get(view.context).enabled(url)) return ""
         val cssUrl = android.net.Uri.parse(url).buildUpon().encodedPath("/" + STYLESHEET).clearQuery().fragment(null).build()
         return "(function(){if(!document.head || document.getElementById('via_inject_css_blocker'))return;" +
             "var el=document.createElement('link');el.id='via_inject_css_blocker';el.rel='stylesheet';el.href=" +

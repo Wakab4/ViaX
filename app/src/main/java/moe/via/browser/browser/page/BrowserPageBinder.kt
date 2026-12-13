@@ -16,6 +16,9 @@ import moe.via.browser.feature.adblock.AdblockResult
 import moe.via.browser.feature.adblock.FilteredHttp
 import moe.via.browser.feature.home.HomeDocument
 import moe.via.browser.feature.network.NetworkLogPages
+import moe.via.browser.feature.privacy.FingerprintProtection
+import moe.via.browser.storage.preferences.BrowserPreferences
+import org.json.JSONObject
 import moe.via.browser.webview.bridge.NativePageBridge
 import moe.via.browser.webview.bridge.NativePageDownload
 import moe.via.browser.webview.bridge.NativePageMessage
@@ -32,6 +35,24 @@ class BrowserPageBinder(
     private val contextMenu: (BrowserTab, WebView) -> Boolean = { _, _ -> false }
 ) {
     private val pageSecret = java.util.UUID.randomUUID().toString()
+    private val pagePreferences = BrowserPreferences(preferences)
+    private val fingerprintProtection by lazy { FingerprintProtection() }
+    private val privateProtection by lazy { FingerprintProtection() }
+    private val documentProtection = java.util.WeakHashMap<WebView, FingerprintProtection?>()
+
+    private fun protection() = when {
+        !pagePreferences.fingerprintProtection -> null
+        pagePreferences.incognito -> privateProtection
+        else -> fingerprintProtection
+    }
+
+    /** Check the document being shown, including a tab that was hidden when the setting changed. */
+    internal fun refreshProtection(view: WebView, reload: Boolean = false) {
+        if (!reload && (!documentProtection.containsKey(view) || documentProtection[view] === protection())) return
+        documentProtection.remove(view)
+        view.reload()
+    }
+
     private data class Popup(val opener: java.lang.ref.WeakReference<BrowserTab>, val origin: String, var blocked: Boolean = false)
     private val popups = java.util.WeakHashMap<WebView, Popup>()
     private val pageLifecycle = NativePageLifecycle(preferences, callbacks::clipboardDecision, callbacks::desktopDecision, callbacks::readerProbe)
@@ -84,7 +105,7 @@ class BrowserPageBinder(
         FilteredHttp.configure(view.settings)
         @Suppress("DEPRECATION")
         view.settings.apply {
-            javaScriptEnabled = moe.via.browser.storage.preferences.BrowserPreferences(preferences).javascript
+            javaScriptEnabled = pagePreferences.javascript
             setSupportMultipleWindows(true)
             if (Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = true
         }
@@ -116,7 +137,10 @@ class BrowserPageBinder(
             override fun message(value: NativePageMessage) = callbacks.pageMessage(value)
             override fun pageFilters(documentUrl: String, mainFrame: Boolean): String {
                 val topPage = if (mainFrame) documentUrl else tab.sourceUrl(view).orEmpty()
-                return moe.via.browser.feature.adblock.AdblockEngine.get(view.context).pageRules(documentUrl, topPage)
+                val plan = JSONObject()
+                protection()?.forSite(topPage)?.let { plan.put("fingerprint", it) }
+                moe.via.browser.feature.adblock.AdblockEngine.get(view.context).appendPageRules(plan, documentUrl, topPage)
+                return if (plan.length() == 0) "" else plan.toString()
             }
             override fun filterAddress(documentUrl: String, target: String, type: String, method: String, mainFrame: Boolean): String {
                 val engine = moe.via.browser.feature.adblock.AdblockEngine.get(view.context)
@@ -182,6 +206,8 @@ class BrowserPageBinder(
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 if (!tab.owns(view)) return
                 if (rejectPopup(tab, view, url, "")) { view.stopLoading(); return }
+                if (android.webkit.URLUtil.isNetworkUrl(url)) documentProtection[view] = protection()
+                else documentProtection.remove(view)
                 (view as? moe.via.browser.webview.selection.BrowserPageView)?.cancelSelection()
                 val logical = callbackUrl(tab, view, url)
                 tab.pageId(view)?.let(tab.requests::pageStarted)

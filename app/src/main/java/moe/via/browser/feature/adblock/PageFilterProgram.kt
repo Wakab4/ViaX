@@ -20,10 +20,11 @@ internal object PageFilterProgram {
         return WebViewCompat.addDocumentStartJavaScript(view, program(view, key), setOf("*"))
     }
     fun program(view: WebView, key: String, injectNativeCss: Boolean = true): String {
-        fun read(name: String) = view.context.assets.open("adblock/$name.js").bufferedReader().use { it.readText() }.trimEnd().removeSuffix(";")
+        fun read(name: String) = view.context.assets.open("$name.js").bufferedReader().use { it.readText() }.trimEnd().removeSuffix(";")
         val script = source ?: run {
             val modules = listOf("property-filters", "json-filters", "request-filters", "dom-filters", "service-filters", "extended-css")
-            val program = read("page-filters") + "(FILTER_KEY,[" + modules.joinToString(",") { read(it) } + "]"
+            val program = read("adblock/page-filters") + "(FILTER_KEY,[" +
+                modules.joinToString(",") { read("adblock/$it") } + "]," + read("web/fingerprint-protection")
             source = program
             program
         }

@@ -43,6 +43,8 @@
     <string name="settings_data_export_detail">ブックマーク、設定、スクリプト、広告ブロックルールをエクスポート</string>
     <string name="settings_make_default">既定のブラウザに設定</string>
     <string name="settings_dnt">追跡拒否</string>
+    <string name="settings_fingerprint_protection">フィンガープリントによる追跡を防ぐ</string>
+    <string name="settings_fingerprint_protection_detail">画像や音声の処理結果からサイトが端末を識別しにくくします</string>
     <string name="settings_disable_webrtc">WebRTC を無効にする</string>
     <string name="settings_gpc">データの販売や共有を拒否</string>
     <string name="settings_gpc_detail">データの販売や共有を行わないようサイトに要求します（試験機能）</string>

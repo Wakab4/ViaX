@@ -29,6 +29,8 @@ internal class CoreSettingsPages(private val host: SettingsHost) {
     }
     fun privacy(): List<SettingsItem> = with(host) { listOf(
         toggle(1, host.text(R.string.settings_dnt), prefs.doNotTrack) { prefs.doNotTrack = it },
+        toggle(7, host.text(R.string.settings_fingerprint_protection), prefs.fingerprintProtection,
+            host.text(R.string.settings_fingerprint_protection_detail)) { prefs.fingerprintProtection = it },
         toggle(6, host.text(R.string.settings_disable_webrtc), prefs.disableWebRtc) { prefs.disableWebRtc = it },
         toggle(4, host.text(R.string.settings_gpc), prefs.globalPrivacyControl, host.text(R.string.settings_gpc_detail)) { prefs.globalPrivacyControl = it }
     ) }

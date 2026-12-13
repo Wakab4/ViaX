@@ -44,6 +44,8 @@
     <string name="settings_data_export_detail">Export bookmarks, settings, scripts, and ad-blocking rules</string>
     <string name="settings_make_default">Set as default browser</string>
     <string name="settings_dnt">Do Not Track</string>
+    <string name="settings_fingerprint_protection">Fingerprinting protection</string>
+    <string name="settings_fingerprint_protection_detail">Make it harder for sites to identify your device through graphics and audio</string>
     <string name="settings_disable_webrtc">Disable WebRTC</string>
     <string name="settings_gpc">Do not sell or share data</string>
     <string name="settings_gpc_detail">Ask websites not to sell or share your data (experimental)</string>

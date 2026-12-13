@@ -44,6 +44,8 @@
     <string name="settings_data_export_detail">导出书签、设置、脚本和广告规则</string>
     <string name="settings_make_default">设置默认浏览器</string>
     <string name="settings_dnt">不跟踪</string>
+    <string name="settings_fingerprint_protection">防指纹追踪</string>
+    <string name="settings_fingerprint_protection_detail">降低网站通过图像和音频识别设备的能力</string>
     <string name="settings_disable_webrtc">禁用 WebRTC</string>
     <string name="settings_gpc">不出售或分享数据</string>
     <string name="settings_gpc_detail">请求网站不出售或分享我的数据以保护隐私 (实验性)</string>

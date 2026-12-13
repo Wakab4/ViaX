@@ -66,7 +66,8 @@ internal object NativePageBridge {
             }
             @JavascriptInterface fun pageFilters(key: String?, documentUrl: String?, mainFrame: Boolean): String {
                 if (closed || key != filterKey || documentUrl.isNullOrEmpty()) return ""
-                if (!documentUrl.startsWith("https://") && !documentUrl.startsWith("http://")) return ""
+                val embedded = !mainFrame && (documentUrl == "about:blank" || documentUrl == "about:srcdoc")
+                if (!embedded && !documentUrl.startsWith("https://") && !documentUrl.startsWith("http://")) return ""
                 return actions.pageFilters(documentUrl, mainFrame)
             }
             @JavascriptInterface fun addon(value: String?) {

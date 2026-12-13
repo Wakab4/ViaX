@@ -70,6 +70,7 @@ internal class SettingsSearch(
             activity.getString(R.string.settings_site_data) to "${activity.getString(R.string.site_data_title)} $cache $cookies",
             activity.getString(R.string.ref_menu_clear_data) to "$cache $cookies",
             activity.getString(R.string.ref_ua_title) to "UA User Agent",
+            activity.getString(R.string.settings_fingerprint_protection) to "Fingerprinting Canvas WebGL Web Audio",
         )
         fun addPage(route: SettingsRoute, parent: SettingsRoute? = null) {
             val path = listOfNotNull(parent, route.takeUnless { it == SettingsRoute.ROOT })

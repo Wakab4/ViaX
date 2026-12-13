@@ -152,6 +152,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             if (!browserReady()) return
             if (current != null) tab.desktop = siteRepository.resolve(tab.url, SiteFeature.DESKTOP, settings) == moe.via.browser.feature.site.SiteDecision.ALLOW
             if (flags and 1 == 0 || tab !== currentTab() || current == null) return
+            pageBinder.refreshProtection(current)
             if (flags and 8 != 0 && current.parent === chrome.pageFocusHost) {
                 appearance.selected(tab)
                 refreshChrome()
@@ -1319,6 +1320,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             settings.preferences.incognito = enabled
             HistoryDirtyState.markDirty()
             applyWebSettings()
+            currentTab()?.liveView?.let { pageBinder.refreshProtection(it) }
             if (!enabled) session.save()
             toast(if (enabled) getString(R.string.ui_incognito_entered) else getString(R.string.ui_incognito_exited))
         }
@@ -1448,7 +1450,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         applyWindowSettings()
         val reload = policyFingerprint?.let { it != webPolicy.reloadFingerprint() } == true
         applyWebSettings()
-        if (reload) currentTab()?.takeIf { !it.home }?.reload()
+        currentTab()?.takeUnless { it.home }?.liveView?.let { pageBinder.refreshProtection(it, reload) }
         refreshChrome()
         if (downloadsDelegate.isInitialized()) downloads.onResume()
         if (shortcutDelegate.isInitialized()) shortcuts.onResume()
