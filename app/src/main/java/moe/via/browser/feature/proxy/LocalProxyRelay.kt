@@ -7,6 +7,8 @@ import moe.via.browser.feature.dns.DohResolver
 import moe.via.browser.feature.dns.DohServer
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
@@ -52,6 +54,7 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
     }
 
     private fun forward(client: Socket) {
+        client.tcpNoDelay = true
         client.soTimeout = CONNECT_TIMEOUT
         val clientInput = BufferedInputStream(client.getInputStream())
         val clientOutput = client.getOutputStream()
@@ -63,32 +66,43 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
         var startedResponse = false
         try {
             val httpProxy = upstream != null && upstream.protocol != ProxyProtocol.SOCKS5
+            val socks = upstream?.takeIf { it.protocol == ProxyProtocol.SOCKS5 }
             val remoteSocket = if (upstream == null) connectDirect(target) else connectUpstream(upstream)
             remoteSocket.use { remote ->
                 val remoteInput = BufferedInputStream(remote.getInputStream())
                 val remoteOutput = remote.getOutputStream()
-                if (upstream?.protocol == ProxyProtocol.SOCKS5) {
-                    Socks5Tunnel.connect(remoteInput, remoteOutput, upstream, target.host, target.port)
-                }
                 val authorization = if (httpProxy) upstream?.basicAuthorization() else null
 
                 if (target.connect) {
+                    // Send the whole proxy handshake at once and let the client start TLS immediately;
+                    // its first bytes travel right behind the handshake instead of waiting a round trip.
+                    val handshake = ByteArrayOutputStream(256)
+                    socks?.let { handshake.write(Socks5Tunnel.request(it, target.host, target.port)) }
                     if (httpProxy) {
                         val headers = listOfNotNull(ProxyHeader("Host", target.authority),
                             authorization?.let { ProxyHeader("Proxy-Authorization", it) })
-                        writeProxyHead(remoteOutput, "CONNECT ${target.authority} HTTP/1.1", headers)
-                        if (response(remoteInput).second !in 200..299) throw IOException("Proxy CONNECT rejected")
+                        handshake.write(proxyHeadBytes("CONNECT ${target.authority} HTTP/1.1", headers))
+                    }
+                    if (handshake.size() > 0) {
+                        remoteOutput.write(handshake.toByteArray())
+                        remoteOutput.flush()
                     }
                     writeProxyHead(clientOutput, "HTTP/1.1 200 Connection Established")
                     startedResponse = true
-                    tunnel(client, clientInput, remote, remoteInput)
+                    tunnel(client, clientInput, remote, remoteInput) {
+                        socks?.let { Socks5Tunnel.readReply(remoteInput, it) }
+                        if (httpProxy && response(remoteInput).second !in 200..299) throw IOException("Proxy CONNECT rejected")
+                    }
                     return
                 }
 
                 val upload = request.hasRequestBody
                 val requestTarget = if (httpProxy) target.absoluteForm else target.originForm
-                request.forward(remoteOutput, "${target.method} $requestTarget HTTP/1.1", target.hostHeader,
+                val requestHead = BufferedOutputStream(remoteOutput, 16_384)
+                socks?.let { requestHead.write(Socks5Tunnel.request(it, target.host, target.port)) }
+                request.forward(requestHead, "${target.method} $requestTarget HTTP/1.1", target.hostHeader,
                     authorization, keepUpgrade = request.upgrading)
+                socks?.let { Socks5Tunnel.readReply(remoteInput, it) }
                 client.soTimeout = BODY_TIMEOUT
                 remote.soTimeout = BODY_TIMEOUT
                 if (upload) BrowserExecutors.io.execute {
@@ -121,6 +135,7 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
             val timeout = if (addresses.size == 1) remaining else minOf(remaining, 5_000L)
             val socket = Socket(Proxy.NO_PROXY)
             try {
+                socket.tcpNoDelay = true
                 socket.connect(InetSocketAddress(address, target.port), timeout.toInt())
                 socket.soTimeout = CONNECT_TIMEOUT
                 return socket
@@ -135,6 +150,7 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
     private fun connectUpstream(upstream: ProxyEndpoint): Socket {
         val socket = Socket(Proxy.NO_PROXY)
         try {
+            socket.tcpNoDelay = true
             socket.connect(InetSocketAddress(upstream.host, upstream.port), CONNECT_TIMEOUT)
             socket.soTimeout = CONNECT_TIMEOUT
             if (upstream.protocol != ProxyProtocol.HTTPS) return socket
@@ -166,9 +182,10 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
         }
     }
 
-    private fun tunnel(client: Socket, clientInput: InputStream, remote: Socket, remoteInput: InputStream) {
+    /** [ready] consumes pipelined proxy handshake replies before the target's bytes reach the client. */
+    private fun tunnel(client: Socket, clientInput: InputStream, remote: Socket, remoteInput: InputStream,
+        ready: () -> Unit = {}) {
         client.soTimeout = 0
-        remote.soTimeout = 0
         val uplink = BrowserExecutors.io.submit {
             try {
                 clientInput.copyTo(remote.getOutputStream(), 16_384)
@@ -179,6 +196,8 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
             }
         }
         try {
+            ready()
+            remote.soTimeout = 0
             remoteInput.copyTo(client.getOutputStream(), 16_384)
             client.shutdownOutput()
             uplink.get()

@@ -2,54 +2,62 @@ package moe.via.browser.feature.proxy
 
 import android.net.InetAddresses
 import android.os.Build
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
-import java.io.DataOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.OutputStream
 import java.net.InetAddress
 
 internal object Socks5Tunnel {
-    fun connect(input: InputStream, output: OutputStream, proxy: ProxyEndpoint, host: String, port: Int) {
-        val reader = DataInputStream(input)
-        val writer = DataOutputStream(output)
+    /**
+     * Greeting, authentication and CONNECT request in a single buffer, so they can be written in one
+     * segment without waiting for each reply (saves one or two round trips to the proxy).
+     */
+    fun request(proxy: ProxyEndpoint, host: String, port: Int): ByteArray {
+        val out = ByteArrayOutputStream(64)
         val method = if (proxy.hasCredentials) 2 else 0
-        writer.write(byteArrayOf(5, 1, method.toByte()))
-        writer.flush()
-        if (reader.readUnsignedByte() != 5 || reader.readUnsignedByte() != method) throw IOException("SOCKS5 method rejected")
+        out.write(byteArrayOf(5, 1, method.toByte()))
 
         if (proxy.hasCredentials) {
             val username = proxy.username.toByteArray(Charsets.UTF_8)
             val password = proxy.password.toByteArray(Charsets.UTF_8)
             try {
-                writer.writeByte(1)
-                writer.writeByte(username.size)
-                writer.write(username)
-                writer.writeByte(password.size)
-                writer.write(password)
-                writer.flush()
-                if (reader.readUnsignedByte() != 1 || reader.readUnsignedByte() != 0) throw IOException("SOCKS5 authentication rejected")
+                out.write(1)
+                out.write(username.size)
+                out.write(username)
+                out.write(password.size)
+                out.write(password)
             } finally {
                 username.fill(0)
                 password.fill(0)
             }
         }
 
-        writer.write(byteArrayOf(5, 1, 0))
+        out.write(byteArrayOf(5, 1, 0))
         val literal = numericAddress(host)
         if (literal == null) {
             val domain = host.toByteArray(Charsets.US_ASCII)
             if (domain.size !in 1..255) throw IOException("Invalid SOCKS5 destination")
-            writer.writeByte(3)
-            writer.writeByte(domain.size)
-            writer.write(domain)
+            out.write(3)
+            out.write(domain.size)
+            out.write(domain)
         } else {
-            writer.writeByte(if (literal.size == 4) 1 else 4)
-            writer.write(literal)
+            out.write(if (literal.size == 4) 1 else 4)
+            out.write(literal)
         }
-        writer.writeShort(port)
-        writer.flush()
+        out.write(port ushr 8 and 0xff)
+        out.write(port and 0xff)
+        return out.toByteArray()
+    }
 
+    /** Consumes the replies for a pipelined [request]. */
+    fun readReply(input: InputStream, proxy: ProxyEndpoint) {
+        val reader = DataInputStream(input)
+        val method = if (proxy.hasCredentials) 2 else 0
+        if (reader.readUnsignedByte() != 5 || reader.readUnsignedByte() != method) throw IOException("SOCKS5 method rejected")
+        if (proxy.hasCredentials && (reader.readUnsignedByte() != 1 || reader.readUnsignedByte() != 0)) {
+            throw IOException("SOCKS5 authentication rejected")
+        }
         if (reader.readUnsignedByte() != 5 || reader.readUnsignedByte() != 0 || reader.readUnsignedByte() != 0) {
             throw IOException("SOCKS5 connection rejected")
         }

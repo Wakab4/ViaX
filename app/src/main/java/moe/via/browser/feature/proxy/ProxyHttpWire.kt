@@ -80,13 +80,14 @@ internal class ProxyHttpHead(val line: String, private val headers: List<ProxyHe
 
 internal fun httpTokenCharacter(char: Char) = char in '0'..'9' || char in 'A'..'Z' || char in 'a'..'z' || char in "!#$%&'*+-.^_`|~"
 
+internal fun proxyHeadBytes(line: String, headers: List<ProxyHeader> = emptyList()): ByteArray = buildString {
+    append(line).append("\r\n")
+    headers.forEach { append(it.name).append(": ").append(it.value).append("\r\n") }
+    append("\r\n")
+}.toByteArray(Charsets.ISO_8859_1)
+
 internal fun writeProxyHead(output: OutputStream, line: String, headers: List<ProxyHeader> = emptyList()) {
-    val text = buildString {
-        append(line).append("\r\n")
-        headers.forEach { append(it.name).append(": ").append(it.value).append("\r\n") }
-        append("\r\n")
-    }
-    output.write(text.toByteArray(Charsets.ISO_8859_1))
+    output.write(proxyHeadBytes(line, headers))
     output.flush()
 }
 
