@@ -48,9 +48,43 @@ jobs:
         if: inputs.build_type == 'release' || inputs.build_type == 'both'
         run: ./gradlew :app:assembleRelease --stacktrace
 
+      - name: Sign and verify Release APK
+        if: inputs.build_type == 'release' || inputs.build_type == 'both'
+        env:
+          VIAX_KEYSTORE_BASE64: ${{ secrets.VIAX_KEYSTORE_BASE64 }}
+          VIAX_KEYSTORE_PASSWORD: ${{ secrets.VIAX_KEYSTORE_PASSWORD }}
+          VIAX_KEY_ALIAS: ${{ secrets.VIAX_KEY_ALIAS }}
+          VIAX_KEY_PASSWORD: ${{ secrets.VIAX_KEY_PASSWORD }}
+        run: |
+          : "${VIAX_KEYSTORE_BASE64:?Missing VIAX_KEYSTORE_BASE64 Actions secret}"
+          : "${VIAX_KEYSTORE_PASSWORD:?Missing VIAX_KEYSTORE_PASSWORD Actions secret}"
+          : "${VIAX_KEY_ALIAS:?Missing VIAX_KEY_ALIAS Actions secret}"
+          : "${VIAX_KEY_PASSWORD:?Missing VIAX_KEY_PASSWORD Actions secret}"
+
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$build_tools/apksigner" ] || [ ! -x "$build_tools/zipalign" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"
+          fi
+
+          keystore=$(mktemp "$RUNNER_TEMP/viax-keystore.XXXXXX")
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$VIAX_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset VIAX_KEYSTORE_BASE64
+
+          apk_dir=app/build/outputs/apk/release
+          "$build_tools/zipalign" -c -P 16 4 "$apk_dir/app-release-unsigned.apk"
+          "$build_tools/apksigner" sign \
+            --ks "$keystore" --ks-key-alias "$VIAX_KEY_ALIAS" \
+            --ks-pass env:VIAX_KEYSTORE_PASSWORD --key-pass env:VIAX_KEY_PASSWORD \
+            --v4-signing-enabled false --out "$apk_dir/app-release.apk" \
+            "$apk_dir/app-release-unsigned.apk"
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk_dir/app-release.apk"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: viax-${{ inputs.build_type }}-apk
-          path: app/build/outputs/apk/**/*.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
