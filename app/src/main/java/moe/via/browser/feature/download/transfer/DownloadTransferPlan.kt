@@ -11,7 +11,9 @@ internal data class PreparedDownload(val task: DownloadTask, val connections: In
 internal class DownloadTransferPlan(private val repository: DownloadRepository, private val sink: DownloadSink) {
     fun prepare(task: DownloadTask, metadata: DownloadMetadata, connections: Int, reuse: Boolean, fingerprint: DownloadTask = task): PreparedDownload {
         try {
-            val old = if (reuse) repository.parts(task.id) else emptyList()
+            // Split-off chunks are appended with new indexes, so restore byte order before validating.
+            val old = if (reuse) repository.parts(task.id).sortedBy { it.start }.mapIndexed { index, part -> part.copy(index = index) }
+                else emptyList()
             val size = sink.size()
             val reusable = old.isNotEmpty() && fingerprint.total == metadata.total && fingerprint.etag == metadata.etag &&
                 fingerprint.lastModified == metadata.lastModified && old.withIndex().all { (index, part) ->

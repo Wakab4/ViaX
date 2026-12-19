@@ -79,6 +79,14 @@ class DownloadRepository(context: Context, private val store: BrowserDatabase = 
         db.update("download_parts", ContentValues().apply { put("end_byte", start + length - 1) },
             "task_id=? AND part_index=?", arrayOf(id.toString(), partIndex.toString()))
     }
+    /** Shortens a running chunk to [end] and records the rest, up to [tailEnd], as a new chunk. */
+    @Synchronized fun splitPart(id: Long, partIndex: Int, end: Long, tailIndex: Int, tailEnd: Long) = transaction {
+        db.update("download_parts", ContentValues().apply { put("end_byte", end) },
+            "task_id=? AND part_index=?", arrayOf(id.toString(), partIndex.toString()))
+        db.insertOrThrow("download_parts", null, ContentValues().apply {
+            put("task_id", id); put("part_index", tailIndex); put("start_byte", end + 1); put("end_byte", tailEnd); put("received", 0)
+        })
+    }
     @Synchronized fun state(id: Long, state: DownloadState, error: String? = null) {
         db.update("download_tasks", ContentValues().apply {
             put("state", state.name); put("error", error); put("updated", System.currentTimeMillis())
