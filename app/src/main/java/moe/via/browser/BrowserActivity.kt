@@ -863,7 +863,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
     private fun refreshNavigation() {
         val tab = currentTab()
         chrome.updateNavigation(tab?.canGoBack() == true || tab?.let { !moe.via.browser.feature.home.HomeStartPageMatches.matches(this, it.url) } == true,
-            session.forwardAvailable(), tabs.size)
+            session.forwardAvailable(), tabs.size, selected)
         refreshTabStrip()
     }
 

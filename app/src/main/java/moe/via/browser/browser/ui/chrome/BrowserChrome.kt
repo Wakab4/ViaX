@@ -78,6 +78,9 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
     private val backButton: View
     private val forwardButton: View
     private val tabsCount: TextView
+    private var tabCount = 1
+    private var selectedTabIndex = 0
+    private var toolbarPreview = 0
     private var tabsBounce: ObjectAnimator? = null
     private var home = true
     private var currentUrl = ""
@@ -253,6 +256,8 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
             val params = bar.layoutParams
             parent.removeView(bar)
             val wrapper = actions.toolbarHost().apply { addView(bar, FrameLayout.LayoutParams(-1, -1)) }
+            wrapper.setBackgroundColor(activity.palette.canvas)
+            backgroundSurfaces += wrapper
             parent.addView(wrapper, index, params)
         }
         if (customToolbar != null) {
@@ -377,11 +382,12 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
         cornerRadius = dp(24).toFloat()
     })).apply { setLayerInset(0, dp(4), dp(4), dp(4), dp(4)) }
 
-    fun updateNavigation(canBack: Boolean, canForward: Boolean, count: Int) {
+    fun updateNavigation(canBack: Boolean, canForward: Boolean, count: Int, selectedIndex: Int) {
         backButton.alpha = 1f
         forwardButton.alpha = 1f
-        tabsCount.text = if (count > 99) ":)" else count.toString()
-        tabsCount.tag = tabsCount.text
+        tabCount = count
+        selectedTabIndex = selectedIndex
+        updateTabsCount()
         (tabsCount.parent as View).contentDescription = activity.getString(R.string.ui_open_tabs, count)
     }
 
@@ -425,7 +431,18 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
     }
 
     fun setToolbarPreview(direction: Int) {
-        tabsCount.text = when { direction < 0 -> "‹"; direction > 0 -> "›"; else -> tabsCount.tag?.toString() ?: "1" }
+        toolbarPreview = direction
+        updateTabsCount()
+    }
+
+    private fun updateTabsCount() {
+        val preview = toolbarPreview != 0 && tabCount > 0
+        tabsCount.text = if (preview) {
+            val target = Math.floorMod(selectedTabIndex + toolbarPreview, tabCount) + 1
+            "$target/$tabCount"
+        } else if (tabCount > 99) ":)" else tabCount.toString()
+        val button = tabsCount.parent as ViewGroup
+        button.getChildAt(0).alpha = if (preview) .15f else 1f
     }
 
     fun attachGestureIndicator(view: View) {

@@ -87,7 +87,7 @@ class BrowserInteractionController(private val activity: Activity, private val s
     fun selected(tab: BrowserTab) {
         webDialogs.selected(tab.liveView)
         if (media.sourceTabId != null && (media.sourceTabId != tab.id || media.sourceWebView !== tab.liveView)) media.hide()
-        input.reset()
+        input.reset(preserveToolbarSettling = true)
         changeChromeVisibility(true)
     }
     fun navigation(tab: BrowserTab) {

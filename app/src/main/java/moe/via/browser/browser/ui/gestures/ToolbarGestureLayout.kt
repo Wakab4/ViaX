@@ -65,7 +65,8 @@ class ToolbarGestureLayout(
         if (drag.continueSettling(true)) postInvalidateOnAnimation()
     }
 
-    fun reset() {
+    fun reset(preserveSettling: Boolean = false) {
+        if (preserveSettling && drag.viewDragState == ViewDragHelper.STATE_SETTLING) return
         releasedFraction = null
         drag.abort()
         fraction = 0f

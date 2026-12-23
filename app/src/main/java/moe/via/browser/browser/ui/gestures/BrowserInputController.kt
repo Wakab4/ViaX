@@ -57,11 +57,11 @@ class BrowserInputController(
         !disposed && state.browserVisible && !state.gameMode && !state.customViewShowing && !state.inputEditing
     }, ::toolbarDrag).also { toolbars.add(WeakReference(it)) }
 
-    fun reset() {
+    fun reset(preserveToolbarSettling: Boolean = false) {
         pageOverscrollEligible = false
         swipe.reset()
         toolbars.removeAll { it.get() == null }
-        toolbars.forEach { it.get()?.reset() }
+        toolbars.forEach { it.get()?.reset(preserveToolbarSettling) }
     }
 
     fun dispose() {
