@@ -19,6 +19,7 @@ class ToolbarGestureLayout(
     /** The settings preview uses the same host while blocking its vertical parent from intercepting. */
     var disallowParentIntercept: Boolean = false
     private var fraction = 0f
+    private var releasedFraction: Float? = null
     private val rtl = TextUtils.getLayoutDirectionFromLocale(resources.configuration.locales[0]) == LAYOUT_DIRECTION_RTL
     private val drag: ViewDragHelper = ViewDragHelper.create(this, object : ViewDragHelper.Callback() {
         override fun tryCaptureView(child: View, pointerId: Int) = true
@@ -31,7 +32,7 @@ class ToolbarGestureLayout(
             invalidate()
         }
         override fun onViewReleased(releasedChild: View, xvel: Float, yvel: Float) {
-            onDrag(if (rtl) -fraction else fraction, true)
+            releasedFraction = if (rtl) -fraction else fraction
             drag.settleCapturedViewAt(paddingLeft, paddingTop)
             postInvalidateOnAnimation()
         }
@@ -51,6 +52,11 @@ class ToolbarGestureLayout(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!allowed()) return super.onTouchEvent(event)
         drag.processTouchEvent(event)
+        // Switching tabs resets this host. Finish ViewDragHelper's release before that reset
+        // can recycle the velocity tracker used by settleCapturedViewAt.
+        val released = releasedFraction
+        releasedFraction = null
+        if (released != null && event.actionMasked != MotionEvent.ACTION_CANCEL) onDrag(released, true)
         return true
     }
 
@@ -60,6 +66,7 @@ class ToolbarGestureLayout(
     }
 
     fun reset() {
+        releasedFraction = null
         drag.abort()
         fraction = 0f
         for (index in 0 until childCount) getChildAt(index).apply {
@@ -70,7 +77,7 @@ class ToolbarGestureLayout(
     }
 
     override fun onDetachedFromWindow() {
-        drag.abort()
+        reset()
         super.onDetachedFromWindow()
     }
 }

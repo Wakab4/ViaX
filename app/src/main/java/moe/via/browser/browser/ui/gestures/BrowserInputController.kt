@@ -87,12 +87,12 @@ class BrowserInputController(
         val armed = abs(fraction.toDouble()) > .8
         val binding = if (fraction > 0f) ActionBinding.TOOLBAR_LEFT else ActionBinding.TOOLBAR_RIGHT
         val action = preferences.action(binding)
-        if (released && armed) callbacks.execute(action)
-        val preview = if (!armed) 0 else when (action) {
+        val preview = if (released || !armed) 0 else when (action) {
             NativeAction.PREVIOUS_TAB -> -1
             NativeAction.NEXT_TAB -> 1
             else -> 0
         }
         if (toolbarPreview != preview) { toolbarPreview = preview; callbacks.onToolbarPreview(preview) }
+        if (released && armed) callbacks.execute(action)
     }
 }
