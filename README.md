@@ -32,6 +32,10 @@
       <a href="docs/images/proxy-settings.png"><img src="docs/images/proxy-settings.png" width="180" alt="代理设置"></a><br>
       <strong>代理设置</strong>
     </td>
+    <td align="center">
+      <a href="docs/images/customize-menu.png"><img src="docs/images/customize-menu.png" width="180" alt="定制菜单中的功能图标"></a><br>
+      <strong>定制菜单</strong>
+    </td>
   </tr>
 </table>
 

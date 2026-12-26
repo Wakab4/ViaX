@@ -21,16 +21,20 @@ A lightweight Android WebView browser written in Kotlin.
 <table>
   <tr>
     <td align="center">
-      <a href="docs/images/settings-categories.png"><img src="docs/images/settings-categories.png" width="180" alt="Settings categories"></a><br>
+      <a href="docs/images/settings-categories-en.png"><img src="docs/images/settings-categories-en.png" width="180" alt="Settings categories"></a><br>
       <strong>Settings categories</strong>
     </td>
     <td align="center">
-      <a href="docs/images/settings-search.png"><img src="docs/images/settings-search.png" width="180" alt="Settings search"></a><br>
+      <a href="docs/images/settings-search-en.png"><img src="docs/images/settings-search-en.png" width="180" alt="Settings search"></a><br>
       <strong>Settings search</strong>
     </td>
     <td align="center">
-      <a href="docs/images/proxy-settings.png"><img src="docs/images/proxy-settings.png" width="180" alt="Proxy settings"></a><br>
+      <a href="docs/images/proxy-settings-en.png"><img src="docs/images/proxy-settings-en.png" width="180" alt="Proxy settings"></a><br>
       <strong>Proxy settings</strong>
+    </td>
+    <td align="center">
+      <a href="docs/images/customize-menu-en.png"><img src="docs/images/customize-menu-en.png" width="180" alt="Action icons on the Customize menu screen"></a><br>
+      <strong>Customize menu</strong>
     </td>
   </tr>
 </table>
