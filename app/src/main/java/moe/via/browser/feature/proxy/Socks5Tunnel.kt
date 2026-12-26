@@ -2,21 +2,21 @@ package moe.via.browser.feature.proxy
 
 import android.net.InetAddresses
 import android.os.Build
-import java.io.ByteArrayOutputStream
+import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.net.InetAddress
 
 internal object Socks5Tunnel {
-    /**
-     * Greeting, authentication and CONNECT request in a single buffer, so they can be written in one
-     * segment without waiting for each reply (saves one or two round trips to the proxy).
-     */
-    fun request(proxy: ProxyEndpoint, host: String, port: Int): ByteArray {
-        val out = ByteArrayOutputStream(64)
+    fun connect(input: InputStream, output: OutputStream, proxy: ProxyEndpoint, host: String, port: Int) {
+        val reader = DataInputStream(input)
+        val out = BufferedOutputStream(output, 512)
         val method = if (proxy.hasCredentials) 2 else 0
         out.write(byteArrayOf(5, 1, method.toByte()))
+        out.flush()
+        if (reader.readUnsignedByte() != 5 || reader.readUnsignedByte() != method) throw IOException("SOCKS5 method rejected")
 
         if (proxy.hasCredentials) {
             val username = proxy.username.toByteArray(Charsets.UTF_8)
@@ -27,10 +27,12 @@ internal object Socks5Tunnel {
                 out.write(username)
                 out.write(password.size)
                 out.write(password)
+                out.flush()
             } finally {
                 username.fill(0)
                 password.fill(0)
             }
+            if (reader.readUnsignedByte() != 1 || reader.readUnsignedByte() != 0) throw IOException("SOCKS5 authentication rejected")
         }
 
         out.write(byteArrayOf(5, 1, 0))
@@ -47,17 +49,7 @@ internal object Socks5Tunnel {
         }
         out.write(port ushr 8 and 0xff)
         out.write(port and 0xff)
-        return out.toByteArray()
-    }
-
-    /** Consumes the replies for a pipelined [request]. */
-    fun readReply(input: InputStream, proxy: ProxyEndpoint) {
-        val reader = DataInputStream(input)
-        val method = if (proxy.hasCredentials) 2 else 0
-        if (reader.readUnsignedByte() != 5 || reader.readUnsignedByte() != method) throw IOException("SOCKS5 method rejected")
-        if (proxy.hasCredentials && (reader.readUnsignedByte() != 1 || reader.readUnsignedByte() != 0)) {
-            throw IOException("SOCKS5 authentication rejected")
-        }
+        out.flush()
         if (reader.readUnsignedByte() != 5 || reader.readUnsignedByte() != 0 || reader.readUnsignedByte() != 0) {
             throw IOException("SOCKS5 connection rejected")
         }

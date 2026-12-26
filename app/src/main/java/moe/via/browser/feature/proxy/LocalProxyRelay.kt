@@ -3,23 +3,20 @@ package moe.via.browser.feature.proxy
 import android.os.Build
 import android.os.SystemClock
 import moe.via.browser.core.concurrent.BrowserExecutors
+import moe.via.browser.core.logging.NativeLog
 import moe.via.browser.feature.dns.DohResolver
 import moe.via.browser.feature.dns.DohServer
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
-import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.Proxy
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URI
 import java.security.SecureRandom
-import java.util.concurrent.Semaphore
+import java.util.concurrent.RejectedExecutionException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
@@ -28,35 +25,57 @@ internal sealed interface RelayRoute {
     data class SecureDns(val server: DohServer) : RelayRoute
 }
 
-internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
+internal class LocalProxyRelay(val route: RelayRoute, private val connections: RelayConnections) : AutoCloseable {
     private val upstream = (route as? RelayRoute.Upstream)?.endpoint
     private val resolver = (route as? RelayRoute.SecureDns)?.let { DohResolver(it.server) }
-    private val clients = Semaphore(128)
-    private val server = listen()
-    val address: InetSocketAddress get() = server.localSocketAddress as InetSocketAddress
+    @Volatile private var closed = false
+    private var server = listen(loopback())
+    val address = server.localSocketAddress as InetSocketAddress
     val rule get() = "http://${proxyAuthority(address.address.hostAddress!!, address.port)}"
 
     init { BrowserExecutors.io.execute(::accept) }
 
     private fun accept() {
-        while (!server.isClosed) {
-            val client = try { server.accept() } catch (_: IOException) { return }
-            if (!clients.tryAcquire()) {
+        var delay = 100L
+        while (!closed) {
+            val client = try {
+                if (server.isClosed) synchronized(this) {
+                    if (closed) return
+                    server = listen(address)
+                }
+                server.accept()
+            } catch (failure: IOException) {
+                if (closed) return
+                // A failed accept (e.g. an aborted connection) must not retire the WebView proxy.
+                if (delay == 100L) NativeLog.warn("BrowserProxy", "Retrying accept: ${failure.javaClass.simpleName}")
+                SystemClock.sleep(delay)
+                if (delay >= 800L) runCatching { server.close() }
+                delay = minOf(delay * 2, 2_000L)
+                continue
+            }
+            delay = 100L
+            val connection = if (closed) null else connections.acquire(client)
+            if (connection == null) {
                 runCatching { client.close() }
                 continue
             }
-            BrowserExecutors.io.execute {
-                try { client.use(::forward) } catch (_: IOException) {
-                    // The client's request is complete or the connection has been terminated.
-                } finally { clients.release() }
+            try {
+                BrowserExecutors.io.execute {
+                    try { connection.use(::forward) } catch (_: IOException) {
+                        // A disconnected client only ends its own request.
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                connection.close()
             }
         }
     }
 
-    private fun forward(client: Socket) {
+    private fun forward(connection: RelayConnections.Connection) {
+        val client = connection.client
         client.tcpNoDelay = true
         client.soTimeout = CONNECT_TIMEOUT
-        val clientInput = BufferedInputStream(client.getInputStream())
+        val clientInput = connection.input(client)
         val clientOutput = client.getOutputStream()
         val request = ProxyHttpHead.read(clientInput) ?: return
         val target = Target.parse(request.line) ?: run {
@@ -67,47 +86,35 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
         try {
             val httpProxy = upstream != null && upstream.protocol != ProxyProtocol.SOCKS5
             val socks = upstream?.takeIf { it.protocol == ProxyProtocol.SOCKS5 }
-            val remoteSocket = if (upstream == null) connectDirect(target) else connectUpstream(upstream)
+            val remoteSocket = if (upstream == null) connectDirect(target, connection) else connectUpstream(upstream, connection)
             remoteSocket.use { remote ->
-                val remoteInput = BufferedInputStream(remote.getInputStream())
+                val remoteInput = connection.input(remote)
                 val remoteOutput = remote.getOutputStream()
                 val authorization = if (httpProxy) upstream?.basicAuthorization() else null
+                socks?.let { Socks5Tunnel.connect(remoteInput, remoteOutput, it, target.host, target.port) }
 
                 if (target.connect) {
-                    // Send the whole proxy handshake at once and let the client start TLS immediately;
-                    // its first bytes travel right behind the handshake instead of waiting a round trip.
-                    val handshake = ByteArrayOutputStream(256)
-                    socks?.let { handshake.write(Socks5Tunnel.request(it, target.host, target.port)) }
                     if (httpProxy) {
                         val headers = listOfNotNull(ProxyHeader("Host", target.authority),
                             authorization?.let { ProxyHeader("Proxy-Authorization", it) })
-                        handshake.write(proxyHeadBytes("CONNECT ${target.authority} HTTP/1.1", headers))
-                    }
-                    if (handshake.size() > 0) {
-                        remoteOutput.write(handshake.toByteArray())
-                        remoteOutput.flush()
+                        writeProxyHead(remoteOutput, "CONNECT ${target.authority} HTTP/1.1", headers)
+                        if (response(remoteInput).second !in 200..299) throw IOException("Proxy CONNECT rejected")
                     }
                     writeProxyHead(clientOutput, "HTTP/1.1 200 Connection Established")
                     startedResponse = true
-                    tunnel(client, clientInput, remote, remoteInput) {
-                        socks?.let { Socks5Tunnel.readReply(remoteInput, it) }
-                        if (httpProxy && response(remoteInput).second !in 200..299) throw IOException("Proxy CONNECT rejected")
-                    }
+                    tunnel(connection, clientInput, remote, remoteInput)
                     return
                 }
 
                 val upload = request.hasRequestBody
                 val requestTarget = if (httpProxy) target.absoluteForm else target.originForm
-                val requestHead = BufferedOutputStream(remoteOutput, 16_384)
-                socks?.let { requestHead.write(Socks5Tunnel.request(it, target.host, target.port)) }
-                request.forward(requestHead, "${target.method} $requestTarget HTTP/1.1", target.hostHeader,
+                request.forward(remoteOutput, "${target.method} $requestTarget HTTP/1.1", target.hostHeader,
                     authorization, keepUpgrade = request.upgrading)
-                socks?.let { Socks5Tunnel.readReply(remoteInput, it) }
                 client.soTimeout = BODY_TIMEOUT
                 remote.soTimeout = BODY_TIMEOUT
                 if (upload) BrowserExecutors.io.execute {
                     try { request.copyBody(clientInput, remoteOutput, throughEof = false) }
-                    catch (_: IOException) { runCatching { finishRemoteOutput(remote) } }
+                    catch (_: IOException) { connection.close() }
                 }
 
                 val (head, status) = response(remoteInput) { interim -> interim.forward(clientOutput, interim = true) }
@@ -115,7 +122,7 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
                 val switching = status == 101 && request.upgrading && head.upgrading && !upload
                 startedResponse = true
                 head.forward(clientOutput, keepUpgrade = switching)
-                if (switching) tunnel(client, clientInput, remote, remoteInput)
+                if (switching) tunnel(connection, clientInput, remote, remoteInput)
                 else if (target.method != "HEAD" && status >= 200 && status != 204 && status != 304) {
                     head.copyBody(remoteInput, clientOutput, throughEof = true)
                 }
@@ -125,18 +132,21 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
         }
     }
 
-    private fun connectDirect(target: Target): Socket {
-        val addresses = requireNotNull(resolver).lookup(target.host)
+    private fun connectDirect(target: Target, connection: RelayConnections.Connection) =
+        connect(connection, requireNotNull(resolver).lookup(target.host), target.port)
+
+    private fun connect(connection: RelayConnections.Connection, addresses: List<InetAddress>, port: Int): Socket {
         val deadline = SystemClock.elapsedRealtime() + CONNECT_TIMEOUT
         var failure: IOException? = null
         for (address in addresses) {
             val remaining = deadline - SystemClock.elapsedRealtime()
             if (remaining <= 0) break
             val timeout = if (addresses.size == 1) remaining else minOf(remaining, 5_000L)
-            val socket = Socket(Proxy.NO_PROXY)
+            val socket = connection.newSocket()
             try {
                 socket.tcpNoDelay = true
-                socket.connect(InetSocketAddress(address, target.port), timeout.toInt())
+                socket.keepAlive = true
+                socket.connect(InetSocketAddress(address, port), timeout.toInt())
                 socket.soTimeout = CONNECT_TIMEOUT
                 return socket
             } catch (error: IOException) {
@@ -144,15 +154,12 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
                 failure = error
             }
         }
-        throw IOException("Unable to connect to ${target.host}", failure)
+        throw IOException("Unable to connect", failure)
     }
 
-    private fun connectUpstream(upstream: ProxyEndpoint): Socket {
-        val socket = Socket(Proxy.NO_PROXY)
+    private fun connectUpstream(upstream: ProxyEndpoint, connection: RelayConnections.Connection): Socket {
+        val socket = connect(connection, InetAddress.getAllByName(upstream.host).toList(), upstream.port)
         try {
-            socket.tcpNoDelay = true
-            socket.connect(InetSocketAddress(upstream.host, upstream.port), CONNECT_TIMEOUT)
-            socket.soTimeout = CONNECT_TIMEOUT
             if (upstream.protocol != ProxyProtocol.HTTPS) return socket
 
             val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
@@ -182,36 +189,32 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
         }
     }
 
-    /** [ready] consumes pipelined proxy handshake replies before the target's bytes reach the client. */
-    private fun tunnel(client: Socket, clientInput: InputStream, remote: Socket, remoteInput: InputStream,
-        ready: () -> Unit = {}) {
+    private fun tunnel(connection: RelayConnections.Connection, clientInput: InputStream, remote: Socket, remoteInput: InputStream) {
+        val client = connection.client
+        // RelayConnections measures inactivity across both directions, including blocked writes.
         client.soTimeout = 0
-        val uplink = BrowserExecutors.io.submit {
+        remote.soTimeout = 0
+        BrowserExecutors.io.execute {
             try {
                 clientInput.copyTo(remote.getOutputStream(), 16_384)
-                finishRemoteOutput(remote)
             } catch (_: IOException) {
-                runCatching { remote.close() }
-                runCatching { client.close() }
+                // The peer may already be closing this connection.
+            } finally {
+                connection.close()
             }
         }
         try {
-            ready()
-            remote.soTimeout = 0
             remoteInput.copyTo(client.getOutputStream(), 16_384)
-            client.shutdownOutput()
-            uplink.get()
-        } catch (_: IOException) {
-            // Closing either socket releases the peer copy.
+        } finally {
+            connection.close()
         }
     }
 
-    private fun finishRemoteOutput(socket: Socket) {
-        if (socket is SSLSocket) socket.close() else socket.shutdownOutput()
-    }
-
     // Stop accepting new connections. Existing transfers can finish on their original route.
-    override fun close() { runCatching { server.close() } }
+    @Synchronized override fun close() {
+        closed = true
+        runCatching { server.close() }
+    }
 
     private data class Target(val method: String, val host: String, val port: Int,
         val absoluteForm: String, val originForm: String) {
@@ -244,14 +247,19 @@ internal class LocalProxyRelay(val route: RelayRoute) : AutoCloseable {
         private const val CONNECT_TIMEOUT = 20_000
         private const val BODY_TIMEOUT = 120_000
 
-        private fun listen(): ServerSocket {
+        private fun loopback(): InetSocketAddress {
             // Use an unadvertised loopback address and an OS-assigned port for this process.
             val bytes = ByteArray(4).also(SecureRandom()::nextBytes)
             bytes[0] = 127
             if (bytes[3] == 0.toByte() || bytes[3] == (-1).toByte()) bytes[3] = 1
+            return InetSocketAddress(InetAddress.getByAddress(bytes), 0)
+        }
+
+        private fun listen(address: InetSocketAddress): ServerSocket {
             val socket = ServerSocket()
             try {
-                socket.bind(InetSocketAddress(InetAddress.getByAddress(bytes), 0))
+                socket.reuseAddress = true
+                socket.bind(address)
                 return socket
             } catch (error: IOException) {
                 socket.close()

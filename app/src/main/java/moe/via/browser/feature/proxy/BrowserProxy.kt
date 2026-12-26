@@ -20,6 +20,7 @@ internal object BrowserProxy {
     private lateinit var store: BrowserProxyStore
     private lateinit var dnsStore: WebDnsStore
     private lateinit var context: Context
+    private val connections by lazy { RelayConnections(context) }
     private var saved: ProxySettings? = null
     private var downloadRelay: LocalProxyRelay? = null
     private var webRelay: LocalProxyRelay? = null
@@ -45,7 +46,7 @@ internal object BrowserProxy {
         val proxy = synchronized(this) {
             val settings = savedSettings()
             if (!settings.enabled) null else {
-                val relay = downloadRelay ?: LocalProxyRelay(RelayRoute.Upstream(requireNotNull(settings.endpoint)))
+                val relay = downloadRelay ?: LocalProxyRelay(RelayRoute.Upstream(requireNotNull(settings.endpoint)), connections)
                     .also { downloadRelay = it }
                 Proxy(Proxy.Type.HTTP, relay.address)
             }
@@ -99,7 +100,7 @@ internal object BrowserProxy {
             val next = route?.let {
                 webRelay?.takeIf { relay -> relay.route == route }
                     ?: synchronized(this) { downloadRelay?.takeIf { relay -> relay.route == route } }
-                    ?: LocalProxyRelay(route).also { candidate = it }
+                    ?: LocalProxyRelay(route, connections).also { candidate = it }
             }
             val applied = Runnable {
                 synchronized(this) {
