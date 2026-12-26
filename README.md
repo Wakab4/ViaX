@@ -21,19 +21,19 @@
 <table>
   <tr>
     <td align="center">
-      <a href="docs/images/settings-categories.png"><img src="docs/images/settings-categories.png" width="180" alt="设置分类"></a><br>
+      <a href="docs/images/settings-categories-zh.png"><img src="docs/images/settings-categories-zh.png" width="180" alt="设置分类"></a><br>
       <strong>设置分类</strong>
     </td>
     <td align="center">
-      <a href="docs/images/settings-search.png"><img src="docs/images/settings-search.png" width="180" alt="设置搜索"></a><br>
+      <a href="docs/images/settings-search-zh.png"><img src="docs/images/settings-search-zh.png" width="180" alt="设置搜索"></a><br>
       <strong>设置搜索</strong>
     </td>
     <td align="center">
-      <a href="docs/images/proxy-settings.png"><img src="docs/images/proxy-settings.png" width="180" alt="代理设置"></a><br>
+      <a href="docs/images/proxy-settings-zh.png"><img src="docs/images/proxy-settings-zh.png" width="180" alt="代理设置"></a><br>
       <strong>代理设置</strong>
     </td>
     <td align="center">
-      <a href="docs/images/customize-menu.png"><img src="docs/images/customize-menu.png" width="180" alt="定制菜单中的功能图标"></a><br>
+      <a href="docs/images/customize-menu-zh.png"><img src="docs/images/customize-menu-zh.png" width="180" alt="定制菜单中的功能图标"></a><br>
       <strong>定制菜单</strong>
     </td>
   </tr>
