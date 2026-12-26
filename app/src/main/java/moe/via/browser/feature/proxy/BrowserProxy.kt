@@ -42,6 +42,11 @@ internal object BrowserProxy {
     /** Requests handled for WebView use its current relay, including DNS-only configurations. */
     @Synchronized fun webProxy(): Proxy? = webRelay?.let { Proxy(Proxy.Type.HTTP, it.address) }
 
+    /** Prepare only the proxy transport while the address editor is open. */
+    @MainThread fun preconnect() {
+        if (!applying) webRelay?.preconnect()
+    }
+
     fun openDownload(url: URL): HttpURLConnection {
         val proxy = synchronized(this) {
             val settings = savedSettings()

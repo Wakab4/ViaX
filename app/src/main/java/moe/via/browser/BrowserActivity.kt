@@ -346,6 +346,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         override fun desktop() = siteRepository.resolve(currentTab()?.url.orEmpty(), SiteFeature.DESKTOP, settings) == moe.via.browser.feature.site.SiteDecision.ALLOW
         override fun pageHost() = chrome.pageFocusHost
         override fun beforeOpen() {
+            moe.via.browser.feature.proxy.BrowserProxy.preconnect()
             if (::find.isInitialized) find.close()
             if (::switcher.isInitialized) switcher.close()
             if (::pageInfo.isInitialized) pageInfo.close()

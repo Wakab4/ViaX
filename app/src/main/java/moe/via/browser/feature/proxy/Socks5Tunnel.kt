@@ -10,13 +10,16 @@ import java.io.OutputStream
 import java.net.InetAddress
 
 internal object Socks5Tunnel {
+    fun negotiate(input: InputStream, output: OutputStream, proxy: ProxyEndpoint) {
+        val method = if (proxy.hasCredentials) 2 else 0
+        output.write(byteArrayOf(5, 1, method.toByte()))
+        output.flush()
+        if (input.read() != 5 || input.read() != method) throw IOException("SOCKS5 method rejected")
+    }
+
     fun connect(input: InputStream, output: OutputStream, proxy: ProxyEndpoint, host: String, port: Int) {
         val reader = DataInputStream(input)
         val out = BufferedOutputStream(output, 512)
-        val method = if (proxy.hasCredentials) 2 else 0
-        out.write(byteArrayOf(5, 1, method.toByte()))
-        out.flush()
-        if (reader.readUnsignedByte() != 5 || reader.readUnsignedByte() != method) throw IOException("SOCKS5 method rejected")
 
         if (proxy.hasCredentials) {
             val username = proxy.username.toByteArray(Charsets.UTF_8)
