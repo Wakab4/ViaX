@@ -19,7 +19,7 @@ import moe.via.browser.ui.theme.palette
 internal class SettingsRowAdapter(activity: Activity, private val changed: () -> Unit) : RecyclerView.Adapter<SettingsRowAdapter.Holder>() {
     private data class Visual(val title: String, val detail: String = "", val checked: Boolean = false,
         val enabled: Boolean = true, val dimmed: Boolean = false, val highlighted: Boolean = false,
-        val typeface: Typeface? = null, val model: Any? = null)
+        val typeface: Typeface? = null, val model: Any? = null, val iconRes: Int? = null)
     private data class Item(val source: SettingsItem, val kind: Int, val visual: Visual) {
         val row get() = source.row
         fun sameIdentity(next: Item): Boolean {
@@ -41,7 +41,7 @@ internal class SettingsRowAdapter(activity: Activity, private val changed: () ->
         val next = value.map { source ->
             val row = source.row
             val visual = when (row) {
-                is SettingRow.Link -> Visual(row.title, row.detail, enabled = row.enabled, highlighted = row.highlighted)
+                is SettingRow.Link -> Visual(row.title, row.detail, enabled = row.enabled, highlighted = row.highlighted, iconRes = row.iconRes)
                 is SettingRow.Toggle -> Visual(row.title, row.detail, row.checked, row.enabled)
                 is SettingRow.Radio -> Visual(row.title, row.detail, checked = row.checked, enabled = row.enabled, dimmed = row.dimmed, typeface = row.typeface)
                 is SettingRow.Section -> Visual(row.title)

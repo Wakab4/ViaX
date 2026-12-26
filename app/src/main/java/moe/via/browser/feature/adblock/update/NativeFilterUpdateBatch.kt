@@ -21,18 +21,19 @@ internal class NativeFilterUpdateBatch(private val context: Context, private val
                 targets.forEach { item -> BrowserExecutors.io.execute {
                     try {
                         val downloaded = NativeFilterUpdateWorker.update(context, item)
+                        if (!downloaded) failed.set(true)
                         if (downloaded) moe.via.browser.feature.adblock.data.NativeFilterSubscriptionStore.get(context).updateMetadata(item)
                         moe.via.browser.core.logging.NativeLog.debug("FilterUpdater", "Update ${item.url}: $downloaded")
                     }
                     catch (error: Exception) { failed.set(true); moe.via.browser.core.logging.NativeLog.warn("FilterUpdater", "Automatic update: ${error.javaClass.simpleName}") }
-                    if (remaining.decrementAndGet() == 0 && !failed.get()) complete()
+                    if (remaining.decrementAndGet() == 0) complete(!failed.get())
                 } }
             } catch (error: Exception) { moe.via.browser.core.logging.NativeLog.warn("FilterUpdater", "Read subscriptions: ${error.javaClass.simpleName}") }
         }
     }
-    private fun complete() {
+    private fun complete(success: Boolean = true) {
         if (repository.all().isEmpty()) return
         AdblockEngine.changed(context)
-        preferences.completedAt = System.currentTimeMillis()
+        if (success) preferences.completedAt = System.currentTimeMillis()
     }
 }

@@ -54,7 +54,7 @@ internal class ScannerPage(private val activity: Activity, back: () -> Unit, tog
         root.addView(finder, FrameLayout.LayoutParams(-1, -1))
         root.addView(overlay, FrameLayout.LayoutParams(-1, -1))
         header.addView(ImageView(activity).apply {
-            setImageDrawable(icons.resolve(R.drawable.ref_ic_back, "ic_back") ?: activity.getDrawable(R.drawable.ref_ic_back)); imageTintList = ColorStateList.valueOf(Color.WHITE)
+            setImageDrawable(icons.resolve(R.drawable.page_navigation_back, "ic_back") ?: activity.getDrawable(R.drawable.page_navigation_back)); imageTintList = ColorStateList.valueOf(Color.WHITE)
             setPadding(dp(13), 0, dp(13), 0); contentDescription = activity.getString(R.string.ref_scan_page_back); setOnClickListener { back() }
         }, LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)))
         header.addView(NativeTypography.text(activity).apply {

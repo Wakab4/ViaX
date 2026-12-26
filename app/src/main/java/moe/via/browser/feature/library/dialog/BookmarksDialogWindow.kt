@@ -14,7 +14,7 @@ internal class BookmarksDialogWindow(private val activity: Activity, view: Bookm
     init {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         setContentView(view.root); setCanceledOnTouchOutside(true)
-        window?.apply { setGravity(Gravity.CENTER); setDimAmount(.4f) }
+        window?.apply { setGravity(Gravity.CENTER) }
     }
     override fun show() {
         super.show(); updateGeometry()

@@ -1,9 +1,13 @@
 <resources>
-    <color name="dialog_panel">#FFFFFF</color>
+    <color name="dialog_panel">#F5F5F5</color>
     <color name="dialog_selected">#6F8DE1</color>
+    <color name="dialog_destructive">#B53038</color>
     <dimen name="dialog_body_size">14sp</dimen>
-    <style name="Theme.ViaBrowser.Dialog" parent="android:style/Theme.Holo.Dialog.NoActionBar">
-        <item name="android:backgroundDimAmount">0.4</item>
+    <style name="Theme.ViaBrowser.Dialog" parent="android:style/Theme.Material.Dialog.NoActionBar">
+        <item name="android:backgroundDimAmount">0.2</item>
+        <item name="android:windowElevation">24dp</item>
+        <item name="android:ambientShadowAlpha">0.09</item>
+        <item name="android:spotShadowAlpha">0.03</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:windowBackground">@drawable/browser_dialog_background</item>
         <item name="android:windowFrame">@null</item>

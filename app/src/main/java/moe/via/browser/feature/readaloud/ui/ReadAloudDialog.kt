@@ -63,7 +63,6 @@ class ReadAloudDialog(private val activity: Activity) :
         buildContent()
         setContentView(root)
         setCanceledOnTouchOutside(true)
-        window?.setDimAmount(.4f)
     }
 
     override fun onStart() {

@@ -12,8 +12,8 @@ internal sealed interface SettingsItem {
 
     companion object {
         fun link(id: Int, title: String, detail: String = "", enabled: Boolean = true,
-            highlighted: Boolean = false, onClick: () -> Unit) =
-            Entry(id, SettingRow.Link(title, detail, enabled, highlighted = highlighted, onClick = onClick))
+            highlighted: Boolean = false, iconRes: Int? = null, onClick: () -> Unit) =
+            Entry(id, SettingRow.Link(title, detail, enabled, highlighted = highlighted, iconRes = iconRes, onClick = onClick))
 
         fun toggle(id: Int, title: String, checked: Boolean, detail: String = "", enabled: Boolean = true,
             updateCheckOnClick: Boolean = true, changed: (Boolean) -> Unit) =

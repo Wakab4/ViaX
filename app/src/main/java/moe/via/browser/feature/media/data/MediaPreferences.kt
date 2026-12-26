@@ -6,6 +6,7 @@ import java.util.Locale
 /** Native keys also participate in the existing settings backup/sync codec. */
 class MediaPreferences(context: Context) {
     private val values = context.applicationContext.getSharedPreferences("browser", Context.MODE_PRIVATE)
+    fun gestureEnabled(mask: Int) = values.getInt("disabledvideogestures", 0) and mask == 0
     var videoOrientation: Int
         get() = values.getInt("videoorientation", 0).coerceIn(0, 3)
         set(value) { values.edit().putInt("videoorientation", value.coerceIn(0, 3)).apply() }

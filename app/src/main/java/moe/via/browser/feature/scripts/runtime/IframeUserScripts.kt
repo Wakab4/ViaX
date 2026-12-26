@@ -20,6 +20,7 @@ internal class IframeUserScripts(private val view: WebView, private val engine: 
     private val preferences = view.context.getSharedPreferences("browser", Context.MODE_PRIVATE)
     private val modern = WebViewFeature.isFeatureSupported(WebViewFeature.JS_INJECTION_IN_FRAME_AND_WORLD)
     private val documentStart = modern || WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+    val ownsPagePhases get() = documentStart
     private val world = if (modern) WebViewCompat.getExecutionWorld(view, JavaScriptExecutionWorld.PAGE_WORLD_NAME) else null
     private val frameRegistry = if (modern) IframeFrameRegistry(view, requireNotNull(world), engine) else null
     private var closed = false
@@ -45,7 +46,7 @@ internal class IframeUserScripts(private val view: WebView, private val engine: 
         handlers.clear()
         if (!documentStart || !engine.enabled) return
         for (script in engine.scripts()) {
-            if (!script.enabled || script.noframes) continue
+            if (!script.enabled) continue
             for (phase in intArrayOf(1, 2, 4)) {
                 if (script.runAt and phase == 0) continue
                 val source = if (modern && phase != 4) guarded(script) else deferred(script, phase)
@@ -66,7 +67,8 @@ internal class IframeUserScripts(private val view: WebView, private val engine: 
         val key = JSONObject.quote(script.key)
         val secret = JSONObject.quote(engine.secret)
         val hook = if (modern && script.grant and MENU_GRANTS != 0) menuHook(key, secret) else null
-        return "if(window!==window.top&&window.via_gm&&window.via_gm.applies($key,location.href,$secret)){\n" +
+        val frames = if (script.noframes) "window===window.top&&" else ""
+        return "if(" + frames + "window.via_gm&&window.via_gm.applies($key,location.href,$secret,window===window.top)){\n" +
             engine.assemble(script, hook) + "\n}"
     }
 

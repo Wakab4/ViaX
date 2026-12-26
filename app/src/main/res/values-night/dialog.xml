@@ -1,1 +1,1 @@
-<resources><color name="dialog_panel">#1C1B1D</color><color name="dialog_selected">#617AC1</color></resources>
+<resources><color name="dialog_panel">#1C1B1D</color><color name="dialog_selected">#617AC1</color><color name="dialog_destructive">#CE696E</color></resources>

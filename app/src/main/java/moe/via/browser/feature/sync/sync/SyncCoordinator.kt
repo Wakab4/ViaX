@@ -35,6 +35,8 @@ internal class SyncCoordinator(private val repository: SyncRepository, private v
                 fun emit(phase: SyncPhase) = progress(SyncProgress(data, phase, index, profile.data.size))
                 val path = profile.remotePath.trim('/') .let { if (it.isEmpty()) data.fileName else "$it/${data.fileName}" }
                 fun state() = states.getOrPut(path) { SyncFileState(profile.id, path) }
+                fun remoteModified(): Long = try { transport.modified(path) }
+                    catch (_: IOException) { operation.check(); 0 }
                 fun pull(importMode: ImportMode) {
                     emit(SyncPhase.DOWNLOADING)
                     val bytes = transport.download(path)
@@ -42,9 +44,9 @@ internal class SyncCoordinator(private val repository: SyncRepository, private v
                     syncLocal(operation) { write(baseline, bytes) }
                     emit(SyncPhase.IMPORTING)
                     syncLocal(operation) { adapter.importData(data, bytes.toString(Charsets.UTF_8), importMode, state().lastSynced) }
+                    val modified = state().remoteModified.takeIf { it > 0 } ?: remoteModified()
+                    states[path] = state().copy(remoteModified = modified, lastSynced = modified)
                 }
-                fun remoteModified(): Long = try { transport.modified(path) }
-                    catch (_: IOException) { operation.check(); 0 }
                 fun push(forced: Boolean) {
                     errorCode = 201; emit(SyncPhase.EXPORTING)
                     val text = syncLocal(operation) { adapter.export(data) } ?: return
@@ -79,6 +81,7 @@ internal class SyncCoordinator(private val repository: SyncRepository, private v
                         }
                     }
                     items += SyncItemResult(data, true)
+                    syncLocal(operation) { repository.commitIndex(profile, states) }
                 } catch (error: Exception) {
                     operation.check()
                     val message = when (error) {

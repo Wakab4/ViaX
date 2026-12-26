@@ -835,6 +835,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         refreshChrome()
         if (publishAddress) publishSelectedAddress(tab)
         chrome.updateProgress(tab.liveView?.progress ?: tab.progress, tab.home)
+        if (translationDelegate.isInitialized()) translation.selected()
     }
 
     private fun refreshChrome() {
@@ -931,6 +932,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         errors.navigation(tab, source)
         scripts.pageStarted(url)
         if (pickerDelegate.isInitialized()) picker.navigation(source)
+        if (translationDelegate.isInitialized()) translation.navigation(source)
         appearance.navigation(tab, source, url)
         if (webPolicy.isPrivate(url)) tab.hasPrivateHistory = true
         if (!tab.isCurrent(source)) return
@@ -954,6 +956,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
         if (!browserStarted || isDestroyed || isFinishing) return
         session.checkpoint(tab)
         appearance.finished(tab, source, url)
+        translation.finished(tab, source, url)
         if (tab.isCurrent(source)) {
             if (tab === currentTab()) refreshChrome()
         }
@@ -1334,6 +1337,10 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
     }
 
     private fun toast(message: String) { moe.via.browser.ui.message.BrowserMessages.show(this, message) }
+
+    internal fun withLocalNetwork(address: String, action: () -> Unit) {
+        if (!webPermissions.localNetwork(address, action)) action()
+    }
 
     private fun requestExit() {
         if (customTabMode) { finish(); return }

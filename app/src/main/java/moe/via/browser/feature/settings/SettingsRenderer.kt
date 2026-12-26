@@ -6,6 +6,8 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import moe.via.browser.ui.settings.NativeSettingViews
+import moe.via.browser.ui.components.dp
+import moe.via.browser.ui.theme.palette
 
 /** Values/actions and shared a6 widgets are separate from the list container. */
 class SettingsRenderer(private val activity: Activity) {
@@ -33,8 +35,17 @@ class SettingsRenderer(private val activity: Activity) {
         when (row) {
             is SettingRow.Link -> (view as LinearLayout).apply {
                 if (row.highlighted) setBackgroundColor(0x30808080) else setBackgroundResource(moe.via.browser.R.drawable.ref_redirect_page_feedback)
-                (getChildAt(0) as TextView).apply { text = row.title; alpha = if (row.enabled) 1f else .5f }
+                (getChildAt(0) as TextView).apply {
+                    text = row.title; alpha = if (row.enabled) 1f else .5f
+                    val icon = row.iconRes?.let { context.getDrawable(it)?.mutate() }?.apply {
+                        setTint(context.palette.icon)
+                        setBounds(0, 0, dp(20), dp(20))
+                    }
+                    setCompoundDrawablesRelative(icon, null, null, null)
+                    compoundDrawablePadding = if (icon == null) 0 else dp(16)
+                }
                 (getChildAt(1) as TextView).apply {
+                    setPaddingRelative(if (row.iconRes == null) 0 else dp(36), 0, 0, 0)
                     text = row.detail; visibility = if (row.detail.isEmpty()) View.GONE else View.VISIBLE
                     alpha = if (row.enabled) 1f else .5f
                 }

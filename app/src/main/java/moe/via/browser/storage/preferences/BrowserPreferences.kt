@@ -45,6 +45,7 @@ class BrowserPreferences(val values: SharedPreferences) {
     var swipeNavigation by flag(APP, 32)
     var builtinFilters by flag(APP, 64)
     var videoGestures by flag(APP, 128)
+    var disabledVideoGestures by integer("disabledvideogestures", 0, 0..15)
     var tabBar by flag(APP, 256)
     var undoClosePrompt by flag(APP, 512)
     var fulltextExpansion by flag(APP, 1024)

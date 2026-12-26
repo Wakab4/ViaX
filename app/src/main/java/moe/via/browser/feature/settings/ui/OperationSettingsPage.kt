@@ -23,10 +23,24 @@ internal class OperationSettingsPage(private val host: SettingsHost, private val
     fun rows(): List<SettingsItem> = with(host) { listOf(
         toggle(1, host.text(R.string.settings_swipe_navigation), prefs.swipeNavigation) { prefs.swipeNavigation = it },
         toggle(2, host.text(R.string.settings_volume_paging), prefs.volumePaging) { prefs.volumePaging = it },
-        toggle(4, host.text(R.string.settings_video_gestures), prefs.videoGestures, host.text(R.string.settings_video_gestures_detail)) { prefs.videoGestures = it },
+        SettingsItem.link(4, host.text(R.string.settings_video_gestures), onClick = ::videoGestures),
         link(3, host.text(R.string.settings_keyboard), SettingsRoute.KEYBOARD),
         SettingsItem.content("", "") { bindingPreview() }
     ) }
+    private fun videoGestures() {
+        val labels = listOf(R.string.settings_video_seek, R.string.settings_video_hold,
+            R.string.settings_video_volume, R.string.settings_video_brightness).map(host::text)
+        val selected = (0..3).filterTo(mutableSetOf()) { prefs.videoGestures && prefs.disabledVideoGestures and (1 shl it) == 0 }
+        val dialog = moe.via.browser.ui.dialog.BrowserDialog(host.activity, host.text(R.string.settings_video_gestures))
+            .multipleChoice(labels, selected).positive(host.text(android.R.string.ok)) {
+                val enabled = it.selectedIndices
+                prefs.videoGestures = enabled.isNotEmpty()
+                prefs.disabledVideoGestures = 15 xor enabled.sumOf { index -> 1 shl index }
+                host.refresh()
+                true
+            }.negative()
+        host.activity.dialogScope.show(dialog)
+    }
     private fun bindingPreview(): LinearLayout {
         val activity = host.activity
         val body = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }

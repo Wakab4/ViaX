@@ -139,7 +139,6 @@ class PasswordPicker(private val activity: ThemedActivity) {
             window?.apply {
                 setBackgroundDrawableResource(android.R.color.transparent)
                 setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-                setDimAmount(.4f)
             }
         }
         override fun show() { super.show(); updateGeometry() }

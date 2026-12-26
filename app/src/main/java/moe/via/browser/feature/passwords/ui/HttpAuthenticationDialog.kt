@@ -69,7 +69,6 @@ class HttpAuthenticationDialog(
             if (r - l != or - ol || b - t != ob - ot) updateGeometry()
         }
         setCancelable(true); setCanceledOnTouchOutside(false)
-        window?.setDimAmount(.4f)
         body.addView(NativeTypography.text(activity).apply {
             text = activity.getString(R.string.ui_login); textSize = 16f; NativeTypography.style(this, android.graphics.Typeface.BOLD); setTextColor(activity.palette.text)
             textDirection = View.TEXT_DIRECTION_LOCALE

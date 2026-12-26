@@ -11,20 +11,20 @@ internal class CoreSettingsPages(private val host: SettingsHost) {
     fun root(): List<SettingsItem> = with(host) {
         buildList {
             add(SettingsItem.section(host.text(R.string.settings_group_browser)))
-            add(link(1, host.text(R.string.settings_general), SettingsRoute.GENERAL))
-            add(SettingsItem.link(8, host.text(R.string.ref_home_design_title)) { command(SettingsCommand.CUSTOMIZE) })
-            add(link(3, host.text(R.string.settings_advanced), SettingsRoute.ADVANCED))
-            add(SettingsItem.link(9, host.text(R.string.ref_menu_scripts)) { command(SettingsCommand.SCRIPTS) })
+            add(link(1, host.text(R.string.settings_general), SettingsRoute.GENERAL, iconRes = R.drawable.ic_settings_general))
+            add(SettingsItem.link(8, host.text(R.string.ref_home_design_title), iconRes = R.drawable.ic_settings_customize) { command(SettingsCommand.CUSTOMIZE) })
+            add(link(3, host.text(R.string.settings_advanced), SettingsRoute.ADVANCED, iconRes = R.drawable.ic_settings_advanced))
+            add(SettingsItem.link(9, host.text(R.string.ref_menu_scripts), iconRes = R.drawable.ic_settings_scripts) { command(SettingsCommand.SCRIPTS) })
 
             add(SettingsItem.section(host.text(R.string.settings_group_network)))
-            add(link(14, host.text(R.string.proxy_title), SettingsRoute.PROXY))
-            add(link(15, host.text(R.string.web_dns_title), SettingsRoute.WEB_DNS))
+            add(link(14, host.text(R.string.proxy_title), SettingsRoute.PROXY, iconRes = R.drawable.ic_browser_proxy))
+            add(link(15, host.text(R.string.web_dns_title), SettingsRoute.WEB_DNS, iconRes = R.drawable.ic_settings_network))
 
             add(SettingsItem.section(host.text(R.string.settings_group_more)))
-            add(link(2, host.text(R.string.settings_privacy), SettingsRoute.PRIVACY))
-            add(link(13, host.text(R.string.settings_site_data), SettingsRoute.SITE_DATA))
+            add(link(2, host.text(R.string.settings_privacy), SettingsRoute.PRIVACY, iconRes = R.drawable.ref_ic_lock))
+            add(link(13, host.text(R.string.settings_site_data), SettingsRoute.SITE_DATA, iconRes = R.drawable.ic_settings_data))
             if (prefs.labsEnabled) add(link(12, host.text(R.string.settings_labs), SettingsRoute.LABS))
-            add(SettingsItem.link(5, host.text(R.string.ref_about_page_title)) { command(SettingsCommand.ABOUT) })
+            add(SettingsItem.link(5, host.text(R.string.ref_about_page_title), iconRes = R.drawable.ic_settings_about) { command(SettingsCommand.ABOUT) })
         }
     }
     fun privacy(): List<SettingsItem> = with(host) { listOf(

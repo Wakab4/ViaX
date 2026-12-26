@@ -33,6 +33,7 @@ internal class ScanFrameDecoder {
         val points = mutableListOf<PointF>()
         val hints = mapOf(
             DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.CODE_39, BarcodeFormat.QR_CODE),
+            DecodeHintType.ALSO_INVERTED to true,
             DecodeHintType.NEED_RESULT_POINT_CALLBACK to ResultPointCallback { point ->
                 val x = (left + point.x) * scale + originX
                 points += PointF(if (mirrored) geometry.viewportWidth - x else x, (top + point.y) * scale + originY)

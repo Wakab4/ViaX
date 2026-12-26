@@ -25,6 +25,30 @@ class WebPermissionsController(private val activity: Activity, private val setti
     private data class Location(val origin: String, val callback: GeolocationPermissions.Callback)
     private var location: Location? = null
     private var locationDialog: BrowserDialog? = null
+    private var localNetworkPending = false
+
+    fun localNetwork(address: String, granted: () -> Unit): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 37 || activity.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+        val host = runCatching { android.net.Uri.parse(address).host?.lowercase() }.getOrNull() ?: return false
+        val octets = host.split('.').mapNotNull(String::toIntOrNull)
+        val ipv4 = octets.size == 4 && octets.all { it in 0..255 } &&
+            (octets[0] == 10 || octets[0] == 192 && octets[1] == 168 ||
+                octets[0] == 169 && octets[1] == 254 || octets[0] == 172 && octets[1] in 16..31)
+        val ipv6 = host.removeSurrounding("[", "]").let {
+            ':' in it && (it.startsWith("fc") || it.startsWith("fd") || it.startsWith("fe80:"))
+        }
+        val local = host == "localhost" || host.endsWith(".local") || host.endsWith(".lan") ||
+            '.' !in host && ':' !in host || ipv4 || ipv6
+        if (!local) return false
+        if (localNetworkPending) return true
+        localNetworkPending = true
+        runtime.ask(listOf(Manifest.permission.ACCESS_LOCAL_NETWORK)) { permissions ->
+            localNetworkPending = false
+            if (Manifest.permission.ACCESS_LOCAL_NETWORK in permissions && !activity.isDestroyed) granted()
+        }
+        return true
+    }
 
     fun media(request: PermissionRequest) {
         if (activity.isFinishing || activity.isDestroyed) { request.deny(); return }

@@ -36,7 +36,7 @@ class NativePageToolbar(context: Context, title: String, back: () -> Unit) : Lin
     init {
         orientation = HORIZONTAL
         setWillNotDraw(false)
-        addView(icon(R.drawable.ref_ic_back, context.getString(R.string.ref_page_navigation_up), back))
+        addView(icon(R.drawable.page_navigation_back, context.getString(R.string.ref_page_navigation_up), back, "ic_back"))
         addView(titleView, LayoutParams(0, -2, 24f).apply { gravity = Gravity.CENTER_VERTICAL })
         addView(Space(context), LayoutParams(0, dp(54), 1f))
     }

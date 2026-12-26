@@ -71,6 +71,9 @@ internal class SettingsSearch(
             activity.getString(R.string.ref_menu_clear_data) to "$cache $cookies",
             activity.getString(R.string.ref_ua_title) to "UA User Agent",
             activity.getString(R.string.settings_fingerprint_protection) to "Fingerprinting Canvas WebGL Web Audio",
+            activity.getString(R.string.settings_video_gestures) to listOf(R.string.settings_video_seek,
+                R.string.settings_video_hold, R.string.settings_video_volume, R.string.settings_video_brightness)
+                .joinToString(" ") { activity.getString(it) },
         )
         fun addPage(route: SettingsRoute, parent: SettingsRoute? = null) {
             val path = listOfNotNull(parent, route.takeUnless { it == SettingsRoute.ROOT })
@@ -129,7 +132,8 @@ internal class SettingsSearch(
         }
         val general = activity.getString(R.string.settings_general)
         addFields("$general › ${activity.getString(R.string.ref_search_page_title)}",
-            R.string.ref_search_page_engines, R.string.ref_search_page_suggestions, R.string.ref_search_page_toolbar) {
+            R.string.ref_search_page_engines, R.string.ref_search_page_suggestions, R.string.ref_search_page_toolbar,
+            R.string.settings_search_position) {
             SearchSettingsEntry.open(activity)
         }
         addFields("$general › ${activity.getString(R.string.ref_ai_page_settings)}",

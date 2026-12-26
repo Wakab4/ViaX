@@ -263,4 +263,13 @@
     <string name="ui_download_reason_connection">无网络连接</string>
     <string name="ui_download_reason_decode">无法解码下载数据</string>
     <string name="ui_download_reason_http_status">HTTP 错误 %1$s</string>
+    <string name="ui_page_translation_bilingual">双语</string>
+    <string name="ui_page_translation_only">仅译文</string>
+    <string name="ui_page_translation_restore">恢复原文</string>
+    <string name="ui_page_translation_language">目标语言</string>
+    <string name="ui_page_translation_other">其他翻译服务</string>
+    <string name="ui_page_translation_title">翻译网页</string>
+    <string name="ui_page_translation_mode">显示模式</string>
+    <string name="ui_page_translation_provider">翻译源</string>
+    <string name="ui_page_translation_automatic">自动翻译该网站</string>
 </resources>

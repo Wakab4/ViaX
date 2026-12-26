@@ -52,7 +52,8 @@ class MediaFullscreenController(
         var metadata: MediaMetadata = MediaMetadata(),
         var state: MediaOverlayState = MediaOverlayState(),
         var pip: MediaPipController? = null,
-        var enteringPip: Boolean = false
+        var enteringPip: Boolean = false,
+        var holdSpeed: Float? = null
     )
 
     private val handler = Handler(Looper.getMainLooper())
@@ -119,6 +120,7 @@ class MediaFullscreenController(
     fun hide() {
         checkMain()
         val current = session ?: return
+        current.holdSpeed?.let(current.page::speed)
         session = null
         earlyExitCount = if (SystemClock.elapsedRealtime() - current.startedAt < 800L) earlyExitCount + 1 else 0
         current.page.dispose()
@@ -202,9 +204,10 @@ class MediaFullscreenController(
             toolbarEnabled = metadata.available && callbacks.allowToolbar() && policy.toolbar,
             speed = metadata.speed,
             speedAdjustable = metadata.finiteDuration && policy.seekAndSpeed,
-            progressGestureEnabled = metadata.finiteDuration && gestures && policy.seekAndSpeed,
-            brightnessGestureEnabled = metadata.available && gestures && policy.volumeAndBrightness,
-            volumeGestureEnabled = metadata.available && gestures && policy.volumeAndBrightness
+            progressGestureEnabled = metadata.finiteDuration && gestures && policy.seekAndSpeed && preferences.gestureEnabled(1),
+            holdGestureEnabled = metadata.finiteDuration && gestures && policy.seekAndSpeed && preferences.gestureEnabled(2),
+            brightnessGestureEnabled = metadata.available && gestures && policy.volumeAndBrightness && preferences.gestureEnabled(8),
+            volumeGestureEnabled = metadata.available && gestures && policy.volumeAndBrightness && preferences.gestureEnabled(4)
         )
         current.overlay.render(current.state)
     }
@@ -217,6 +220,17 @@ class MediaFullscreenController(
     private fun currentSession(expected: Session) = session?.takeIf { it === expected }
 
     private val actions = object : MediaActions {
+        override fun onHold(active: Boolean) {
+            val current = session ?: return
+            if (active) {
+                if (!current.state.holdGestureEnabled || current.state.locked || current.state.inPipMode || current.holdSpeed != null) return
+                current.holdSpeed = current.metadata.speed
+                current.page.speed(2f)
+            } else {
+                current.holdSpeed?.let(current.page::speed)
+                current.holdSpeed = null
+            }
+        }
         override fun onLockToggle() {
             val current = session ?: return
             current.state = current.state.copy(locked = !current.state.locked, gestureHud = null)

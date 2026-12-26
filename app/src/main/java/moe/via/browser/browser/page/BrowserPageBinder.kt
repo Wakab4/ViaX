@@ -138,6 +138,7 @@ class BrowserPageBinder(
             override fun pageFilters(documentUrl: String, mainFrame: Boolean): String {
                 val topPage = if (mainFrame) documentUrl else tab.sourceUrl(view).orEmpty()
                 val plan = JSONObject()
+                if (pagePreferences.disableWebRtc) plan.put("webrtc", true)
                 protection()?.forSite(topPage)?.let { plan.put("fingerprint", it) }
                 moe.via.browser.feature.adblock.AdblockEngine.get(view.context).appendPageRules(plan, documentUrl, topPage)
                 return if (plan.length() == 0) "" else plan.toString()
@@ -160,6 +161,9 @@ class BrowserPageBinder(
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (!tab.owns(view)) return true
+                if (request.isForMainFrame && permissions.localNetwork(request.url.toString()) {
+                    if (tab.owns(view)) callbacks.navigateHome(tab, view, request.url.toString())
+                }) return true
                 if (request.isForMainFrame && rejectPopup(tab, view, request.url.toString(), request.method)) return true
                 if (callbacks.interceptNavigation(view, request.url.toString())) return true
                 if (request.isForMainFrame && request.method == "GET") {
@@ -238,6 +242,13 @@ class BrowserPageBinder(
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                val proxy = moe.via.browser.feature.proxy.BrowserProxy.configuration()
+                val recoveryAddress = if (proxy.enabled && proxy.endpoint != null)
+                    android.net.Uri.Builder().scheme("https").encodedAuthority(proxy.endpoint.host).build().toString()
+                    else request.url.toString()
+                if (tab.owns(view) && request.isForMainFrame && permissions.localNetwork(recoveryAddress) {
+                    if (tab.owns(view)) view.reload()
+                }) return
                 if (tab.owns(view) && request.isForMainFrame) callbacks.pageError(tab, view, error.errorCode, error.description?.toString(), request.url?.toString())
             }
             override fun onReceivedHttpAuthRequest(view: WebView, handler: android.webkit.HttpAuthHandler, host: String, realm: String?) {

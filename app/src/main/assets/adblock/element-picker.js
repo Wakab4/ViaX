@@ -3,7 +3,7 @@
     return;
   }
   const secret = {{token}};
-  let enabled = false, lastEvent = null, confirming = false, elements = [], position = -1;
+  let enabled = false, lastEvent = null, confirming = false, elements = [], position = -1, previewing = false;
   function send(action, extra) {
     window.via.postMessage(secret, JSON.stringify(Object.assign({action: action}, extra)));
   }
@@ -14,7 +14,8 @@
   }
   function highlight(selector) {
     const currentStyle = document.getElementById('__via_marker__');
-    if (currentStyle) currentStyle.innerText = selector ? selector + '{border:5px solid red!important;}' : '';
+    if (currentStyle) currentStyle.innerText = selector ? selector +
+      (previewing ? '{display:none!important;}' : '{border:5px solid red!important;}') : '';
   }
   function current() { return elements[position] || null; }
   function rareClass(value) {
@@ -67,7 +68,11 @@
   }
   window.__setMarkerEnabled = function (value) {
     enabled = value;
-    if (value === false) highlight(null); else if (lastEvent) select(lastEvent.srcElement || lastEvent.target || lastEvent);
+    if (value === false) { previewing = false; highlight(null); } else if (lastEvent) select(lastEvent.srcElement || lastEvent.target || lastEvent);
+  };
+  window.__markPreview = function (value) {
+    previewing = value;
+    if (current()) highlight(path(current(), []).reverse().join('>'));
   };
   window.__getMarkerFilter = function () { const element = current(); if (element) { confirming = true; select(element); } };
   window.__markParent = function () {

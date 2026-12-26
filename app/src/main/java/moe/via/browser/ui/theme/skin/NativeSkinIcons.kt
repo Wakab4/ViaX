@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableContainer
 import android.util.LruCache
+import moe.via.browser.R
 import java.io.File
 
 /** lb.b resolves caller resources; lb.a keeps one process cache, keyed only by the icon name. */
@@ -12,6 +13,7 @@ internal class NativeSkinIcons(private val context: Context) {
 
     fun resolve(resource: Int, key: String? = null): Drawable? {
         if (!key.isNullOrEmpty()) return store.resolve(key)
+        if (resource == R.drawable.page_navigation_back) return store.resolve("ic_back")
         val name = context.resources.getResourceEntryName(resource)
         return if (name.startsWith("ref_ic_")) store.resolve(name.removePrefix("ref_")) else null
     }

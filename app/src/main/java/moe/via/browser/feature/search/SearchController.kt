@@ -262,7 +262,11 @@ class SearchController(private val activity: ThemedActivity, private val actions
     fun back(): Boolean = overlayDelegate.isInitialized() && overlay.back()
     fun close(saveDraft: Boolean = true) { openRequest++; if (overlayDelegate.isInitialized()) overlay.close(saveDraft); restoreFocus() }
     private fun restoreFocus() { focusHost?.descendantFocusability = focusPolicy; focusHost = null }
-    private fun editorTop() = ChromeLayoutPolicy.resolve(activity).mode.let { it == ChromeMode.TRADITIONAL || it == ChromeMode.TOP }
+    private fun editorTop() = when (preferences.inputPosition) {
+        1 -> true
+        2 -> false
+        else -> ChromeLayoutPolicy.resolve(activity).mode.let { it == ChromeMode.TRADITIONAL || it == ChromeMode.TOP }
+    }
     private fun editorColor(tab: BrowserTab): Int? {
         val home = HomePreferences(activity)
         if (activity.palette.night || tab.home && !home.backgroundPath.isNullOrEmpty()) return null

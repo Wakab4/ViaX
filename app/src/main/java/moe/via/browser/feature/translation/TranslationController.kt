@@ -4,9 +4,12 @@ import moe.via.browser.R
 
 import android.net.Uri
 import android.view.ViewGroup
+import android.webkit.WebView
 import android.widget.FrameLayout
 import moe.via.browser.browser.navigation.AddressResolver
 import moe.via.browser.feature.translation.ui.TranslationPanel
+import moe.via.browser.feature.translation.ui.PageTranslationButton
+import moe.via.browser.feature.translation.ui.PageTranslationDialog
 import moe.via.browser.browser.session.BrowserTab
 import moe.via.browser.ui.theme.window.ChromeLayoutPolicy
 import moe.via.browser.ui.theme.window.ChromeMode
@@ -15,6 +18,7 @@ import moe.via.browser.ui.components.ContentOverlay
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.dialog.BrowserDialog
 import moe.via.browser.ui.theme.ThemedActivity
+import java.util.WeakHashMap
 
 /** Menu, page injection and the text panel share no persistent page or speech state. */
 class TranslationController(private val activity: ThemedActivity, private val parent: () -> FrameLayout,
@@ -26,11 +30,59 @@ class TranslationController(private val activity: ThemedActivity, private val pa
     private var overlay: ContentOverlay? = null
     private var rebinding = false
     private var disposed = false
+    private val translatedPages = WeakHashMap<WebView, Boolean>()
+    private var pageButton: PageTranslationButton? = null
 
     fun translatePage(tab: BrowserTab) {
         if (!network(tab.url)) return
-        val google = moe.via.browser.feature.search.data.SearchPreferences(activity).engineId == -1
-        inject(tab, edge = preferences.useEdgeByDefault(if (google) -1 else 0))
+        tab.liveView?.let { startPage(tab, it) }
+    }
+
+    private fun startPage(tab: BrowserTab, view: WebView) {
+        if (disposed) return
+        PageTranslationBridge.inject(view, { token ->
+            PageTranslationScripts.inline(activity, preferences.pageTarget, preferences.bilingual, token)
+        }, edge = preferences.pageProvider == 0) {
+            translatedPages.remove(view)
+            selected()
+            if (!disposed && current() === tab && tab.liveView === view) showProviders()
+        }
+        translatedPages[view] = true
+        selected()
+    }
+
+    private fun configurePage() {
+        val tab = current() ?: return
+        val view = tab.liveView ?: return
+        val url = view.url
+        fun stillCurrent() = !disposed && current() === tab && tab.liveView === view && view.url == url
+        PageTranslationDialog(activity, preferences, tab.url, restore = {
+            if (stillCurrent()) {
+                PageTranslationBridge.navigation(view)
+                view.evaluateJavascript("window.__viaxPageTranslation?.restore();", null)
+                translatedPages.remove(view)
+                selected()
+            }
+        }, translate = {
+            if (stillCurrent()) startPage(tab, view)
+        }).show()
+    }
+
+    fun navigation(view: WebView) {
+        translatedPages.remove(view)
+        selected()
+    }
+
+    fun finished(tab: BrowserTab, view: WebView, url: String) {
+        if (disposed || !tab.isCurrent(view) || !AddressResolver.isWebUrl(url)) return
+        if (view !in translatedPages && preferences.automatic(url)) startPage(tab, view)
+    }
+
+    fun selected() {
+        pageButton?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        pageButton = null
+        if (disposed || current()?.liveView !in translatedPages) return
+        pageButton = PageTranslationButton(activity, ::configurePage).also { parent().addView(it) }
     }
 
     fun showProviders(pageInjection: Boolean = true) {
@@ -56,6 +108,9 @@ class TranslationController(private val activity: ThemedActivity, private val pa
 
     private fun inject(tab: BrowserTab, edge: Boolean) {
         val view = tab.liveView ?: return
+        translatedPages.remove(view)
+        selected()
+        view.evaluateJavascript("window.__viaxPageTranslation?.restore();", null)
         PageTranslationBridge.inject(view, { token ->
             if (edge) PageTranslationScripts.edge(locale(), token) else PageTranslationScripts.google(locale(), token)
         }) {
@@ -92,6 +147,7 @@ class TranslationController(private val activity: ThemedActivity, private val pa
     }
 
     fun rebind() {
+        selected()
         val current = panel ?: return
         rebinding = true
         (current.view.parent as? ViewGroup)?.removeView(current.view)
@@ -115,7 +171,7 @@ class TranslationController(private val activity: ThemedActivity, private val pa
         return false
     }
 
-    fun dispose() { disposed = true; close(); messages.close() }
+    fun dispose() { disposed = true; close(); selected(); translatedPages.clear(); messages.close() }
     private fun china() = preferences.showRegionalProviders
     private fun locale() = preferences.deviceLocaleTag
 

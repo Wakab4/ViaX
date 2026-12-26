@@ -61,7 +61,6 @@ internal class WebDavConfigurationDialog(
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         setContentView(base)
         setCanceledOnTouchOutside(true)
-        window?.setDimAmount(.4f)
         credentials.addView(header(activity.getString(R.string.ref_sync_page_webdav_configuration), action(activity.getString(R.string.ref_sync_page_form_settings)) { page(true) }.apply { setPadding(activity.dp(16), 0, activity.dp(16), 0) }))
         SyncFields.append(credentials, address); SyncFields.append(credentials, username); SyncFields.append(credentials, password)
         address.nextFocusForwardId = username.id; username.nextFocusForwardId = password.id
@@ -77,7 +76,7 @@ internal class WebDavConfigurationDialog(
         settings.addView(LinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(ImageView(activity).apply {
-                setImageResource(R.drawable.ref_ic_back); imageTintList = ColorStateList.valueOf(activity.palette.icon)
+                setImageResource(R.drawable.page_navigation_back); imageTintList = ColorStateList.valueOf(activity.palette.icon)
                 setPadding(dp(13), dp(13), dp(13), dp(13)); contentDescription = activity.getString(R.string.ref_sync_page_back)
                 background = activity.touchFeedback(); setOnClickListener { page(false) }
             }, LinearLayout.LayoutParams(activity.dp(54), activity.dp(48)))

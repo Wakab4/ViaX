@@ -3,7 +3,6 @@ package moe.via.browser.feature.translation
 import android.os.Handler
 import android.os.Looper
 import moe.via.browser.core.logging.NativeLog as Log
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -12,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /** Own one instance per panel. The reference cache deliberately omits source from its key. */
-class TextTranslationRepository : AutoCloseable {
+class TextTranslationRepository(private val edge: Boolean = false) : AutoCloseable {
     private val main = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "text-translation").apply { isDaemon = true }
@@ -55,7 +54,7 @@ class TextTranslationRepository : AutoCloseable {
         try {
             request.future = executor.submit {
                 val result = try {
-                    fetch(request, text, requestedSource, target)
+                    if (edge) fetchEdge(request, text, requestedSource, target) else fetch(request, text, requestedSource, target)
                 } catch (error: Exception) {
                     if (!request.cancelled.get()) Log.warn("Translation", "Text translation failed", error)
                     null
@@ -74,7 +73,7 @@ class TextTranslationRepository : AutoCloseable {
 
     private fun fetch(request: Request, query: String, source: String, target: String): TranslationResult? {
         if (request.cancelled.get()) return null
-        val url = "https://translate.google.com/translate_a/single?dj=1&sl=${TranslationUrls.encode(source)}&tl=${TranslationUrls.encode(target)}&ie=UTF-8&oe=UTF-8&client=at&dt=t&otf=2&q=${TranslationUrls.encode(query)}"
+        val url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=${TranslationUrls.encode(source)}&tl=${TranslationUrls.encode(target)}&dt=t&q=${TranslationUrls.encode(query)}"
         val connection = URL(url).openConnection() as HttpURLConnection
         request.connection.set(connection)
         try {
@@ -94,12 +93,43 @@ class TextTranslationRepository : AutoCloseable {
                 }
             }
             if (request.cancelled.get()) return null
-            val translated = JSONObject(response).optJSONArray("sentences")?.optJSONObject(0)?.optString("trans").orEmpty()
+            val sentences = org.json.JSONArray(response).optJSONArray(0)
+            val translated = if (sentences == null) "" else (0 until sentences.length())
+                .joinToString("") { sentences.optJSONArray(it)?.optString(0).orEmpty() }
             return translated.takeIf(String::isNotEmpty)?.let { TranslationResult(query, it, source, target) }
         } finally {
             request.connection.compareAndSet(connection, null)
             connection.disconnect()
         }
+    }
+
+    private fun fetchEdge(request: Request, query: String, source: String, target: String): TranslationResult? {
+        fun language(code: String) = when (code.lowercase()) {
+            "zh", "zh-cn", "zh-hans" -> "zh-Hans"
+            "zh-tw", "zh-hk", "zh-hant" -> "zh-Hant"
+            else -> code
+        }
+        if (request.cancelled.get()) return null
+        val from = if (source == "auto") "" else "&from=" + TranslationUrls.encode(language(source))
+        val url = "https://edge.microsoft.com/translate/translatetext?isEnterpriseClient=false&to=" +
+            TranslationUrls.encode(language(target)) + from
+        val connection = URL(url).openConnection() as HttpURLConnection
+        request.connection.set(connection)
+        try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 15_000; connection.readTimeout = 20_000
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            val body = org.json.JSONArray().put(query).toString().toByteArray(Charsets.UTF_8)
+            connection.setFixedLengthStreamingMode(body.size)
+            if (request.cancelled.get()) return null
+            connection.outputStream.use { it.write(body) }
+            if (connection.responseCode != HttpURLConnection.HTTP_OK || request.cancelled.get()) return null
+            val response = connection.inputStream.bufferedReader().use { it.readText() }
+            val translated = org.json.JSONArray(response).optJSONObject(0)?.optJSONArray("translations")
+                ?.optJSONObject(0)?.optString("text").orEmpty()
+            return translated.takeIf(String::isNotEmpty)?.let { TranslationResult(query, it, source, target) }
+        } finally { request.connection.compareAndSet(connection, null); connection.disconnect() }
     }
 
     private fun deliver(request: Request, result: TranslationResult?, callback: (TranslationResult?) -> Unit) {

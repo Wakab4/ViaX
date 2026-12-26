@@ -24,7 +24,7 @@ class RedirectSettingsController(private val activity: Activity, private val rep
     override val view = LibraryRecyclerView(activity).apply { clipToPadding = false; this.adapter = this@RedirectSettingsController.adapter }
     override val title get() = activity.getString(R.string.ref_redirect_page_title)
 
-    init { back?.let { skin.image(it, R.drawable.ref_ic_back) } }
+    init { back?.let { skin.image(it, R.drawable.page_navigation_back) } }
 
     private fun global() = repository.global(SiteFeature.REDIRECTS, settings) == SiteDecision.ALLOW
 

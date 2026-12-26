@@ -110,7 +110,7 @@ class WebDownloadPrompt(private val activity: Activity, draft: DownloadDraft,
     }
     override fun updateGeometry() {
         val metrics = activity.resources.displayMetrics
-        window?.apply { setLayout(minOf(activity.dp(384), minOf(metrics.widthPixels, metrics.heightPixels) - activity.dp(72)), -2); setGravity(Gravity.CENTER); setDimAmount(.4f) }
+        window?.apply { setLayout(minOf(activity.dp(384), minOf(metrics.widthPixels, metrics.heightPixels) - activity.dp(72)), -2); setGravity(Gravity.CENTER) }
     }
     override fun dismiss() { control.cancel(); super.dismiss() }
     override fun cancel() { cancelledByUser = true; super.cancel() }

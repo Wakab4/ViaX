@@ -45,7 +45,6 @@ class BrowserDialog(private val activity: Activity, title: CharSequence? = null,
         messageView.setTextColor(activity.palette.text); messageView.setTextIsSelectable(true)
         if (message is SpannableString) messageView.movementMethod = LinkMovementMethod.getInstance()
         setCanceledOnTouchOutside(true)
-        window?.setDimAmount(.4f)
     }
     fun field(value: String = "", hint: String = "", lines: Int = 1): EditText {
         check(!hasCustom) { "A dialog cannot mix a custom view and generated form fields" }

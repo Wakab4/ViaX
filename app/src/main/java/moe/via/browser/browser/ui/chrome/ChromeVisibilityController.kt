@@ -61,8 +61,10 @@ internal class ChromeVisibilityController(
     }
 
     fun keyboard(visible: Boolean) {
+        val changed = keyboard != visible
         keyboard = visible
         layout.keyboard(visible)
+        if (changed && !visible && !game && !normalExpanded) show(true, false)
     }
 
     fun show(visible: Boolean, animated: Boolean) {

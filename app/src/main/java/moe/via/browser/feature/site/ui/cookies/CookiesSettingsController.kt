@@ -21,7 +21,7 @@ class CookiesSettingsController(private val activity: Activity, private val repo
     override val view = LibraryRecyclerView(activity).apply { clipToPadding = false; adapter = this@CookiesSettingsController.adapter }
     override val title get() = activity.getString(R.string.ref_cookie_page_title)
 
-    init { back?.let { skin.image(it, R.drawable.ref_ic_back) } }
+    init { back?.let { skin.image(it, R.drawable.page_navigation_back) } }
 
     override fun render() {
         if (closed) return

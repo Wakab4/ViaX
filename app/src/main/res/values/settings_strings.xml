@@ -142,4 +142,12 @@
     <string name="settings_context_copy_link_text">Copy link text</string>
     <string name="settings_context_share_image">Share image</string>
     <string name="settings_context_more">More options</string>
+    <string name="settings_search_position">Search position</string>
+    <string name="settings_follow_layout">Follow app layout</string>
+    <string name="settings_position_top">Top</string>
+    <string name="settings_position_bottom">Bottom</string>
+    <string name="settings_video_seek">Swipe to seek</string>
+    <string name="settings_video_hold">Hold for double speed</string>
+    <string name="settings_video_volume">Adjust volume</string>
+    <string name="settings_video_brightness">Adjust brightness</string>
 </resources>

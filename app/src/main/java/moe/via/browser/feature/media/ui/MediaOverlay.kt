@@ -51,7 +51,7 @@ class MediaOverlay(private val activity: Activity, private val actions: MediaAct
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) { view.requestApplyInsets() }
             override fun onViewDetachedFromWindow(view: View) {
-                holdToolbar(); menus.dismiss(); hideHud()
+                touch.cancel(); holdToolbar(); menus.dismiss(); hideHud()
             }
         })
     }
@@ -105,6 +105,7 @@ class MediaOverlay(private val activity: Activity, private val actions: MediaAct
 
     fun dispose() {
         if (disposed) return
+        touch.cancel()
         disposed = true
         holdToolbar(); menus.dismiss()
         views.all.forEach { it.animate().cancel() }

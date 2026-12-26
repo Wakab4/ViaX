@@ -24,6 +24,7 @@ class ElementPickerController(private val activity: Activity, parent: () -> Fram
         override fun child() = command("window.__markChild()")
         override fun save() = command("window.__getMarkerFilter()")
         override fun cancel() { close() }
+        override fun preview(enabled: Boolean) = command("window.__markPreview($enabled)")
     })
     fun show(current: BrowserTab) {
         close()

@@ -22,8 +22,9 @@ internal object NativeFilterDownload {
         return try {
             val response = open(url, secure) ?: return null
             connection = response
-            if (response.responseCode != HttpURLConnection.HTTP_OK ||
-                !response.contentType?.substringBefore(';')?.trim().equals("text/plain", true)) return null
+            if (response.responseCode != HttpURLConnection.HTTP_OK) return null
+            val mime = response.contentType?.substringBefore(';')?.trim().orEmpty()
+            if (mime.equals("text/html", true) || mime.equals("application/xhtml+xml", true)) return null
             val file = File.createTempFile(".subscription-", ".tmp", target.absoluteFile.parentFile)
             temporary = file
             val digest = MessageDigest.getInstance("SHA-256")
@@ -45,7 +46,8 @@ internal object NativeFilterDownload {
             val connection = url.openConnection() as HttpURLConnection
             try {
                 connection.instanceFollowRedirects = false
-                connection.connectTimeout = 5000; connection.readTimeout = 30_000
+                connection.connectTimeout = 15_000; connection.readTimeout = 30_000
+                connection.setRequestProperty("Accept", "text/plain, application/octet-stream;q=0.9, */*;q=0.5")
                 connection.setRequestProperty("User-Agent", USER_AGENT)
                 if (connection.responseCode !in setOf(301,302,303,307,308)) return connection
                 val next = connection.getHeaderField("Location")

@@ -17,7 +17,8 @@ internal class SettingsHost(
 ) {
     val preferences get() = settings.preferences
     fun text(@StringRes resource: Int): String = activity.getString(resource)
-    fun link(id: Int, title: String, next: SettingsRoute, detail: String = "") = SettingsItem.link(id, title, detail) { open(next) }
+    fun link(id: Int, title: String, next: SettingsRoute, detail: String = "", iconRes: Int? = null) =
+        SettingsItem.link(id, title, detail, iconRes = iconRes) { open(next) }
     fun choose(title: String, labels: List<String>, selected: Int, changed: (Int) -> Unit) {
         activity.dialogScope.show(BrowserDialog(activity, title).singleChoice(labels, selected) { changed(it); refresh() })
     }

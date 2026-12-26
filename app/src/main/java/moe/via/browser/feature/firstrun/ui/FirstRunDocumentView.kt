@@ -72,7 +72,7 @@ internal class FirstRunDocumentView(
             background = activity.touchFeedback()
             setOnClickListener { back() }
         }
-        icons.image(back, R.drawable.ref_ic_back)
+        icons.image(back, R.drawable.page_navigation_back)
         row.addView(back, LinearLayout.LayoutParams(activity.dp(48), -1).apply {
             setMargins(activity.dp(1), activity.dp(1), activity.dp(1), activity.dp(1))
         })

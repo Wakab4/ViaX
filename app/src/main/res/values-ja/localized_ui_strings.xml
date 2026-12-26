@@ -263,4 +263,13 @@
     <string name="ui_download_reason_connection">ネットワークに接続されていません</string>
     <string name="ui_download_reason_decode">ダウンロードデータをデコードできません</string>
     <string name="ui_download_reason_http_status">HTTP エラー %1$s</string>
+    <string name="ui_page_translation_bilingual">対訳</string>
+    <string name="ui_page_translation_only">訳文のみ</string>
+    <string name="ui_page_translation_restore">原文に戻す</string>
+    <string name="ui_page_translation_language">翻訳先の言語</string>
+    <string name="ui_page_translation_other">ほかの翻訳サービス</string>
+    <string name="ui_page_translation_title">ページを翻訳</string>
+    <string name="ui_page_translation_mode">表示モード</string>
+    <string name="ui_page_translation_provider">翻訳サービス</string>
+    <string name="ui_page_translation_automatic">このサイトを自動翻訳</string>
 </resources>

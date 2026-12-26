@@ -43,7 +43,7 @@ abstract class ScriptPopupPage : Fragment() {
             addView(recycler)
             if (!detail) addView(empty, RelativeLayout.LayoutParams(-1, dp(100)).apply { addRule(RelativeLayout.BELOW, header.id) })
         }
-        skin = SkinIconBinder(context).also { it.image(header.action, if (detail) R.drawable.ref_ic_back else R.drawable.ref_ic_add) }
+        skin = SkinIconBinder(context).also { it.image(header.action, if (detail) R.drawable.page_navigation_back else R.drawable.ref_ic_add) }
         header.action.contentDescription = getString(if (detail) R.string.ref_script_popup_back else R.string.ref_script_popup_add)
         header.action.setOnClickListener { if (detail) model.back() else model.add() }
         return root

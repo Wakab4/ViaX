@@ -25,7 +25,7 @@ class ImageSettingsController(private val activity: Activity, private val reposi
     override val view = LibraryRecyclerView(activity).apply { clipToPadding = false; adapter = this@ImageSettingsController.adapter }
     override val title get() = activity.getString(R.string.ref_image_page_title)
 
-    init { back?.let { skin.image(it, R.drawable.ref_ic_back) } }
+    init { back?.let { skin.image(it, R.drawable.page_navigation_back) } }
 
     private fun enabled() = settings.preferences.imagesEnabled
     private fun wifiOnly() = settings.preferences.wifiImages

@@ -18,11 +18,11 @@ class UserScriptBridge private constructor(private val view: WebView, actions: S
         @JavascriptInterface fun call(message: String?, secret: String?): String? =
             if (disposed) null else calls.call(message, secret)
 
-        @JavascriptInterface fun applies(identifier: String?, url: String?, secret: String?): Boolean {
+        @JavascriptInterface fun applies(identifier: String?, url: String?, secret: String?, mainFrame: Boolean): Boolean {
             if (disposed || secret != engine.secret || identifier.isNullOrEmpty() || url.isNullOrEmpty() ||
                 url.startsWith("file://", true) || !engine.enabled) return false
             val script = engine.execution(identifier) ?: return false
-            return script.enabled && !script.noframes && script.applies(url)
+            return script.enabled && (mainFrame || !script.noframes) && script.applies(url)
         }
     }
     private fun runAt(phase: Int) {
@@ -30,7 +30,8 @@ class UserScriptBridge private constructor(private val view: WebView, actions: S
         val url = view.url ?: return
         if (engine.enabled)
             ScriptWebsiteApi.injection(url, phase, engine.secret)?.let { view.evaluateJavascript(it, null) }
-        for (script in engine.matching(url, phase)) view.evaluateJavascript(engine.assemble(script), null)
+        if (frames?.ownsPagePhases != true)
+            for (script in engine.matching(url, phase)) view.evaluateJavascript(engine.assemble(script), null)
     }
 
     companion object {

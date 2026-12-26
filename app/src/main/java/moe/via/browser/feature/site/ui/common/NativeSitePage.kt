@@ -23,7 +23,7 @@ internal abstract class NativeSitePage(protected val activity: Activity, protect
         private set
     override val title get() = texts.title(feature)
     override val view = LibraryRecyclerView(activity).apply { clipToPadding = false; adapter = this@NativeSitePage.adapter }
-    init { backImage?.let { skin.image(it, R.drawable.ref_ic_back) } }
+    init { backImage?.let { skin.image(it, R.drawable.page_navigation_back) } }
     protected fun submit(rows: List<NativeSiteRow>) {
         if (closed) return
         adapter.submit(rows)

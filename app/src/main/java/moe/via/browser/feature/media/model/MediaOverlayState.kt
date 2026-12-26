@@ -18,6 +18,7 @@ data class MediaOverlayState(
     val brightnessGestureEnabled: Boolean = false,
     val volumeGestureEnabled: Boolean = false,
     val progressGestureEnabled: Boolean = false,
+    val holdGestureEnabled: Boolean = false,
     val inPipMode: Boolean = false,
     val gestureHud: MediaGestureHud? = null
 )

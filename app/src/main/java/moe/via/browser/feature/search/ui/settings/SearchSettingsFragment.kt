@@ -34,11 +34,17 @@ class SearchSettingsFragment : SearchRecordPage() {
                 RecordPageScope.of(this)?.push(SearchEnginesFragment::class.java, null)
             },
             SettingsItem.link(2, getString(R.string.ref_search_page_suggestions), sources().filterIndexed { index, _ -> mask and (1 shl index) != 0 }.joinToString("/"), onClick = ::chooseSuggestions),
+            SettingsItem.link(4, getString(R.string.settings_search_position), positionLabels()[preferences.inputPosition]) {
+                dialogs.show(BrowserDialog(requireActivity(), getString(R.string.settings_search_position))
+                    .singleChoice(positionLabels(), preferences.inputPosition) { preferences.inputPosition = it; render() })
+            },
             SettingsItem.link(3, getString(R.string.ref_search_page_toolbar), getString(if (preferences.toolbarEnabled) R.string.ref_search_page_enabled else R.string.ref_search_page_disabled)) {
                 RecordPageScope.of(this)?.push(SearchToolbarSettingsFragment::class.java, null)
             }
         ))
     }
+    private fun positionLabels() = listOf(R.string.settings_follow_layout, R.string.settings_position_top,
+        R.string.settings_position_bottom).map(::getString)
     private fun chooseSuggestions() {
         val selected = (0..5).filterTo(mutableSetOf()) { preferences.suggestionMask and (1 shl it) != 0 }
         dialogs.show(BrowserDialog(requireActivity(), getString(R.string.ref_search_page_suggestions), getString(R.string.ref_search_page_suggestion_hint))

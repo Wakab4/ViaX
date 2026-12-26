@@ -7,6 +7,9 @@ import org.json.JSONObject
 
 class SearchPreferences(context: Context) {
     val values = context.applicationContext.getSharedPreferences("browser", Context.MODE_PRIVATE)
+    var inputPosition: Int
+        get() = values.getInt("searchinputposition", 0).coerceIn(0, 2)
+        set(value) { values.edit().putInt("searchinputposition", value.coerceIn(0, 2)).apply() }
     var engineId: Int
         get() {
             val id = values.getInt("search2", SearchBuiltins.defaultId())

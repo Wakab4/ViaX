@@ -27,7 +27,7 @@ import moe.via.browser.ui.theme.palette
 /** The original l.xml's two 48dp header rows, with the list below the optional creation row. */
 internal class BookmarkPopupFoldersView(context: Context) : RelativeLayout(context), AutoCloseable {
     private val skin = SkinIconBinder(context)
-    val up = button(R.id.bookmark_popup_folders_up, R.string.ref_bookmark_popup_up, R.drawable.ref_ic_back)
+    val up = button(R.id.bookmark_popup_folders_up, R.string.ref_bookmark_popup_up, R.drawable.page_navigation_back)
     val title = label(R.id.bookmark_popup_folders_title, 16f).apply {
         text = context.getString(R.string.ref_bookmark_popup_select_folder)
         typeface = Typeface.create(typeface, Typeface.BOLD)

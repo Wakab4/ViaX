@@ -11,9 +11,9 @@ android {
     defaultConfig {
         applicationId = "moe.via.browser"
         minSdk = 28
-        targetSdk = 36
-        versionCode = 20261028
-        versionName = "7.3.3"
+        targetSdk = 37
+        versionCode = 20261222
+        versionName = "7.7.0"
     }
 
     androidResources {

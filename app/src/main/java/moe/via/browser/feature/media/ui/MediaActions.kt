@@ -9,6 +9,7 @@ interface MediaActions {
     fun onSpeed(anchor: View)
     fun onOrientation(anchor: View)
     fun onPip()
+    fun onHold(active: Boolean)
     fun onGestureStart(kind: MediaGestureKind)
     fun onGestureMove(kind: MediaGestureKind, fraction: Float)
     fun onGestureEnd(kind: MediaGestureKind, cancelled: Boolean)

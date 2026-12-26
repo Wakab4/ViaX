@@ -263,4 +263,13 @@
     <string name="ui_download_reason_connection">No network connection</string>
     <string name="ui_download_reason_decode">Unable to decode download data</string>
     <string name="ui_download_reason_http_status">HTTP error %1$s</string>
+    <string name="ui_page_translation_bilingual">Bilingual</string>
+    <string name="ui_page_translation_only">Translation only</string>
+    <string name="ui_page_translation_restore">Restore original</string>
+    <string name="ui_page_translation_language">Target language</string>
+    <string name="ui_page_translation_other">Other translation services</string>
+    <string name="ui_page_translation_title">Translate page</string>
+    <string name="ui_page_translation_mode">Display mode</string>
+    <string name="ui_page_translation_provider">Translation source</string>
+    <string name="ui_page_translation_automatic">Automatically translate this site</string>
 </resources>

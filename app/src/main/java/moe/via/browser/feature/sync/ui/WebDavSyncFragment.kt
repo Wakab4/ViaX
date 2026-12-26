@@ -74,6 +74,13 @@ class WebDavSyncFragment : SyncChildFragment() {
         })
     }
     private fun sync(mode: SyncMode) {
+        val address = repository.webDav()?.baseUrl ?: return
+        val browser = activity as? moe.via.browser.BrowserActivity
+        if (browser != null) browser.withLocalNetwork(address) {
+            if (isAdded && view != null) syncAuthorized(mode)
+        } else syncAuthorized(mode)
+    }
+    private fun syncAuthorized(mode: SyncMode) {
         val profile = repository.webDav() ?: return
         val now = System.currentTimeMillis()
         if (now - lastManual < 1000) return

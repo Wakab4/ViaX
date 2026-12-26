@@ -110,7 +110,7 @@ class DownloadManagerPage(private val activity: Activity, private val state: Dow
             setPadding(dp(13), dp(13), dp(13), dp(13))
             contentDescription = activity.getString(R.string.ref_download_ui_up)
             setBackgroundResource(R.drawable.dialog_button_feedback)
-            icons.image(this, R.drawable.ref_ic_back)
+            icons.image(this, R.drawable.page_navigation_back)
             setOnClickListener { actions.back() }
         }, LinearLayout.LayoutParams(activity.dp(48), -1).apply {
             val edge = activity.resources.displayMetrics.density.toInt(); setMargins(edge, edge, edge, edge)

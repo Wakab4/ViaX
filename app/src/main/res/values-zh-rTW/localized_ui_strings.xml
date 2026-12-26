@@ -263,4 +263,13 @@
     <string name="ui_download_reason_connection">未連線到網路</string>
     <string name="ui_download_reason_decode">無法解碼下載資料</string>
     <string name="ui_download_reason_http_status">HTTP 錯誤 %1$s</string>
+    <string name="ui_page_translation_bilingual">雙語</string>
+    <string name="ui_page_translation_only">僅譯文</string>
+    <string name="ui_page_translation_restore">恢復原文</string>
+    <string name="ui_page_translation_language">目標語言</string>
+    <string name="ui_page_translation_other">其他翻譯服務</string>
+    <string name="ui_page_translation_title">翻譯網頁</string>
+    <string name="ui_page_translation_mode">顯示模式</string>
+    <string name="ui_page_translation_provider">翻譯來源</string>
+    <string name="ui_page_translation_automatic">自動翻譯此網站</string>
 </resources>

@@ -24,7 +24,7 @@ import moe.via.browser.ui.theme.palette
 
 /** Transparent overlay lets page touches through outside the native control panel. */
 class ElementPickerPanel(private val activity: Activity, private val parent: () -> FrameLayout, private val actions: Actions) {
-    interface Actions { fun parent(); fun child(); fun save(); fun cancel() }
+    interface Actions { fun parent(); fun child(); fun save(); fun cancel(); fun preview(enabled: Boolean) }
     private val legacy = ContextThemeWrapper(activity, if (activity.palette.night) android.R.style.Theme_Black else android.R.style.Theme_Light)
     private var layer: FrameLayout? = null
     private var body: View? = null
@@ -48,6 +48,14 @@ class ElementPickerPanel(private val activity: Activity, private val parent: () 
         content.findViewById<View>(R.id.element_picker_child).setOnClickListener { actions.child() }
         content.findViewById<View>(R.id.element_picker_save).setOnClickListener { actions.save() }
         content.findViewById<View>(R.id.element_picker_cancel).setOnClickListener { actions.cancel() }
+        content.findViewById<ImageView>(R.id.element_picker_preview).apply {
+            imageTintList = android.content.res.ColorStateList.valueOf(activity.palette.icon)
+            setOnClickListener {
+                isSelected = !isSelected
+                setImageResource(if (isSelected) R.drawable.ref_ai_eye_on else R.drawable.ref_ai_eye_off)
+                actions.preview(isSelected)
+            }
+        }
         content.findViewById<ImageView>(R.id.element_picker_move).apply { imageTintList = android.content.res.ColorStateList.valueOf(activity.palette.icon); setOnClickListener { move() } }
         layer = FrameLayout(activity).also { parent().addView(it, FrameLayout.LayoutParams(-1, -1)) }
         content.accessibilityPaneTitle = activity.getString(R.string.ref_menu_mark_ad)

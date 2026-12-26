@@ -138,8 +138,8 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
                 view.postDelayed(hold, 300L)
             }
             MotionEvent.ACTION_MOVE -> move(event)
-            // Native t0 treats cancellation as release and dispatches the rebound's armed action.
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_CANCEL -> resetMotion()
+            MotionEvent.ACTION_UP -> {
                 view.performClick()
                 finish()
             }

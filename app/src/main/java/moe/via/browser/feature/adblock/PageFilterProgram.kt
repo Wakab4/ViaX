@@ -24,7 +24,7 @@ internal object PageFilterProgram {
         val script = source ?: run {
             val modules = listOf("property-filters", "json-filters", "request-filters", "dom-filters", "service-filters", "extended-css")
             val program = read("adblock/page-filters") + "(FILTER_KEY,[" +
-                modules.joinToString(",") { read("adblock/$it") } + "]," + read("web/fingerprint-protection")
+                read("web/webrtc-protection") + "," + modules.joinToString(",") { read("adblock/$it") } + "]," + read("web/fingerprint-protection")
             source = program
             program
         }

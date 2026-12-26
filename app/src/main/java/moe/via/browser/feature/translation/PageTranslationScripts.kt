@@ -4,6 +4,12 @@ import org.json.JSONObject
 
 /** GP APK loaders only. The provider's remote JavaScript remains owned by its provider. */
 object PageTranslationScripts {
+    @Volatile private var inlineSource: String? = null
+    fun inline(context: android.content.Context, target: String, bilingual: Boolean, token: String): String {
+        val source = inlineSource ?: context.assets.open("web/page-translation.js").bufferedReader().use { it.readText() }
+            .trimEnd().removeSuffix(";").also { inlineSource = it }
+        return source + "(" + quote(token) + "," + quote(target) + "," + bilingual + ");"
+    }
     fun google(localeTag: String, token: String): String {
         val codes = quote(googleLanguages(localeTag).joinToString(","))
         val fallback = fallback(token)
