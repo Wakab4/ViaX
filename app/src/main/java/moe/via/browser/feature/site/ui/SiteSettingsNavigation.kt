@@ -30,9 +30,11 @@ import moe.via.browser.feature.site.ui.binary.BackCacheSiteSettingsFragment
 
 /** Actual callers own the native result listener; no Activity request code or domain result bridge. */
 object SiteSettingsNavigation {
-    fun open(activity: Activity, url: String? = null, flags: Int = 2) {
+    internal const val SEARCH_FEATURE = "site.search.feature"
+    fun open(activity: Activity, url: String? = null, flags: Int = 2, target: SiteFeature? = null) {
         val owner = activity as ThemedActivity
-        if (url.isNullOrEmpty() || url.startsWith("file://", true)) owner.pageStack.push(SiteSettingsFragment::class.java, null)
+        if (url.isNullOrEmpty() || url.startsWith("file://", true)) owner.pageStack.push(SiteSettingsFragment::class.java,
+            target?.let { Bundle().apply { putString(SEARCH_FEATURE, it.name) } })
         else {
             val domain = NativeSiteKeys.fromUrl(url)
             if (domain.isEmpty()) return

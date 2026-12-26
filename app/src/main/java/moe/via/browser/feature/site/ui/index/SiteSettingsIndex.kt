@@ -1,6 +1,7 @@
 package moe.via.browser.feature.site.ui.index
 
 import android.app.Activity
+import androidx.recyclerview.widget.LinearLayoutManager
 import moe.via.browser.R
 import moe.via.browser.storage.preferences.BrowserSettings
 import moe.via.browser.feature.library.ui.recycler.LibraryRecyclerView
@@ -13,11 +14,13 @@ import moe.via.browser.feature.site.ui.common.NativeSiteSettingsOwner
 import moe.via.browser.feature.site.ui.common.NativeSiteTexts
 import moe.via.browser.feature.useragent.data.UserAgentRepository
 import moe.via.browser.ui.tasks.NativeViewJobs
+import moe.via.browser.ui.components.dp
 
 /** y4 index: explicit Native order and summaries, separate from the raw-domain list. */
 class SiteSettingsIndex(private val activity: Activity, private val repository: SiteSettingsRepository,
     private val settings: BrowserSettings, agents: UserAgentRepository,
-    private val all: () -> Unit, private val open: (SiteFeature) -> Unit) : NativeSiteSettingsOwner {
+    private val all: () -> Unit, private val open: (SiteFeature) -> Unit,
+    private val target: SiteFeature? = null) : NativeSiteSettingsOwner {
     private val texts = NativeSiteTexts(activity, settings, agents)
     private val adapter = NativeSiteAdapter(activity) { row ->
         if (row.id == 1) all() else FEATURES[row.id]?.let(open)
@@ -25,6 +28,7 @@ class SiteSettingsIndex(private val activity: Activity, private val repository: 
     override val view = LibraryRecyclerView(activity).apply { adapter = this@SiteSettingsIndex.adapter }
     override val title: CharSequence get() = activity.getString(R.string.ref_site_editor_title)
     private var closed = false
+    private var targetShown = false
     private val jobs = NativeViewJobs()
 
     override fun render() {
@@ -43,7 +47,16 @@ class SiteSettingsIndex(private val activity: Activity, private val repository: 
                     add(NativeSiteRow.Link(id, texts.title(feature), detail.takeIf { it.isNotEmpty() }))
                 }
             }
-        } }) { adapter.submit(it) }
+        } }) { rows ->
+            adapter.submit(rows)
+            if (target != null && !targetShown) {
+                val position = rows.indexOfFirst { FEATURES[it.id] == target }
+                if (position >= 0) {
+                    targetShown = true
+                    (view.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(position, activity.dp(12))
+                }
+            }
+        }
     }
     override fun back() = false
     override fun close() { if (!closed) { closed = true; jobs.close(); view.adapter = null; view.dispose(); adapter.close() } }

@@ -55,4 +55,9 @@
     <string name="ref_menu_scripts">Scripts</string>
     <string name="ref_menu_site_settings">Site configuration</string>
     <string name="ref_menu_font_size">Text size</string>
+    <string name="ref_menu_day">Day mode</string>
+    <string name="ref_menu_exit_incognito">Exit incognito</string>
+    <string name="ref_menu_mobile">Mobile site</string>
+    <string name="ref_menu_exit_fullscreen">Exit full-screen</string>
+    <string name="ref_menu_disable_adblock">Disable blocking</string>
 </resources>

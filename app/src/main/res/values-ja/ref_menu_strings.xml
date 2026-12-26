@@ -54,4 +54,9 @@
     <string name="ref_menu_scripts">スクリプト</string>
     <string name="ref_menu_site_settings">サイト別設定</string>
     <string name="ref_menu_font_size">フォントサイズ</string>
+    <string name="ref_menu_day">デイモード</string>
+    <string name="ref_menu_exit_incognito">シークレットモードを終了</string>
+    <string name="ref_menu_mobile">モバイル表示</string>
+    <string name="ref_menu_exit_fullscreen">全画面表示を終了</string>
+    <string name="ref_menu_disable_adblock">広告ブロックを無効化</string>
 </resources>

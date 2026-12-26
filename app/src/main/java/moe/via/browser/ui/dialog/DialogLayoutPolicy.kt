@@ -29,7 +29,7 @@ object DialogLayoutPolicy {
         val width = content?.width?.takeIf { it > 0 } ?: metrics.widthPixels
         val height = content?.height?.takeIf { it > 0 } ?: metrics.heightPixels
         val popupLimit = minOf(activity.dp(240), (minOf(width, height) / 7) * if (form) 5 else 4)
-        val popupWidth = requestedWidthPx?.let { minOf(it, popupLimit) } ?: popupLimit
+        val popupWidth = requestedWidthPx?.coerceAtMost((width - activity.dp(24)).coerceAtLeast(1)) ?: popupLimit
         var x = if (point.x > width / 2) point.x - popupWidth else point.x
         if (x <= 10) x = activity.dp(12)
         else if (x + popupWidth >= width - 10) x = width - popupWidth - activity.dp(12)

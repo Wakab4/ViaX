@@ -2,7 +2,6 @@ package moe.via.browser.browser.ui.menu.ui
 
 import moe.via.browser.ui.theme.fonts.NativeTypography
 
-import android.graphics.Typeface
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -27,7 +26,8 @@ internal class MenuGridAdapter(private val cells: List<MenuEntry?>, private val 
         layoutParams = RecyclerView.LayoutParams(if (measured > 0) measured else dp(64), -2)
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimensionPixelSize(R.dimen.menu_label_size).toFloat())
         gravity = Gravity.CENTER; setLines(2); maxLines = 2; ellipsize = TextUtils.TruncateAt.END
-        compoundDrawablePadding = dp(2); setPadding(dp(5), dp(15), dp(5), dp(15)); background = context.touchFeedback(12)
+        val vertical = resources.getDimensionPixelSize(R.dimen.menu_item_vertical_padding)
+        compoundDrawablePadding = dp(2); setPadding(dp(5), vertical, dp(5), vertical); background = context.touchFeedback(12)
     })
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val entry = cells[position]
@@ -35,9 +35,8 @@ internal class MenuGridAdapter(private val cells: List<MenuEntry?>, private val 
         if (entry == null) { view.visibility = View.GONE; return }
         view.visibility = View.VISIBLE
         view.text = entry.title; view.contentDescription = entry.description
-        view.setTextColor(if (entry.selected) view.context.palette.accent else view.context.palette.text)
-        NativeTypography.style(view, if (entry.selected) Typeface.BOLD else Typeface.NORMAL)
-        icons.top(view, entry.action.icon, view.dp(24), if (entry.selected) view.context.palette.accent else view.context.palette.icon)
+        view.setTextColor(view.context.palette.menuText)
+        icons.top(view, entry.icon, view.resources.getDimensionPixelSize(R.dimen.menu_icon_size), view.context.palette.menuIcon)
         view.isEnabled = entry.enabled; view.alpha = if (entry.enabled) 1f else .35f
         view.bindNativeItemClick { clicked(entry, false) }
         view.setOnLongClickListener { clicked(entry, true); true }

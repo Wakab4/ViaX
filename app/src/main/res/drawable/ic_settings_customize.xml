@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24" android:autoMirrored="false">
-    <path android:pathData="M12,3C6,3 2,7 2,12C2,17 6,21 12,21H14C16,21 17,19 15,17C14,16 15,14 17,14H19C21,14 22,12 21,9C20,5 16,3 12,3ZM7,8h0.1M12,6h0.1M17,8h0.1M6,13h0.1" android:fillColor="@android:color/transparent" android:strokeColor="#FF232323" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <path
+        android:pathData="M49.09,10.91 C28.36,10.91 10.91,27.27 10.91,48 C10.91,68.729996 26.18,85.09 45.82,85.09 C53.46,85.09 56.73,79.64 54.55,74.18 L51.27,67.64 C49.09,61.09 53.46,55.64 60,55.64 L69.82,55.64 C79.64,55.64 85.09,50.18 84,41.46 C81.82001,24 67.64,10.91 49.09,10.91 Z"
+        android:strokeColor="#ff000000"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#ff000000"
+        android:pathData="M25.09,45.81 C25.09,48.22 27.04,50.18 29.45,50.18 C31.86,50.18 33.82,48.22 33.82,45.81 C33.82,43.4 31.86,41.45 29.45,41.45 C27.04,41.45 25.09,43.4 25.09,45.81 Z" />
+    <path
+        android:fillColor="#ff000000"
+        android:pathData="M34.91,30.54 C34.91,32.95 36.86,34.91 39.27,34.91 C41.68,34.91 43.64,32.95 43.64,30.54 C43.64,28.130001 41.68,26.18 39.27,26.18 C36.86,26.18 34.91,28.130001 34.91,30.54 Z" />
+    <path
+        android:fillColor="#ff000000"
+        android:pathData="M52.36,28.36 C52.36,30.77 54.31,32.73 56.72,32.73 C59.13,32.73 61.09,30.77 61.09,28.36 C61.09,25.95 59.13,24 56.72,24 C54.31,24 52.36,25.95 52.36,28.36 Z" />
+    <path
+        android:fillColor="#ff000000"
+        android:pathData="M65.45,40.36 C65.45,42.77 67.399994,44.73 69.81,44.73 C72.21999,44.73 74.17999,42.77 74.17999,40.36 C74.17999,37.95 72.21999,36 69.81,36 C67.399994,36 65.45,37.95 65.45,40.36 Z" />
 </vector>

@@ -6,6 +6,7 @@ import moe.via.browser.R
 import moe.via.browser.feature.library.history.HistoryPager
 import moe.via.browser.feature.library.history.HistoryPeriod
 import moe.via.browser.ui.dialog.BrowserDialog
+import moe.via.browser.ui.dialog.FooterActionPopup
 
 /** db.n.W2/o3: cumulative global periods, duplicate-count suppression and a second confirmation. */
 internal class HistoryClearController(private val activity: Activity, private val pager: HistoryPager, private val host: Host) : AutoCloseable {
@@ -20,29 +21,30 @@ internal class HistoryClearController(private val activity: Activity, private va
             val choices = periods.filter { period ->
                 if (period.count == 0 || period.count == previous) false else { previous = period.count; true }
             }.reversed()
-            show(BrowserDialog(activity, title()).items(choices.map(::label)) { index -> confirmPeriod(choices[index]) }.anchoredTo(host.anchor()))
+            show(anchored(BrowserDialog(activity).items(choices.map(::label)) { index -> confirmPeriod(choices[index]) }))
         }
     }
     fun selected(positions: List<Int>) {
         if (positions.isEmpty()) return
         val rows = pager.records.orEmpty()
         if (positions.size == 1 && positions[0] >= rows.size) return
-        val message = if (positions.size == 1) activity.getString(R.string.ref_history_delete_one, rows.getOrNull(positions[0])?.title.orEmpty())
-            else activity.getString(R.string.ref_history_delete_many, positions.size)
-        show(BrowserDialog(activity, activity.getString(R.string.ref_library_context_delete), message)
-            .positive(activity.getString(android.R.string.ok)) { pager.removeSelected(positions, host.searching()); host.exitEditing(); true }
-            .negative(activity.getString(android.R.string.cancel)))
+        val message = activity.resources.getQuantityString(R.plurals.ref_library_delete_count_prompt, positions.size, positions.size)
+        show(FooterActionPopup.confirmation(activity, host.anchor(), message, activity.getString(R.string.ref_library_context_delete)) {
+            pager.removeSelected(positions, host.searching()); host.exitEditing()
+        })
     }
     private fun confirmPeriod(period: HistoryPeriod) {
-        show(BrowserDialog(activity, title(), label(period))
-            .positive(activity.getString(android.R.string.ok)) { pager.clearSince(period.sinceSeconds); true }
-            .negative(activity.getString(android.R.string.cancel)).anchoredTo(host.anchor()))
+        show(FooterActionPopup.confirmation(activity, host.anchor(),
+            activity.getString(R.string.ref_history_clear_period_prompt, label(period)),
+            activity.getString(R.string.ref_history_footer_clear), label(period)) { pager.clearSince(period.sinceSeconds) })
+    }
+    private fun anchored(value: BrowserDialog): BrowserDialog {
+        return FooterActionPopup.anchor(activity, host.anchor(), value)
     }
     private fun label(period: HistoryPeriod): String {
         val names = intArrayOf(R.string.ref_history_last_hour, R.string.ref_history_today, R.string.ref_history_yesterday, R.string.ref_history_last_week, R.string.ref_history_all)
         return activity.getString(R.string.ref_history_period_count, activity.getString(names[period.index]), period.count)
     }
-    private fun title() = activity.getString(R.string.ref_history_clear_title)
     private fun show(value: BrowserDialog) { if (closed) return; dialog?.dismiss(); dialog = value; value.show() }
     override fun close() { closed = true; dialog?.dismiss(); dialog = null }
 }

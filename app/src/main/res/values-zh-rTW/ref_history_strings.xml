@@ -9,4 +9,5 @@
     <string name="ref_history_last_week">過去 7 天</string>
     <string name="ref_history_today">今天</string>
     <string name="ref_history_yesterday">今天和昨天</string>
+    <string name="ref_history_clear_period_prompt">這將清除%1$s的歷史記錄。</string>
 </resources>

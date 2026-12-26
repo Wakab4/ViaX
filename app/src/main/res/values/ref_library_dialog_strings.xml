@@ -14,4 +14,8 @@
   <string name="ref_library_dialog_added_home">Added to homepage successfully</string>
   <string name="ref_library_dialog_delete_multiple_message">Are you sure you want to delete %1$d items?</string>
   <string name="ref_library_dialog_share">Share</string>
+    <plurals name="ref_library_delete_count_prompt">
+        <item quantity="one">%1$d selected item will be deleted.</item>
+        <item quantity="other">%1$d selected items will be deleted.</item>
+    </plurals>
 </resources>

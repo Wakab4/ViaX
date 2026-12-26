@@ -16,7 +16,7 @@ internal class MenuPager(context: Context, entries: List<MenuEntry?>, icons: Ski
     private val advanced: () -> Unit) : RecyclerView(context), AutoCloseable {
     private val rows = if (entries.size > 5) 2 else 1
     private val pageSize = rows * 5
-    private val cells = buildList {
+    private val cells = mutableListOf<MenuEntry?>().apply {
         repeat((entries.size + pageSize - 1) / pageSize) { page ->
             repeat(5) { column -> repeat(rows) { row -> add(entries.getOrNull(page * pageSize + column + row * 5)) } }
         }
@@ -57,7 +57,11 @@ internal class MenuPager(context: Context, entries: List<MenuEntry?>, icons: Ski
         if (closed) return
         val position = cells.indexOfFirst { it?.action == MenuAction.READER }
         val entry = cells.getOrNull(position) ?: return
-        if (entry.enabled) { entry.selected = mode == 3; adapter?.notifyItemChanged(position) }
+        val selected = mode == 3
+        if (!entry.enabled || entry.selected == selected) return
+        val title = context.getString(if (selected) entry.action.activeTitle else entry.action.titleResource)
+        cells[position] = entry.copy(selected = selected, title = title, description = title)
+        adapter?.notifyItemChanged(position)
     }
 
     override fun close() {

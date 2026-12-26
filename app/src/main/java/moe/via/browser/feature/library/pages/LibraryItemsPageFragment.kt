@@ -99,12 +99,15 @@ abstract class LibraryItemsPageFragment : LibraryChildFragment() {
         rowContext?.show(view, row.entry); return true
     }
     protected open fun update() {
-        adapter.editing = editing; page?.update(editing, entries.isNotEmpty(), adapter.selectionCount)
+        adapter.editing = editing; page?.update(editing, entries.isNotEmpty(), adapter.selectionCount, count = entries.size)
         parent.paging(this, !editing)
     }
     override fun search(value: String) { range.finish(); main.removeCallbacks(queryWork); main.postDelayed(queryWork, 100) }
     override fun footerLeft() { if (editing) { val select = adapter.selectionCount != entries.size; adapter.rows.indices.forEach { adapter.select(it, select) }; update() } }
-    override fun footerCenter() { val selecting = editing; rowContext?.deleteSelected { if (selecting) adapter.selectedEntries() else entries } }
+    override fun footerCenter() {
+        val selecting = editing
+        page?.selectionDeleteAnchor?.let { anchor -> rowContext?.deleteSelected(anchor) { if (selecting) adapter.selectedEntries() else entries } }
+    }
     override fun footerRight() { range.finish(); editing = !editing; if (!editing) adapter.clearSelection(); update() }
     override fun footerMove() = Unit
     override fun footerOpen() {

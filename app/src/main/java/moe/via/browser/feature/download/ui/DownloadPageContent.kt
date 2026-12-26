@@ -74,7 +74,7 @@ internal class DownloadPageContent(activity: FragmentActivity, private val state
         state.selected.retainAll(snapshot.map { it.id }.toSet())
         rows.submit(snapshot)
         if (!state.editing) range.finish()
-        editingChanged(state.editing); page.render(rows.visible.size)
+        editingChanged(state.editing); page.render(rows.visible.size, snapshot.isNotEmpty())
     }
     fun resume() {
         if (closed) return

@@ -9,7 +9,7 @@ import moe.via.browser.feature.library.navigation.LibraryOpenRequest
 import moe.via.browser.feature.library.navigation.LibraryOpenWhere
 
 internal class LibraryModel(app: Application) : AndroidViewModel(app) {
-    enum class Event { CLOSE, BACKGROUND, RESTORE_TABS }
+    enum class Event { CLOSE, BACKGROUND }
     val repository = LibraryRepository(app)
     val queue = LibraryOpenQueue()
     val events = MutableLiveData<Event?>()

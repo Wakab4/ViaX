@@ -7,4 +7,5 @@
     <string name="ref_history_last_week">過去7日間</string>
     <string name="ref_history_today">今日</string>
     <string name="ref_history_yesterday">今日及び昨日</string>
+    <string name="ref_history_clear_period_prompt">%1$s の閲覧履歴をすべて削除します。</string>
 </resources>

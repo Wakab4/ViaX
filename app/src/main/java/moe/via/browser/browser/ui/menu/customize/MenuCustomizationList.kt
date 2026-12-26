@@ -66,10 +66,11 @@ internal class MenuCustomizationList(context: Context, private val model: MenuCu
                 setPadding(dp(16), 0, dp(16), 0)
                 layoutParams = RecyclerView.LayoutParams(-1, -2).apply { topMargin = dp(16); bottomMargin = dp(16) }
             } else {
-                setTextColor(context.palette.text)
+                setTextColor(context.palette.menuText)
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimensionPixelSize(R.dimen.menu_label_size).toFloat())
                 setLines(2); maxLines = 2; ellipsize = TextUtils.TruncateAt.END; compoundDrawablePadding = dp(2)
-                setPadding(dp(5), dp(15), dp(5), dp(15)); background = context.touchFeedback(12)
+                val vertical = resources.getDimensionPixelSize(R.dimen.menu_item_vertical_padding)
+                setPadding(dp(5), vertical, dp(5), vertical); background = context.touchFeedback(12)
                 layoutParams = RecyclerView.LayoutParams(-1, -2)
             }
         })
@@ -79,7 +80,7 @@ internal class MenuCustomizationList(context: Context, private val model: MenuCu
                 is MenuCustomizationModel.Row.Action -> {
                     val action = row.item.action
                     holder.text.text = action.title(holder.text.context)
-                    icons.top(holder.text, action.icon, holder.text.dp(24), holder.text.context.palette.icon)
+                    icons.top(holder.text, action.icon, holder.text.resources.getDimensionPixelSize(R.dimen.menu_icon_size), holder.text.context.palette.menuIcon)
                     holder.text.bindNativeItemClick {
                         val from = holder.bindingAdapterPosition
                         if (from < 0 || dragging || view.itemAnimator?.isRunning == true) return@bindNativeItemClick

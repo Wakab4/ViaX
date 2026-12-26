@@ -55,4 +55,9 @@
     <string name="ref_menu_scripts">脚本</string>
     <string name="ref_menu_site_settings">网站设定</string>
     <string name="ref_menu_font_size">字体大小</string>
+    <string name="ref_menu_day">日间模式</string>
+    <string name="ref_menu_exit_incognito">退出隐身</string>
+    <string name="ref_menu_mobile">手机模式</string>
+    <string name="ref_menu_exit_fullscreen">关闭全屏</string>
+    <string name="ref_menu_disable_adblock">关闭拦截</string>
 </resources>

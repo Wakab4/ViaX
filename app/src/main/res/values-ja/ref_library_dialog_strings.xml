@@ -12,4 +12,7 @@
   <string name="ref_library_dialog_copied">アドレスをコピーしました</string>
   <string name="ref_library_dialog_added_home">スピードダイヤルに追加しました。</string>
   <string name="ref_library_dialog_share">共有</string>
+    <plurals name="ref_library_delete_count_prompt">
+        <item quantity="other">選択した %1$d 件の項目を削除します。</item>
+    </plurals>
 </resources>

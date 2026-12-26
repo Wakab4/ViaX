@@ -48,7 +48,7 @@ class LibraryPageView(private val activity: Activity, private val tab: LibraryTa
         textSize = 22f; gravity = Gravity.CENTER; setTextColor(activity.palette.secondary)
         visibility = View.GONE
     }
-    private val nativeSearch = NativeLibrarySearch(search, initiallyEnabled = tab == LibraryTab.HISTORY)
+    private val nativeSearch = NativeLibrarySearch(search)
     private val footer = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
     private val left = button(actions::footerLeft)
     private val center = button(actions::footerCenter)
@@ -58,14 +58,16 @@ class LibraryPageView(private val activity: Activity, private val tab: LibraryTa
     private val historyFooter = HistoryFooterView(activity, actions::footerLeft, actions::footerCenter, actions::footerRight)
     val historyActionAnchor: View get() = historyFooter.clearAnchor
     val bookmarkMoreAnchor: View get() = left
+    val selectionDeleteAnchor: View get() = center
     init {
         root.addView(search, LinearLayout.LayoutParams(-1, activity.dp(40)).apply { setMargins(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(10)) })
         root.addView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(-1, -1)); addView(empty, FrameLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(-1, 0, 1f))
         if (tab == LibraryTab.HISTORY) root.addView(historyFooter, LinearLayout.LayoutParams(-1, -2))
         else {
             root.addView(View(activity).apply { setBackgroundColor(activity.palette.divider) }, LinearLayout.LayoutParams(-1, 1))
-            footer.addView(left, LinearLayout.LayoutParams(-2, -1)); footer.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
-            listOf(center, move, open, right).forEach { footer.addView(it, LinearLayout.LayoutParams(-2, -1)) }
+            listOf(left, move, center, open).forEach { footer.addView(it, LinearLayout.LayoutParams(-2, -1)) }
+            footer.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+            footer.addView(right, LinearLayout.LayoutParams(-2, -1))
             root.addView(footer, LinearLayout.LayoutParams(-1, activity.dp(48)))
         }
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -75,18 +77,22 @@ class LibraryPageView(private val activity: Activity, private val tab: LibraryTa
         })
     }
     fun historyRows(empty: Boolean, queryEmpty: Boolean) = historyFooter.rows(empty, queryEmpty)
-    fun update(editing: Boolean, hasItems: Boolean, selected: Int, historyEmpty: Boolean = false, historyCount: Int = 0) {
+    fun update(editing: Boolean, hasItems: Boolean, selected: Int, historyEmpty: Boolean = false, count: Int = 0) {
         val noRows = if (tab == LibraryTab.HISTORY) historyEmpty else list.adapter?.itemCount == 0
+        search.visibility = if (!noRows || !search.text.isNullOrEmpty()) View.VISIBLE else View.GONE
         list.visibility = if (noRows) View.GONE else View.VISIBLE; empty.visibility = if (noRows) View.VISIBLE else View.GONE
-        if (tab == LibraryTab.HISTORY) { historyFooter.render(editing, selected, historyCount); return }
-        left.text = if (editing) activity.getString(R.string.ref_history_footer_select_all) else if (tab == LibraryTab.BOOKMARKS) activity.getString(R.string.ref_bookmark_more_title) else ""
+        if (tab == LibraryTab.HISTORY) { historyFooter.render(editing, selected, count); return }
+        left.text = if (editing) activity.getString(if (selected > 0 && selected == count)
+            R.string.ref_history_footer_cancel_all else R.string.ref_history_footer_select_all)
+            else if (tab == LibraryTab.BOOKMARKS) activity.getString(R.string.ref_bookmark_more_title) else ""
         left.visibility = if (left.text.isEmpty()) View.GONE else View.VISIBLE
-        center.text = if (editing) activity.getString(R.string.ref_library_context_delete) else ""
+        center.text = if (editing) if (selected > 0) activity.getString(R.string.ref_history_footer_delete_count, selected)
+            else activity.getString(R.string.ref_library_context_delete) else ""
         center.visibility = if (center.text.isEmpty()) View.GONE else View.VISIBLE; center.isEnabled = selected > 0
         right.setText(if (editing) R.string.ref_bookmark_form_done else R.string.ref_library_dialog_edit); right.isEnabled = editing || hasItems
         move.visibility = if (editing && tab == LibraryTab.BOOKMARKS) View.VISIBLE else View.GONE; open.visibility = if (editing) View.VISIBLE else View.GONE
         move.isEnabled = selected > 0; open.isEnabled = selected > 0; move.alpha = if (selected > 0) 1f else .35f; open.alpha = move.alpha
-        center.setTextColor(if (center.isEnabled) activity.palette.text else 0xFF999999.toInt()); right.setTextColor(if (right.isEnabled) activity.palette.text else 0xFF999999.toInt())
+        center.setTextColor(if (center.isEnabled) 0xFFD64146.toInt() else 0xFF999999.toInt()); right.setTextColor(if (right.isEnabled) activity.palette.text else 0xFF999999.toInt())
     }
     private fun button(action: () -> Unit) = NativeTypography.text(activity).apply {
         textSize = 14f; gravity = Gravity.CENTER; setTextColor(activity.palette.text); setPadding(dp(16), 0, dp(16), 0)

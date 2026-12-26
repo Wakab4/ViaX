@@ -44,6 +44,7 @@ class DownloadManagerPage(private val activity: Activity, private val state: Dow
     private val main = Handler(Looper.getMainLooper())
     private val icons = SkinIconBinder(activity)
     private var closed = false
+    private var hasTasks = false
     private var pendingQuery = state.query
     private val query = Runnable { if (!closed) actions.queryChanged(pendingQuery) }
     val root = LinearLayout(activity).apply {
@@ -124,8 +125,12 @@ class DownloadManagerPage(private val activity: Activity, private val state: Dow
         addView(Space(activity), LinearLayout.LayoutParams(0, activity.dp(54), 1f))
     }
 
-    fun render(visibleCount: Int) {
+    fun render(visibleCount: Int, hasTasks: Boolean = this.hasTasks) {
         if (closed) return
+        this.hasTasks = hasTasks
+        val filtersVisible = hasTasks || state.query.isNotEmpty() || state.category != DownloadCategory.ALL
+        search.visibility = if (filtersVisible) View.VISIBLE else View.GONE
+        categories.visibility = if (filtersVisible) View.VISIBLE else View.GONE
         val noRows = visibleCount == 0
         empty.visibility = if (noRows) View.VISIBLE else View.GONE
         list.visibility = if (noRows) View.GONE else View.VISIBLE

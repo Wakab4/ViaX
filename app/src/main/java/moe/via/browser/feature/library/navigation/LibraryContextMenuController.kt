@@ -7,8 +7,9 @@ import moe.via.browser.feature.library.LibraryEntry
 import moe.via.browser.feature.library.LibraryKind
 import moe.via.browser.ui.dialog.BrowserDialog
 import moe.via.browser.ui.dialog.DialogScope
+import moe.via.browser.ui.dialog.FooterActionPopup
 
-/** cb.e0.W3/X3 and their centered deletion confirmations; no record title is added to the list. */
+/** Row menus and footer selection confirmations retain separate action scopes. */
 internal class LibraryContextMenuController(private val activity: Activity, private val host: Host) : AutoCloseable {
     interface Host {
         fun open(entry: LibraryEntry, where: LibraryOpenWhere)
@@ -60,21 +61,20 @@ internal class LibraryContextMenuController(private val activity: Activity, priv
         confirm(title, message) { host.delete(listOf(entry)) }
     }
 
-    fun deleteSelected(values: () -> List<LibraryEntry>) {
+    fun deleteSelected(anchor: View, values: () -> List<LibraryEntry>) {
         if (closed) return
         val snapshot = values()
         if (snapshot.isEmpty()) return
         val offline = snapshot.all { it.kind == LibraryKind.OFFLINE }
-        val message = when {
-            !offline -> activity.getString(R.string.ref_library_dialog_delete_selected_message)
-            snapshot.size == 1 -> activity.getString(R.string.ref_library_dialog_delete_item_message, snapshot.first().title)
-            else -> activity.getString(R.string.ref_library_dialog_delete_multiple_message, snapshot.size)
-        }
-        confirm(activity.getString(R.string.ref_library_dialog_delete), message) {
+        val message = activity.resources.getQuantityString(R.plurals.ref_library_delete_count_prompt, snapshot.size, snapshot.size)
+        var submitted = false
+        scope.show(FooterActionPopup.confirmation(activity, anchor, message, activity.getString(R.string.ref_library_context_delete)) {
+            if (closed || submitted) return@confirmation
+            submitted = true
             // The bookmark footer reads selection at confirmation; Native offline confirmation captures its positions.
             val current = if (offline) snapshot else values()
             if (current.isNotEmpty()) host.delete(current)
-        }
+        })
     }
 
     private fun confirm(title: String, message: String, confirmed: () -> Unit) {

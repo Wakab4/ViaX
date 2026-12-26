@@ -134,7 +134,7 @@ class BrowserMenu(private val activity: Activity) {
     }
 
     private fun headerButton(icon: Int, label: String, icons: SkinIconBinder, action: () -> Unit) = ImageView(activity).apply {
-        icons.image(this, icon); imageTintList = ColorStateList.valueOf(activity.palette.icon); contentDescription = label
+        icons.image(this, icon); imageTintList = ColorStateList.valueOf(activity.palette.menuIcon); contentDescription = label
         setPadding(dp(13), dp(13), dp(13), dp(13)); background = activity.touchFeedback(24); setOnClickListener { action() }
     }
 }

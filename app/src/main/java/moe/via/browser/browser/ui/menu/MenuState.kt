@@ -32,9 +32,11 @@ data class MenuEntry(
     val action: MenuAction,
     val title: String,
     val enabled: Boolean = true,
-    var selected: Boolean = false,
+    val selected: Boolean = false,
     val description: String = title
-)
+) {
+    val icon: Int get() = if (selected) action.activeIcon else action.icon
+}
 
 /** Snapshot state once when opening the menu; dispatch receives that same state. */
 object MenuState {
@@ -81,17 +83,15 @@ object MenuState {
             else -> false
         }
         val title = when {
-            action == MenuAction.ADD_BOOKMARK && selected -> resources.getString(R.string.ref_menu_bookmark_added)
-            action == MenuAction.ADD_FAVORITE && selected -> resources.getString(R.string.ref_menu_favorite_added)
             action == MenuAction.IMAGES -> resources.getString(when (context.imageMode) {
                 2 -> R.string.ref_menu_images_wifi; 1 -> R.string.ref_menu_images_deny; else -> R.string.ref_menu_images_allow
             })
             action == MenuAction.ORIENTATION && selected -> resources.resources.getStringArray(R.array.ref_menu_orientation)[context.orientation.coerceIn(0, 3)]
+            selected -> resources.getString(action.activeTitle)
             else -> action.title(resources)
         }
         val description = when (action) {
-            MenuAction.NIGHT, MenuAction.INCOGNITO, MenuAction.DESKTOP, MenuAction.FULLSCREEN,
-            MenuAction.ADBLOCK, MenuAction.SITE_SETTINGS, MenuAction.SCRIPTS -> resources.getString(if (selected) R.string.ref_menu_on else R.string.ref_menu_off, title)
+            MenuAction.SITE_SETTINGS, MenuAction.SCRIPTS -> resources.getString(if (selected) R.string.ref_menu_on else R.string.ref_menu_off, title)
             MenuAction.FONT_SIZE -> resources.getString(R.string.ref_menu_set, title)
             MenuAction.USER_AGENT -> if (selected) resources.getString(R.string.ref_menu_set, title) else title
             else -> title

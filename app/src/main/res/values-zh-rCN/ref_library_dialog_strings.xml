@@ -14,4 +14,7 @@
   <string name="ref_library_dialog_added_home">已添加到主页收藏</string>
   <string name="ref_library_dialog_delete_multiple_message">你确定删除 %1$d 个条目吗?</string>
   <string name="ref_library_dialog_share">分享</string>
+    <plurals name="ref_library_delete_count_prompt">
+        <item quantity="other">选中的 %1$d 个项目将被删除。</item>
+    </plurals>
 </resources>

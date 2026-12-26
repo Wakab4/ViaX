@@ -25,7 +25,6 @@ import moe.via.browser.ui.components.touchFeedback
 import moe.via.browser.ui.message.BrowserMessages
 import moe.via.browser.ui.pages.RecordPageFragment
 import moe.via.browser.ui.theme.ThemedActivity
-import moe.via.browser.browser.ui.tabs.closed.ClosedTabsNavigation
 import moe.via.browser.ui.theme.palette
 
 /** bb.i owns the pager and shared open queue. */
@@ -85,11 +84,6 @@ class LibraryFragment : RecordPageFragment() {
             when (event) {
                 LibraryModel.Event.CLOSE -> exit()
                 LibraryModel.Event.BACKGROUND -> BrowserMessages.show(requireActivity(), getString(R.string.ref_library_opened_background))
-                LibraryModel.Event.RESTORE_TABS -> ClosedTabsNavigation.open(this) { result ->
-                    result.getStringArray("tabs")?.takeIf { it.isNotEmpty() }?.let { ids ->
-                        model.open(ClosedTabsNavigation.restoreLink(ids, result.getString("selected")), LibraryOpenWhere.CURRENT)
-                    }
-                }
             }
         } }
         model.paging.observe(viewLifecycleOwner) { enabled -> pager?.isUserInputEnabled = enabled; dragLayout?.gestures(draggable() && enabled && pager?.currentItem == 0) }

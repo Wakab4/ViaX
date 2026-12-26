@@ -96,7 +96,6 @@ class HistoryPageFragment : LibraryChildFragment() {
     override fun search(value: String) { main.removeCallbacks(searchWork); main.postDelayed(searchWork, 100) }
     override fun footerLeft() {
         if (editing) { val select = adapter.selectionCount != (owner.pager.records?.size ?: 0); adapter.rows.indices.forEach { adapter.select(it, select) }; update() }
-        else model.events.value = LibraryModel.Event.RESTORE_TABS
     }
     override fun footerCenter() { if (editing) clear.selected(adapter.historySelected.toList()) else clear.clear() }
     override fun footerRight() { range.finish(); editing = !editing; if (!editing) adapter.clearSelection(); update() }

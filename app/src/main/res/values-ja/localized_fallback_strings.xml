@@ -57,7 +57,7 @@
     <string name="ref_first_run_source_summary">Via を使用すると、%1$s と %2$s に同意したことになります。</string>
     <string name="ref_first_run_welcome">ようこそ</string>
     <string name="ref_history_delete_many">%1$d 件を削除しますか？</string>
-    <string name="ref_history_footer_cancel_all">すべてキャンセル</string>
+    <string name="ref_history_footer_cancel_all">選択をすべて解除</string>
     <string name="ref_history_period_count">%1$s (%2$d)</string>
     <string name="ref_home_tool_background_color">色</string>
     <string name="ref_home_tool_background_image">画像</string>

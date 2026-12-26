@@ -23,7 +23,7 @@ internal class CoreSettingsPages(private val host: SettingsHost) {
             add(SettingsItem.section(host.text(R.string.settings_group_more)))
             add(link(2, host.text(R.string.settings_privacy), SettingsRoute.PRIVACY, iconRes = R.drawable.ref_ic_lock))
             add(link(13, host.text(R.string.settings_site_data), SettingsRoute.SITE_DATA, iconRes = R.drawable.ic_settings_data))
-            if (prefs.labsEnabled) add(link(12, host.text(R.string.settings_labs), SettingsRoute.LABS))
+            if (prefs.labsEnabled) add(link(12, host.text(R.string.settings_labs), SettingsRoute.LABS, iconRes = R.drawable.ic_settings_labs))
             add(SettingsItem.link(5, host.text(R.string.ref_about_page_title), iconRes = R.drawable.ic_settings_about) { command(SettingsCommand.ABOUT) })
         }
     }

@@ -25,26 +25,7 @@ class NativeSiteTexts(private val activity: Activity, private val settings: Brow
     val custom get() = activity.getString(R.string.ref_site_custom)
     fun defaultLabel(text: String) = activity.getString(R.string.ref_site_default_format, text)
 
-    fun title(feature: SiteFeature): String = activity.getString(when (feature) {
-        SiteFeature.FONT_SIZE -> R.string.ref_site_font_title
-        SiteFeature.USER_AGENT -> R.string.ref_site_user_agent_title
-        SiteFeature.DESKTOP -> R.string.ref_site_desktop_title
-        SiteFeature.JAVASCRIPT -> R.string.ref_site_javascript_title
-        SiteFeature.ADBLOCK -> R.string.ref_site_adblock_title
-        SiteFeature.BACK_CACHE -> R.string.ref_site_back_cache_title
-        SiteFeature.CLIPBOARD -> R.string.ref_site_clipboard_title
-        SiteFeature.OPEN_APPS -> R.string.ref_site_open_apps_title
-        SiteFeature.LOCATION -> R.string.ref_site_location_title
-        SiteFeature.CAMERA -> R.string.ref_site_camera_title
-        SiteFeature.MICROPHONE -> R.string.ref_site_microphone_title
-        SiteFeature.POPUPS -> R.string.ref_site_popup_title
-        SiteFeature.VIBRATION -> R.string.ref_site_vibration_title
-        SiteFeature.IMAGES -> R.string.ref_image_page_title
-        SiteFeature.COOKIES -> R.string.ref_cookie_page_title
-        SiteFeature.THIRD_PARTY_COOKIES -> R.string.ref_cookie_page_block_third_party
-        SiteFeature.REDIRECTS -> R.string.ref_redirect_page_title
-        SiteFeature.INCOGNITO -> R.string.ref_site_incognito_title
-    })
+    fun title(feature: SiteFeature): String = activity.getString(titleResource(feature))
 
     fun summary(feature: SiteFeature, value: Int, customUa: String? = null): String = when (feature) {
         SiteFeature.FONT_SIZE -> String.format(Locale.ROOT, "%d%%", value)
@@ -56,6 +37,27 @@ class NativeSiteTexts(private val activity: Activity, private val settings: Brow
     }
 
     companion object {
+        fun titleResource(feature: SiteFeature): Int = when (feature) {
+            SiteFeature.FONT_SIZE -> R.string.ref_site_font_title
+            SiteFeature.USER_AGENT -> R.string.ref_site_user_agent_title
+            SiteFeature.DESKTOP -> R.string.ref_site_desktop_title
+            SiteFeature.JAVASCRIPT -> R.string.ref_site_javascript_title
+            SiteFeature.ADBLOCK -> R.string.ref_site_adblock_title
+            SiteFeature.BACK_CACHE -> R.string.ref_site_back_cache_title
+            SiteFeature.CLIPBOARD -> R.string.ref_site_clipboard_title
+            SiteFeature.OPEN_APPS -> R.string.ref_site_open_apps_title
+            SiteFeature.LOCATION -> R.string.ref_site_location_title
+            SiteFeature.CAMERA -> R.string.ref_site_camera_title
+            SiteFeature.MICROPHONE -> R.string.ref_site_microphone_title
+            SiteFeature.POPUPS -> R.string.ref_site_popup_title
+            SiteFeature.VIBRATION -> R.string.ref_site_vibration_title
+            SiteFeature.IMAGES -> R.string.ref_image_page_title
+            SiteFeature.COOKIES -> R.string.ref_cookie_page_title
+            SiteFeature.THIRD_PARTY_COOKIES -> R.string.ref_cookie_page_block_third_party
+            SiteFeature.REDIRECTS -> R.string.ref_redirect_page_title
+            SiteFeature.INCOGNITO -> R.string.ref_site_incognito_title
+        }
+
         fun userAgentLabel(context: Context, value: UserAgent): String {
             val resource = when (value.id) {
                 0 -> R.string.ref_site_ua_default
