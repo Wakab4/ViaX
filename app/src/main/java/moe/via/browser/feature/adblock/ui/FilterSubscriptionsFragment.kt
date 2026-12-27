@@ -11,6 +11,7 @@ import moe.via.browser.core.concurrent.BrowserExecutors
 import moe.via.browser.feature.adblock.AdblockEngine
 import moe.via.browser.feature.adblock.FilterDefaults
 import moe.via.browser.feature.adblock.FilterSubscription
+import moe.via.browser.feature.adblock.FilterSubscriptionUpdater
 import moe.via.browser.feature.adblock.FilterSubscriptions
 import moe.via.browser.feature.adblock.update.NativeFilterUpdatePreferences
 import moe.via.browser.feature.adblock.update.NativeFilterUpdateWorker
@@ -19,9 +20,20 @@ import moe.via.browser.ui.message.BrowserMessages
 import moe.via.browser.ui.pages.RecordPageScope
 import moe.via.browser.ui.tasks.NativeViewJobs
 import moe.via.browser.ui.theme.ThemedActivity
+import java.util.concurrent.TimeUnit
 
 /** z7.q0 owns its shallow subscription list; only the update-all work outlives its view. */
 class FilterSubscriptionsFragment : AdblockRecordPage() {
+    private enum class Interval(val millis: Long, val label: Int) {
+        NEVER(0L, R.string.ref_script_popup_interval_never),
+        SIX_HOURS(TimeUnit.HOURS.toMillis(6), R.string.ref_filter_update_6hours),
+        TWELVE_HOURS(TimeUnit.HOURS.toMillis(12), R.string.ref_filter_update_12hours),
+        DAILY(TimeUnit.DAYS.toMillis(1), R.string.ref_script_popup_interval_daily),
+        THREE_DAYS(TimeUnit.DAYS.toMillis(3), R.string.ref_script_popup_interval_3days),
+        WEEKLY(TimeUnit.DAYS.toMillis(7), R.string.ref_script_popup_interval_weekly),
+        FIFTEEN_DAYS(TimeUnit.DAYS.toMillis(15), R.string.ref_script_popup_interval_15days)
+    }
+
     private val repository by lazy { FilterSubscriptions(requireContext().applicationContext) }
     private val preferences by lazy { NativeFilterUpdatePreferences(requireContext()) }
     private val presets get() = FilterDefaults.forLanguage(requireContext(), resources.configuration.locales[0].language)
@@ -50,11 +62,12 @@ class FilterSubscriptionsFragment : AdblockRecordPage() {
         subscriptionDialogs = FilterSubscriptionDialogs(requireActivity() as ThemedActivity, dialogs, repository, ::render, { item ->
             RecordPageScope.of(this)?.push(FilterPreviewFragment::class.java, AdblockNavigation.previewArguments(item.filePath, item.title))
         }, ::updateOne)
+        FilterSubscriptionUpdater.get(requireContext()).observeUpdates(viewLifecycleOwner, repository, ::render)
         render()
     }
     private fun render() {
         val rows = repository.all()
-        adapter?.submit(rows, getString(R.string.ref_adblock_page_automatic), intervalLabels()[intervalIndex()], getString(R.string.ref_adblock_page_subscriptions))
+        adapter?.submit(rows, getString(R.string.ref_adblock_page_automatic), getString(selectedInterval().label), getString(R.string.ref_adblock_page_subscriptions))
         page?.empty(rows.isEmpty())
     }
     private fun detail(item: FilterSubscription): String {
@@ -69,15 +82,16 @@ class FilterSubscriptionsFragment : AdblockRecordPage() {
         return if (now - timestamp < 60000L) getString(R.string.ref_script_page_just_now)
             else DateUtils.getRelativeTimeSpanString(timestamp, now, 60000, 65552)
     }
-    private fun intervalLabels() = resources.getStringArray(R.array.ref_script_popup_intervals).toList()
-    private fun intervalIndex(): Int {
-        var selected = 0
-        NativeFilterUpdatePreferences.INTERVALS.forEachIndexed { index, period -> if (preferences.interval >= period) selected = index }
-        return selected
+    private fun selectedInterval(): Interval {
+        val period = preferences.interval
+        return Interval.entries.lastOrNull { it.millis <= period } ?: Interval.NEVER
     }
     private fun interval() {
         dialogs.show(BrowserDialog(requireActivity(), getString(R.string.ref_adblock_page_automatic))
-            .singleChoice(intervalLabels(), intervalIndex()) { index -> preferences.interval = NativeFilterUpdatePreferences.INTERVALS[index]; render() })
+            .singleChoice(Interval.entries.map { getString(it.label) }, selectedInterval().ordinal) { index ->
+                FilterSubscriptionUpdater.get(requireContext()).setInterval(Interval.entries[index].millis)
+                render()
+            })
     }
     private fun updateOne(item: FilterSubscription) {
         message(R.string.ref_adblock_page_update_started)
@@ -86,7 +100,7 @@ class FilterSubscriptionsFragment : AdblockRecordPage() {
         val data = repository
         repository.consumeChanged()
         BrowserExecutors.persistence.execute {
-            if (data.publish(snapshot)) moe.via.browser.feature.adblock.FilterSubscriptionUpdater.get(app).update(item) { result ->
+            if (data.publish(snapshot)) FilterSubscriptionUpdater.get(app).update(item) { result ->
                 result.exceptionOrNull()?.let { NativeLog.error(null, it) }
                 if (view != null && isAdded) render()
             }

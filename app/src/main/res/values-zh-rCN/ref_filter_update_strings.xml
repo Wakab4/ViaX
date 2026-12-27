@@ -2,5 +2,7 @@
 <string name="ref_filter_update_started">正在开始下载…</string>
 <string name="ref_filter_update_completed">订阅规则更新完成。</string>
 <string name="ref_filter_update_interval">自动更新</string>
+<string name="ref_filter_update_6hours">每 6 小时</string>
+<string name="ref_filter_update_12hours">每 12 小时</string>
 </resources>
 
