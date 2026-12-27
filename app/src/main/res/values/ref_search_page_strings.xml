@@ -25,6 +25,6 @@
     <string name="ref_search_page_invalid_shortcut">Invalid shortcut</string>
     <string name="ref_search_page_duplicate_shortcut">This shortcut is already in use</string>
     <string name="ref_search_page_empty_title">The title can not be empty</string>
-    <string name="ref_search_page_required">%s is required</string>
+    <string name="ref_search_page_required">Please enter %1$s</string>
     <string name="ref_search_page_invalid_url">The URL is invalid.</string>
 </resources>

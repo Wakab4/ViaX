@@ -24,11 +24,13 @@ internal object FooterActionPopup {
             minHeight = activity.dp(40); gravity = Gravity.CENTER_VERTICAL
             setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(8))
         }
-        return anchor(activity, button, BrowserDialog(activity, title).custom(body).neutral(action) {
+        val dialog = BrowserDialog(activity, title).custom(body).neutral(action) {
             confirmed(); true
-        }).apply {
+        }.apply {
             findViewById<TextView>(R.id.dialog_title)?.textSize = 14f
             findViewById<TextView>(R.id.dialog_neutral)?.setTextColor(0xFFD64146.toInt())
         }
+        if (button.parent is moe.via.browser.ui.components.toolbar.NativePageToolbar) return dialog.anchoredTo(button)
+        return anchor(activity, button, dialog)
     }
 }

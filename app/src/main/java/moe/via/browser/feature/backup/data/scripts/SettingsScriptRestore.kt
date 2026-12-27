@@ -15,12 +15,12 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-/** The caller selects the actual local-file or cloud format; payload keys never select a format. */
+/** The caller selects the backup format. Payload keys never select a format. */
 internal class SettingsScriptRestore(private val context: Context) {
     fun restore(records: List<JSONObject>, files: Map<String, File>, kind: SettingsImportKind): Int {
         val count = when (kind) {
             SettingsImportKind.CURRENT_LINES -> restoreCurrent(records, files)
-            SettingsImportKind.LEGACY_CONF -> restoreCloud(records)
+            SettingsImportKind.LEGACY_CONF -> restoreLegacy(records)
         }
         if (count > 0) {
             NativeLog.debug(null, "download all scripts dependencies")
@@ -64,8 +64,8 @@ internal class SettingsScriptRestore(private val context: Context) {
         return count
     }
 
-    /** l9.h parses all converted cloud records before assigning timestamps eight milliseconds apart. */
-    private fun restoreCloud(records: List<JSONObject>): Int {
+    /** l9.h parses all converted records before assigning timestamps eight milliseconds apart. */
+    private fun restoreLegacy(records: List<JSONObject>): Int {
         val parsed = ArrayList<UserScript>()
         for (record in records) {
             val script = ScriptParser.parse(record.optString("pureCode"), record.optString("url").takeIf(String::isNotEmpty)) ?: continue

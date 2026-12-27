@@ -52,6 +52,7 @@ internal class WebDavRows(private val activity: Activity) : RecyclerView.Adapter
             }
         } else {
             renderer.bind(holder.itemView, row.value as SettingRow)
+            if (row.value is SettingRow.Section) return
             click(holder.itemView) {
                 val index = holder.bindingAdapterPosition
                 if (index != RecyclerView.NO_POSITION) renderer.activate(holder.itemView, rows[index].value as SettingRow)

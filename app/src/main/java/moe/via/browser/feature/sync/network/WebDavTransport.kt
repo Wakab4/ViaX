@@ -26,6 +26,7 @@ internal class WebDavTransport(
     profile: WebDavProfile, credentials: SyncCredentials, private val operation: SyncOperation
 ) {
     private val base = profile.baseUrl.toHttpUrl()
+    private val client = SyncHttp.client(base.isHttps && profile.trustSelfSigned)
     private val auth = HttpAuthentication(credentials.username, credentials.password, profile.digestAuth)
 
     fun exists(path: String, directory: Boolean = false): Boolean = request("HEAD", path).use {
@@ -33,7 +34,7 @@ internal class WebDavTransport(
             it.isSuccessful -> true
             it.code == 404 -> false
             directory && it.code == 405 -> true
-            else -> throw SyncNetworkException("HTTP ${it.code}", it.code)
+            else -> throw httpError(it.code)
         }
     }
     fun download(path: String): ByteArray {
@@ -61,7 +62,7 @@ internal class WebDavTransport(
         for (piece in path.substringBeforeLast('/', "").split('/').filter(String::isNotEmpty)) {
             current += "$piece/"
             if (!exists(current, directory = true)) request("MKCOL", current).use {
-                if (!it.isSuccessful && it.code != 405) throw SyncNetworkException("HTTP ${it.code}", it.code)
+                if (!it.isSuccessful && it.code != 405) throw httpError(it.code)
             }
         }
     }
@@ -75,7 +76,7 @@ internal class WebDavTransport(
             val builder = Request.Builder().url(url).method(method, bytes?.toRequestBody(mime.toMediaType()))
             for ((name, value) in headers) builder.header(name, value)
             auth.authorization(method, requestTarget, bytes ?: ByteArray(0))?.let { builder.header("Authorization", it) }
-            val response = SyncHttp.execute(SyncHttp.dav, builder.build(), operation)
+            val response = SyncHttp.execute(client, builder.build(), operation)
             if (response.code != 401 || attempt == 2) return response
             val finalUrl = response.request.url
             val sameOrigin = base.scheme == finalUrl.scheme && base.host == finalUrl.host && base.port == finalUrl.port
@@ -87,7 +88,23 @@ internal class WebDavTransport(
     }
     private fun target(path: String): HttpUrl = base.newBuilder().addPathSegments(path.trimStart('/')).build()
     private fun requireSuccess(response: Response) {
-        if (!response.isSuccessful) throw SyncNetworkException("HTTP ${response.code}", response.code)
+        if (!response.isSuccessful) throw httpError(response.code)
+    }
+
+    private fun httpError(status: Int): SyncNetworkException {
+        val label = when (status) {
+            401 -> R.string.ui_sync_auth_error
+            403 -> R.string.ui_sync_access_denied
+            404 -> R.string.ui_sync_remote_missing
+            405 -> R.string.ui_sync_method_error
+            413 -> R.string.ui_sync_size_limit
+            423 -> R.string.ui_sync_locked
+            429 -> R.string.ui_sync_rate_limit
+            507 -> R.string.ui_sync_storage_full
+            in 500..599 -> R.string.ui_sync_server_error
+            else -> R.string.ui_sync_network_error
+        }
+        return SyncNetworkException(AppStrings.getString(label) + " (HTTP $status)", status)
     }
 
     private fun parseProperties(bytes: ByteArray, target: HttpUrl): Long {

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.view.ContextMenu
 import android.webkit.WebView
 import moe.via.browser.browser.ui.contextmenu.image.ContextImageActions
+import moe.via.browser.browser.ui.contextmenu.image.ImageSearchProvider
 import moe.via.browser.browser.ui.contextmenu.generated.HistoryContextActions
 import moe.via.browser.browser.ui.contextmenu.generated.BookmarkContextActions
 import moe.via.browser.browser.ui.contextmenu.generated.GeneratedLinkContextEntries
@@ -108,7 +109,11 @@ class BrowserPageContextMenu(private val activity: Activity, private val host: H
     fun dispose() { if (!disposed) { disposed = true; dismiss(); bookmarks.dispose(); images.dispose(); dialogs.dispose(); message.close() } }
 
     private fun display(view: WebView, target: ContextMenuTarget, more: Boolean) {
-        val entries = ContextMenuEntries.forTarget(target, preferences.longMenuDisabled, more)
+        val hidden = preferences.longMenuDisabled
+        val providers = ImageSearchProvider.available(activity).filterNot { it.id in hidden }
+        val entries = ContextMenuEntries.forTarget(target, hidden, more).filterNot {
+            it == PageContextAction.IMAGE_SEARCH && providers.isEmpty()
+        }
         if (entries.isEmpty()) return
         current?.dismiss()
         val labels = entries.map { if (target.state.internalKind in setOf(1, 2, 3, 4, 5, 7, 11, 12)) GeneratedLinkContextEntries.label(activity, it) else it.label(activity) }
@@ -120,9 +125,11 @@ class BrowserPageContextMenu(private val activity: Activity, private val host: H
                 PageContextAction.IMAGE -> target.image?.let(host::viewImage)
                 PageContextAction.DOWNLOAD_IMAGE -> target.image?.let { host.downloadImage(view, it) }
                 PageContextAction.SAVE_IMAGE -> target.image?.let { images.save(view, it) }
+                PageContextAction.COPY_IMAGE -> target.image?.let { images.copy(view, it) }
+                PageContextAction.FREE_COPY -> selectText(view, target)
                 PageContextAction.SHARE_IMAGE -> target.image?.let { images.share(view, it) }
                 PageContextAction.SCAN_IMAGE -> target.image?.let { images.scan(view, it) }
-                PageContextAction.IMAGE_SEARCH -> target.image?.let { images.reverseSearch(it, target.point) }
+                PageContextAction.IMAGE_SEARCH -> target.image?.let { images.reverseSearch(it, target.point, providers) }
                 PageContextAction.IMAGE_MODE -> host.showImageMode()
                 PageContextAction.MARK_AD -> host.markAd()
                 PageContextAction.DELETE_HISTORY -> host.deleteHistoryLink(view, target.link.orEmpty())
@@ -144,6 +151,38 @@ class BrowserPageContextMenu(private val activity: Activity, private val host: H
                 PageContextAction.CUSTOMIZE -> host.customize()
             }
         }.anchoredAt(target.point.x, target.point.y))
+    }
+
+    private fun selectText(view: WebView, target: ContextMenuTarget) {
+        fun show(value: String?) {
+            if (disposed || !host.isCurrent(view) || view.url != target.pageUrl) return
+            val text = value?.trim()?.ifEmpty { null } ?: target.linkText ?: target.link ?: target.image ?: return
+            dialogs.show(BrowserDialog(activity, activity.getString(R.string.settings_context_free_copy), text)
+                .negative().positive(activity.getString(R.string.ref_download_action_copy)) { dialog ->
+                    val field = dialog.findViewById<android.widget.TextView>(R.id.dialog_message)
+                    val from = field.selectionStart
+                    val to = field.selectionEnd
+                    val selected = if (from >= 0 && to >= 0 && from != to) text.substring(minOf(from, to), maxOf(from, to)) else text
+                    copy(selected, activity.getString(R.string.ref_context_action_text_copied))
+                    true
+                })
+        }
+        if (!target.state.javaScriptEnabled || view.width == 0 || view.height == 0) return show(null)
+        val origin = IntArray(2)
+        view.getLocationOnScreen(origin)
+        val x = (target.point.x - origin[0]).toDouble() / view.width
+        val y = (target.point.y - origin[1]).toDouble() / view.height
+        view.evaluateJavascript("""(function() {
+            const viewport = window.visualViewport;
+            const x = viewport ? viewport.offsetLeft + viewport.width * $x : innerWidth * $x;
+            const y = viewport ? viewport.offsetTop + viewport.height * $y : innerHeight * $y;
+            let node = document.elementFromPoint(x,y);
+            while (node && node !== document.body) {
+                const text = (node.innerText || node.alt || '').trim();
+                if (text) return text.slice(0, 65536);
+                node = node.parentElement;
+            }
+        })()""") { raw -> show(runCatching { org.json.JSONTokener(raw).nextValue() as? String }.getOrNull()) }
     }
 
     private fun showInfo(target: ContextMenuTarget) {

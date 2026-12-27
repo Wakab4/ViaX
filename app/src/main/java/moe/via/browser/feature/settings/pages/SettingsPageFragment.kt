@@ -34,6 +34,10 @@ class SettingsPageFragment : SettingsRecordPage() {
     fun refreshSettings() { content?.render() }
     internal override fun consumeBack() = content?.consumeBack() == true
     internal override fun canNavigateBack() = content?.searching() != true
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (!hidden) refreshSettings()
+    }
     override fun onResume() { super.onResume(); refreshSettings() }
     override fun onDestroyView() { content?.close(); content = null; super.onDestroyView() }
 }

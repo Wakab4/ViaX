@@ -101,12 +101,13 @@ class SingleSiteController(private val activity: Activity, private val repositor
         })
     }
 
-    fun reset() {
+    fun reset(anchor: android.view.View) {
         if (closed) return
-        val dialog = BrowserDialog(activity, activity.getString(R.string.ref_site_editor_reset_title),
-            activity.getString(R.string.ref_site_editor_reset_message, draft.key))
-            .positive(activity.getString(R.string.ref_site_reset)) { draft.reset(); render(); true }
-            .negative(activity.getString(android.R.string.cancel))
+        val dialog = moe.via.browser.ui.dialog.FooterActionPopup.confirmation(activity, anchor,
+            activity.getString(R.string.ref_site_editor_reset_message, draft.key), activity.getString(R.string.ref_site_reset)) {
+            draft.reset()
+            render()
+        }
         resetDialog?.dismiss(); resetDialog = dialog
         scope.show(dialog) { if (resetDialog === dialog) resetDialog = null }
     }
@@ -124,18 +125,18 @@ class SingleSiteController(private val activity: Activity, private val repositor
 
     private fun sections() = listOf(
         R.string.ref_site_section_content to listOf(14 to SiteFeature.FONT_SIZE, 2 to SiteFeature.USER_AGENT,
-            3 to SiteFeature.DESKTOP, 4 to SiteFeature.IMAGES, 6 to SiteFeature.JAVASCRIPT),
-        R.string.ref_site_section_basic to listOf(5 to SiteFeature.ADBLOCK, 8 to SiteFeature.INCOGNITO),
+            3 to SiteFeature.DESKTOP, 4 to SiteFeature.IMAGES),
+        R.string.ref_site_section_basic to listOf(5 to SiteFeature.ADBLOCK),
         R.string.ref_site_section_permissions to listOf(11 to SiteFeature.MICROPHONE, 12 to SiteFeature.CAMERA,
             7 to SiteFeature.CLIPBOARD, 9 to SiteFeature.OPEN_APPS, 10 to SiteFeature.REDIRECTS, 13 to SiteFeature.LOCATION),
-        R.string.ref_site_section_advanced to listOf(15 to SiteFeature.BACK_CACHE))
+        R.string.ref_site_section_advanced to listOf(6 to SiteFeature.JAVASCRIPT, 15 to SiteFeature.BACK_CACHE))
 
     companion object {
         private val FEATURES = mapOf(14 to SiteFeature.FONT_SIZE, 2 to SiteFeature.USER_AGENT, 3 to SiteFeature.DESKTOP,
-            4 to SiteFeature.IMAGES, 6 to SiteFeature.JAVASCRIPT, 5 to SiteFeature.ADBLOCK, 8 to SiteFeature.INCOGNITO,
+            4 to SiteFeature.IMAGES, 6 to SiteFeature.JAVASCRIPT, 5 to SiteFeature.ADBLOCK,
             11 to SiteFeature.MICROPHONE, 12 to SiteFeature.CAMERA, 7 to SiteFeature.CLIPBOARD, 9 to SiteFeature.OPEN_APPS,
             10 to SiteFeature.REDIRECTS, 13 to SiteFeature.LOCATION, 15 to SiteFeature.BACK_CACHE)
-        private val BOOLEAN_CHOICES = setOf(SiteFeature.DESKTOP, SiteFeature.ADBLOCK, SiteFeature.INCOGNITO, SiteFeature.BACK_CACHE)
+        private val BOOLEAN_CHOICES = setOf(SiteFeature.DESKTOP, SiteFeature.ADBLOCK, SiteFeature.BACK_CACHE)
         private val PERMISSIONS = setOf(SiteFeature.CLIPBOARD, SiteFeature.OPEN_APPS, SiteFeature.CAMERA, SiteFeature.MICROPHONE, SiteFeature.LOCATION)
     }
 }

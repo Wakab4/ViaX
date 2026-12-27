@@ -15,8 +15,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.IvParameterSpec
 
 /** Local configuration only. AndroidKeyStore keeps installation keys out of exported settings. */
-internal class SyncCredentialCipher(context: Context, purpose: String) {
-    private val alias = context.applicationContext.packageName + ".SyncCredentials.$purpose.v1"
+internal class SyncCredentialCipher(context: Context) {
+    private val alias = context.applicationContext.packageName + ".SyncCredentials.WebDav.v1"
     fun encrypt(value: String, allowCreate: Boolean): String = synchronized(LOCK) {
         try {
             val key = key(allowCreate)

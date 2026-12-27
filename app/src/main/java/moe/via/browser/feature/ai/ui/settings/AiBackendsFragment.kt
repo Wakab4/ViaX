@@ -47,7 +47,7 @@ class AiBackendsFragment : AiRecordPage() {
         preferences.backendId = id; load()
     }
     private fun actions(anchor: View, id: String) {
-        dialogs.show(BrowserDialog(requireActivity()).items(listOf(getString(R.string.ref_search_page_edit), getString(R.string.ref_search_page_delete))) {
+        dialogs.show(BrowserDialog(requireActivity()).editDelete {
             if (it == 0) edit(id) else database({ repository.backends.delete(id) }) { if (id == selected) select(null) else load() }
         }.anchoredTo(anchor))
     }

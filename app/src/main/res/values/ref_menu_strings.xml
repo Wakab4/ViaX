@@ -24,7 +24,7 @@
     <string name="ref_menu_bookmark_added">Bookmark added</string>
     <string name="ref_menu_clear_data">Clear data</string>
     <string name="ref_menu_customize">Customize menu</string>
-    <string name="ref_menu_reset_message">Are you sure you want to proceed?</string>
+    <string name="ref_menu_reset_message">This will restore the default menu.</string>
     <string name="ref_menu_exit">Exit</string>
     <string name="ref_menu_favorite_added">Favorite added</string>
     <string name="ref_menu_orientation_system">System</string>

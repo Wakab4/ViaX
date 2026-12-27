@@ -1,11 +1,10 @@
-package moe.via.browser.feature.sync.sync
+package moe.via.browser.feature.backup.data
 
 import android.content.Context
 import android.util.Base64
 import moe.via.browser.feature.adblock.AdblockEngine
 import moe.via.browser.feature.adblock.CustomBlockRules
 import moe.via.browser.feature.adblock.FilterSubscriptions
-import moe.via.browser.feature.backup.data.BackupDataCodec
 import moe.via.browser.feature.backup.model.SettingsImportKind
 import moe.via.browser.feature.backup.model.BackupBookmarkRow
 import moe.via.browser.feature.backup.model.ImportMode
@@ -14,27 +13,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
 
-/** Legacy l9 cloud payloads, also usable by a user-selected legacy text backup. No network access. */
-class ViaCloudDataCodec(context: Context) : Closeable {
+/** Reads the text format written by LegacyBackupWriter from a user-selected local backup. */
+internal class LegacyBackupReader(context: Context) : Closeable {
     private val app = context.applicationContext
     private val codec = BackupDataCodec(app)
-
-    /** Values have Native Base64 wrapping and are URL-encoded by the cloud form caller. */
-    fun exportFields(): Map<String, String?> {
-        val bookmarks = codec.exportBookmarkRows().joinToString("\n") { row ->
-            JSONObject().put("title", row.title.orEmpty()).put("url", row.url.orEmpty()).put("folder", row.folder).put("order", row.order)
-                .put("updated_at", row.updatedAtSeconds).put("created_at", row.createdAtSeconds).toString()
-        }
-        val settings = codec.exportSettingValues(compact = true)
-        val rules = JSONObject()
-        CustomBlockRules(app).text().takeIf { it.isNotEmpty() && it.length <= 30720 }?.let { rules.put("custom", it) }
-        FilterSubscriptions(app).use { subscriptions ->
-            val list = subscriptions.all()
-            if (list.isNotEmpty()) rules.put("subscribed", list.joinToString("\n", postfix = "\n") { JSONObject().put("url", it.url).toString() })
-        }
-        return linkedMapOf("adrules" to if (rules.length() == 0) "" else encode(rules.toString()),
-            "bookmark" to encode(bookmarks), "settings" to encode(settings.toString()), "other" to "")
-    }
 
     fun importText(text: String): Int {
         val payload = JSONObject(text)
@@ -125,6 +107,5 @@ class ViaCloudDataCodec(context: Context) : Closeable {
         val parsed = ScriptParser.parse(script) ?: return null
         return JSONObject().put("scriptId", parsed.key).put("enabled", item.optInt("flag") and 1 == 0).put("pureCode", script)
     }
-    private fun encode(value: String) = if (value.isEmpty()) "" else Base64.encodeToString(value.trim().toByteArray(Charsets.UTF_8), Base64.DEFAULT)
     private fun decode(value: String) = Base64.decode(value, Base64.DEFAULT).toString(Charsets.UTF_8)
 }

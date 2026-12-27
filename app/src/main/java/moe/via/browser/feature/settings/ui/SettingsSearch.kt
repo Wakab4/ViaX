@@ -2,12 +2,17 @@ package moe.via.browser.feature.settings.ui
 
 import moe.via.browser.R
 import moe.via.browser.feature.ai.ui.settings.AiSettingsEntry
+import moe.via.browser.feature.home.ui.customize.DesignPage
+import moe.via.browser.feature.home.ui.customize.HomeCustomizeEntry
 import moe.via.browser.feature.reader.ui.ReaderSettingsEntry
 import moe.via.browser.feature.search.ui.settings.SearchSettingsEntry
 import moe.via.browser.feature.site.SiteFeature
 import moe.via.browser.feature.site.ui.SiteSettingsNavigation
 import moe.via.browser.feature.site.ui.common.NativeSiteTexts
 import moe.via.browser.feature.adblock.ui.AdblockNavigation
+import moe.via.browser.feature.sync.ui.SyncSettingsEntry
+import moe.via.browser.feature.passwords.ui.PasswordSettingsEntry
+import moe.via.browser.feature.scripts.ui.ScriptNavigation
 import moe.via.browser.feature.settings.SettingRow
 import moe.via.browser.feature.settings.SettingsItem
 import moe.via.browser.feature.settings.SettingsRoute
@@ -67,9 +72,7 @@ internal class SettingsSearch(
             activity.getString(R.string.ref_menu_clear_data) to "$cache $cookies",
             activity.getString(R.string.ref_ua_title) to "UA User Agent",
             activity.getString(R.string.settings_fingerprint_protection) to "Fingerprinting Canvas WebGL Web Audio",
-            activity.getString(R.string.settings_video_gestures) to listOf(R.string.settings_video_seek,
-                R.string.settings_video_hold, R.string.settings_video_volume, R.string.settings_video_brightness)
-                .joinToString(" ") { activity.getString(it) },
+            activity.getString(R.string.settings_video_page) to "Video gestures",
         )
         fun addPage(route: SettingsRoute, vararg parents: SettingsRoute) {
             val path = (parents.toList() + listOfNotNull(route.takeUnless { it == SettingsRoute.ROOT }))
@@ -115,6 +118,7 @@ internal class SettingsSearch(
         addPage(SettingsRoute.NIGHT, SettingsRoute.GENERAL)
         addPage(SettingsRoute.TOOLBAR, SettingsRoute.GENERAL)
         addPage(SettingsRoute.OPERATIONS, SettingsRoute.GENERAL)
+        addPage(SettingsRoute.VIDEO_GESTURES, SettingsRoute.GENERAL, SettingsRoute.OPERATIONS)
         addPage(SettingsRoute.KEYBOARD, SettingsRoute.GENERAL, SettingsRoute.OPERATIONS)
         addPage(SettingsRoute.LONG_PRESS_MENU, SettingsRoute.GENERAL)
         if (labsEnabled) addPage(SettingsRoute.LABS)
@@ -128,9 +132,24 @@ internal class SettingsSearch(
             open(SettingsRoute.PROXY, null)
         }
         val general = activity.getString(R.string.settings_general)
+        addFields("$general → ${activity.getString(R.string.settings_sync)}", R.string.ref_sync_page_webdav,
+            R.string.ref_sync_page_automatic, R.string.ref_sync_page_data, R.string.ref_sync_page_manual) {
+            SyncSettingsEntry.open(activity)
+        }
+        addFields("$general → ${activity.getString(R.string.ref_password_csv_settings_title)}",
+            R.string.ref_password_csv_save_prompt, R.string.ref_password_csv_saved, R.string.ref_password_csv_exceptions,
+            R.string.ref_password_csv_import, R.string.ref_password_csv_export) { PasswordSettingsEntry.open(activity) }
+        addFields(activity.getString(R.string.ref_menu_scripts), R.string.ref_script_popup_global,
+            R.string.ref_script_popup_auto_update, R.string.ref_script_page_add) { ScriptNavigation.manager(activity) }
+        addFields("$general → ${activity.getString(R.string.ref_ua_title)}", R.string.ref_ua_desktop_title) {
+            open(SettingsRoute.USER_AGENT, null)
+        }
+        val operationPath = "$general → ${activity.getString(R.string.settings_operations)}"
+        addFields(operationPath, R.string.settings_toolbar_label) { open(SettingsRoute.OPERATIONS, null) }
+        addFields(operationPath, R.string.settings_floating_button, terms = "floating button") { open(SettingsRoute.OPERATIONS, null) }
         val sites = "$general → ${activity.getString(R.string.ref_site_editor_title)}"
         for (feature in SiteFeature.entries) {
-            if (feature == SiteFeature.THIRD_PARTY_COOKIES || feature == SiteFeature.INCOGNITO) continue
+            if (feature == SiteFeature.THIRD_PARTY_COOKIES || feature == SiteFeature.INCOGNITO || feature == SiteFeature.VIBRATION) continue
             val title = activity.getString(NativeSiteTexts.titleResource(feature))
             add(Result(title, sites, "") { SiteSettingsNavigation.open(activity, target = feature) })
         }
@@ -144,8 +163,7 @@ internal class SettingsSearch(
             AdblockNavigation.settings(activity)
         }
         addFields("$general → ${activity.getString(R.string.ref_search_page_title)}",
-            R.string.ref_search_page_engines, R.string.ref_search_page_suggestions, R.string.ref_search_page_toolbar,
-            R.string.settings_search_position) {
+            R.string.ref_search_page_engines, R.string.ref_search_page_suggestions, R.string.ref_search_page_toolbar) {
             SearchSettingsEntry.open(activity)
         }
         addFields("$general → ${activity.getString(R.string.ref_ai_page_settings)}",
@@ -155,6 +173,13 @@ internal class SettingsSearch(
         addFields("$general → ${activity.getString(R.string.ref_reader_settings_title)}",
             R.string.ref_reader_settings_font_size, R.string.ref_reader_settings_confirmation, R.string.ref_reader_settings_css) {
             ReaderSettingsEntry.open(activity)
+        }
+        val customize = activity.getString(R.string.ref_home_design_title)
+        val advanced = "$customize → ${activity.getString(R.string.ref_home_design_advanced)}"
+        for ((id, label) in listOf(5 to R.string.settings_search_position, 3 to R.string.ref_home_tool_search_effect,
+            1 to R.string.ref_home_tool_search_part, 0 to R.string.ref_home_tool_css, 2 to R.string.ref_home_tool_clear_icons,
+            4 to R.string.ref_home_tool_reset)) {
+            addFields(advanced, label) { HomeCustomizeEntry.open(activity, DesignPage.ADVANCED, id) }
         }
     }
 

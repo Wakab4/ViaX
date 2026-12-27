@@ -46,6 +46,9 @@ class HomeCustomizeFragment : RecordPageFragment() {
         model.cache.observe(viewLifecycleOwner) { preview?.clearCache() }
         model.close.observe(viewLifecycleOwner) { selected = null; workspace?.showPage(null) }
         preview?.postBackground()
+        if (savedInstanceState == null) arguments?.getString(HomeCustomizeEntry.INITIAL_PAGE)?.let {
+            selectPage(DesignPage.valueOf(it))
+        }
     }
     private fun selectPage(page: DesignPage) {
         if (page == selected) { selected = null; workspace?.showPage(null); workspace?.clearSelection() }

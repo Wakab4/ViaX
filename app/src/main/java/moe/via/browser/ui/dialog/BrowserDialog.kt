@@ -69,12 +69,21 @@ class BrowserDialog(private val activity: Activity, title: CharSequence? = null,
     fun neutral(label: CharSequence, action: (BrowserDialog) -> Boolean = { true }): BrowserDialog = button(R.id.dialog_neutral, label, action)
     val selectedIndices get() = choices?.selection.orEmpty()
     fun items(labels: List<CharSequence>, action: (Int) -> Unit): BrowserDialog = configureChoices(labels, DialogChoiceMode.ACTION, emptySet(), action)
+    fun iconItems(labels: List<CharSequence>, icons: List<Int>, destructive: Set<Int> = emptySet(),
+        action: (Int) -> Unit): BrowserDialog {
+        require(labels.size == icons.size)
+        return configureChoices(labels, DialogChoiceMode.ACTION, emptySet(), action, icons, destructive)
+    }
+    fun editDelete(action: (Int) -> Unit): BrowserDialog = iconItems(
+        listOf(activity.getString(R.string.ref_search_page_edit), activity.getString(R.string.ref_search_page_delete)),
+        listOf(R.drawable.ref_skin_edit, R.drawable.ref_ic_menu_delete), setOf(1), action)
     fun singleChoice(labels: List<CharSequence>, selected: Int, highlighted: Boolean = false, action: ((Int) -> Unit)? = null): BrowserDialog =
         configureChoices(labels, if (highlighted) DialogChoiceMode.HIGHLIGHT_SINGLE else DialogChoiceMode.SINGLE, setOf(selected), action)
     fun multipleChoice(labels: List<CharSequence>, selected: Set<Int>, highlighted: Boolean = false): BrowserDialog =
         configureChoices(labels, if (highlighted) DialogChoiceMode.HIGHLIGHT_MULTIPLE else DialogChoiceMode.MULTIPLE, selected, null)
-    private fun configureChoices(labels: List<CharSequence>, mode: DialogChoiceMode, selected: Set<Int>, action: ((Int) -> Unit)?): BrowserDialog {
-        val adapter = DialogChoices(activity, labels, mode, selected, messageView.visibility == View.VISIBLE)
+    private fun configureChoices(labels: List<CharSequence>, mode: DialogChoiceMode, selected: Set<Int>, action: ((Int) -> Unit)?,
+        icons: List<Int> = emptyList(), destructive: Set<Int> = emptySet()): BrowserDialog {
+        val adapter = DialogChoices(activity, labels, mode, selected, messageView.visibility == View.VISIBLE, icons, destructive)
         choices = adapter; list.adapter = adapter; list.visibility = if (labels.isEmpty()) View.GONE else View.VISIBLE
         list.setOnItemClickListener { _, _, index, _ ->
             adapter.select(index)
@@ -87,6 +96,10 @@ class BrowserDialog(private val activity: Activity, title: CharSequence? = null,
     fun widthDp(value: Int): BrowserDialog { require(value > 0); fixedWidthDp = value; return this }
     fun anchoredTo(view: View): BrowserDialog {
         val location = IntArray(2); view.getLocationOnScreen(location)
+        if (view.parent is moe.via.browser.ui.components.toolbar.NativePageToolbar) {
+            val end = if (view.layoutDirection == View.LAYOUT_DIRECTION_RTL) location[0] else location[0] + view.width
+            return widthDp(256).anchoredAt(end, location[1] + activity.dp(10))
+        }
         return anchoredAt(location[0] + view.width, location[1] + view.height / 2)
     }
     private fun button(id: Int, label: CharSequence, action: (BrowserDialog) -> Boolean): BrowserDialog {

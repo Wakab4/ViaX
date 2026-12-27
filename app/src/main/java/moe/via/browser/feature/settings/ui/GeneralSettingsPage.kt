@@ -13,6 +13,8 @@ import moe.via.browser.browser.ui.menu.customize.MenuCustomizationEntry
 import moe.via.browser.feature.passwords.ui.PasswordSettingsEntry
 import moe.via.browser.feature.reader.ui.ReaderSettingsEntry
 import moe.via.browser.feature.search.ui.settings.SearchSettingsEntry
+import moe.via.browser.feature.useragent.data.UserAgentRepository
+import moe.via.browser.feature.useragent.ui.UserAgentLabels
 import moe.via.browser.feature.settings.SettingsItem
 import moe.via.browser.feature.settings.SettingsRoute
 import moe.via.browser.feature.site.ui.SiteSettingsNavigation
@@ -51,7 +53,7 @@ internal class GeneralSettingsPage(private val host: SettingsHost) {
             SettingsItem.section(host.text(R.string.settings_group_webpages)),
             SettingsItem.link(5, host.text(R.string.ref_site_editor_title)) { SiteSettingsNavigation.open(activity) },
             SettingsItem.link(4, host.text(R.string.ref_adblock_page_title)) { AdblockNavigation.settings(activity) },
-            link(2, host.text(R.string.ref_ua_title), SettingsRoute.USER_AGENT),
+            link(2, host.text(R.string.ref_ua_title), SettingsRoute.USER_AGENT, agentLabel()),
 
             SettingsItem.section(host.text(R.string.settings_group_tools)),
             SettingsItem.link(14, host.text(R.string.ref_download_directory_title), DownloadDirectories(activity).summary()) { command(SettingsCommand.DOWNLOAD_DIRECTORY) },
@@ -68,6 +70,13 @@ internal class GeneralSettingsPage(private val host: SettingsHost) {
             SettingsItem.link(3, host.text(R.string.ref_menu_clear_data)) { command(SettingsCommand.CLEAR_DATA) },
             SettingsItem.link(18, host.text(R.string.settings_clear_exit)) { command(SettingsCommand.EXIT_CLEAR) },
         )
+    }
+    private fun agentLabel(): String {
+        val id = prefs.userAgentId
+        if (id == 0) return host.text(R.string.ref_site_ua_default)
+        return UserAgentRepository(activity).use { agents ->
+            agents.get(id)?.let { UserAgentLabels.label(activity, it) }.orEmpty()
+        }
     }
     private fun homepageLabel(url: String) = when (url) {
         "about:home" -> host.text(R.string.ref_font_default); "about:blank" -> host.text(R.string.ref_blank_page_title); "about:bookmarks" -> host.text(R.string.ref_menu_bookmarks); else -> url

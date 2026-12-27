@@ -21,6 +21,7 @@ data class HomepageConfig(
     val isLogoBold: Boolean,
     val isLogoItalic: Boolean,
     val searchBarEnabled: Boolean,
+    val searchOnHomepage: Boolean,
     val searchBarRadius: Int,
     val searchBarAlpha: Float,
     val searchBarStrokeWidth: Int,
@@ -47,7 +48,7 @@ data class HomepageConfig(
                 design.general.blur, width, height, (minOf(width, height) / 2f * (favorite.radius / 100f)).toInt(),
                 favorite.colorDisabled, favorite.iconDisabled, defaultLogoPath, logo.width, logoHeight,
                 (maxOf(logo.width, logoHeight) / 2f * (logo.radius / 100f)).toInt(), logo.fontSize, logo.bold, logo.italic,
-                !design.general.searchPartHidden, if (search.line) 0 else (search.radius / 100f * (search.strokeWidth + 23f)).toInt(),
+                !design.general.searchPartHidden, design.general.searchOnHomepage, if (search.line) 0 else (search.radius / 100f * (search.strokeWidth + 23f)).toInt(),
                 if (search.line) 0f else search.opacity / 100f, search.strokeWidth, search.strokeOpacity / 100f,
                 search.line, light, additionalStyleSheet
             )

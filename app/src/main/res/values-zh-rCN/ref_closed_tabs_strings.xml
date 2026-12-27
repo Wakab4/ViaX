@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ref_closed_tabs_title">关闭的标签页</string>
+    <string name="ref_closed_tabs_title">已关闭的标签页</string>
     <string name="ref_closed_tabs_background">后台打开</string>
     <string name="ref_closed_tabs_foreground">新标签打开</string>
     <string name="ref_closed_tabs_delete">删除</string>

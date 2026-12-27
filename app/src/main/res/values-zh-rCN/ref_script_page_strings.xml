@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ref_script_page_editor_hint">代码 (JavaScript)</string>
-    <string name="ref_script_page_add">添加脚本</string>
+    <string name="ref_script_page_add">新建脚本</string>
     <string name="ref_script_page_help">帮助</string>
     <string name="ref_script_page_help_content">&lt;b&gt;Metadata 块&lt;/b&gt;&lt;br /&gt; Metadata 必须使用如下格式:&lt;br /&gt; &lt;tt&gt; // ==UserScript==&lt;br /&gt; // @key value&lt;br /&gt; // ==/UserScript== &lt;/tt&gt; &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@name&lt;/tt&gt;&lt;/b&gt;：脚本名称。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@namespace&lt;/tt&gt;&lt;/b&gt;：&lt;tt&gt;@namespace&lt;/tt&gt; 和 &lt;tt&gt;@name&lt;/tt&gt; 是脚本的唯一 ID。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@match/@exclude-match&lt;/tt&gt;&lt;/b&gt;：定义了脚本的作用域。推荐使用 &lt;tt&gt;@match&lt;/tt&gt; 而不是 &lt;tt&gt;@include&lt;/tt&gt;。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@include/@exclude&lt;/tt&gt;&lt;/b&gt;：旧版本中定义作用域的方式。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@version&lt;/tt&gt;&lt;/b&gt;：脚本版本。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@description&lt;/tt&gt;&lt;/b&gt;：脚本描述。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@author&lt;/tt&gt;&lt;/b&gt;：脚本作者。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@require&lt;/tt&gt;&lt;/b&gt;：脚本的前置依赖，例如： &lt;br /&gt;&lt;tt&gt;// @require https://my.cdn.com/jquery.js&lt;/tt&gt;。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@run-at&lt;/tt&gt;&lt;/b&gt;：脚本的运行时机。 &lt;tt&gt;document-start&lt;/tt&gt; 用于在页面 DOM 加载前注入脚本， &lt;tt&gt;document-end&lt;/tt&gt; 用于在页面 DOM 加载完成后注入脚本， &lt;tt&gt;document-idle&lt;/tt&gt; 用于在页面空闲后注入脚本。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@grant&lt;/tt&gt;&lt;/b&gt;：定义脚本所使用和应被授权的特殊 GM_* API。&lt;br /&gt; &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@downloadURL&lt;/tt&gt;&lt;/b&gt;：脚本的下载地址。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@supportURL&lt;/tt&gt;&lt;/b&gt;：脚本的支持地址。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;&lt;tt&gt;@homepageURL&lt;/tt&gt;&lt;/b&gt;：脚本的主页。 &lt;br /&gt;&lt;br /&gt; &lt;b&gt;GM_* API&lt;/b&gt;&lt;br /&gt; &lt;tt&gt;GM_*&lt;/tt&gt; 是一组 Via 提供的特殊 API 集合。当前支持的特殊 API 包括：&lt;br/&gt; &lt;tt&gt;GM_getValue/GM_setValue/GM_deleteValue/GM_listValues/GM_getResourceText/GM_getResourceURL/GM_addElement/GM_addStyle/GM_setClipboard/GM_xmlhttpRequest/GM_download/GM_registerMenuCommand/GM_unregisterMenuCommand&lt;/tt&gt;. &lt;br /&gt;&lt;br /&gt; &lt;b&gt;匹配&lt;/b&gt;&lt;br /&gt; &lt;tt&gt;@match&lt;/tt&gt; 定义了脚本生效的作用域。 &lt;tt&gt;@exclude-match&lt;/tt&gt; 定义了脚本不应生效的作用域，类似 &lt;tt&gt;@exclude&lt;/tt&gt;。 &lt;br /&gt;&lt;br /&gt; 例如:&lt;br /&gt; &lt;tt&gt; // @match https://www.google.com/something &lt;br /&gt; // @match https://www.google.com/any/* &lt;br /&gt; // @exclude-match https://www.google.com/any/not_me &lt;/tt&gt; &lt;br /&gt;&lt;br /&gt;</string>
     <string name="ref_script_page_more">了解更多</string>
@@ -24,7 +24,7 @@
     <string name="ref_script_page_import">导入脚本</string>
     <string name="ref_script_page_homepage">主页</string>
     <string name="ref_script_page_copy_link">复制链接</string>
-    <string name="ref_script_page_delete_message">你确定删除 %1$s 吗？</string>
+    <string name="ref_script_page_delete_message">这将删除 %1$s。</string>
     <string name="ref_script_page_update_one">你确认更新 %1$s 吗？</string>
     <string name="ref_script_page_info_name">名称</string>
     <string name="ref_script_page_info_version">版本</string>

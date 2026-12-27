@@ -74,7 +74,12 @@ abstract class RecordPageFragment : NativePageFragment() {
     }
     override fun onResume() { super.onResume(); updateSystemBack() }
     override fun onPause() { systemBack?.isEnabled = false; super.onPause() }
-    override fun onHiddenChanged(hidden: Boolean) { super.onHiddenChanged(hidden); updateSystemBack() }
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        updateSystemBack()
+        // A pop can notify us before the outgoing fragment's transition makes our view visible.
+        if (!hidden) view?.post { updateSystemBack() }
+    }
     override fun onDestroyView() {
         systemBack = null
         dragLayout?.close(); dragLayout = null; reveal?.close(); reveal = null

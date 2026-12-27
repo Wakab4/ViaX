@@ -1,6 +1,9 @@
 package moe.via.browser.ui.components
 
 import android.app.Activity
+import moe.via.browser.R
+import moe.via.browser.ui.dialog.FooterActionPopup
+import moe.via.browser.ui.theme.ThemedActivity
 import android.view.View
 import android.widget.ImageView
 import android.widget.FrameLayout
@@ -47,4 +50,14 @@ class PageScaffold(private val activity: Activity, title: String, onBack: () -> 
         (view.parent as? ViewGroup)?.removeView(view)
         contentHost.addView(view, FrameLayout.LayoutParams(-1, -1))
     }
+}
+
+internal fun PageScaffold.addResetAction(message: Int, reset: () -> Unit) {
+    val activity = root.context as ThemedActivity
+    val label = activity.getString(R.string.ref_menu_reset)
+    lateinit var button: TextView
+    button = toolbar.addTextAction(label) {
+        activity.dialogScope.show(FooterActionPopup.confirmation(activity, button, activity.getString(message), label, confirmed = reset))
+    }
+    button.setTextColor(activity.getColor(R.color.dialog_destructive))
 }

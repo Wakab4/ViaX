@@ -24,7 +24,7 @@
     <string name="ref_script_page_import">Import script from file</string>
     <string name="ref_script_page_homepage">Homepage</string>
     <string name="ref_script_page_copy_link">Copy link</string>
-    <string name="ref_script_page_delete_message">Are you sure you want to delete %1$s?</string>
+    <string name="ref_script_page_delete_message">This will delete %1$s.</string>
     <string name="ref_script_page_update_one">Are you sure you want to update %1$s?</string>
     <string name="ref_script_page_info_name">Name</string>
     <string name="ref_script_page_info_version">Version</string>

@@ -13,9 +13,9 @@ internal class NativeSkinIcons(private val context: Context) {
 
     fun resolve(resource: Int, key: String? = null): Drawable? {
         if (!key.isNullOrEmpty()) return store.resolve(key)
-        if (resource == R.drawable.page_navigation_back) return store.resolve("ic_back")
         val name = context.resources.getResourceEntryName(resource)
-        return if (name.startsWith("ref_ic_")) store.resolve(name.removePrefix("ref_")) else null
+        val keyName = if (name.startsWith("ref_ic_")) name.removePrefix("ref_") else SkinIconCatalog.name(resource)
+        return keyName?.let(store::resolve)
     }
 
     companion object {

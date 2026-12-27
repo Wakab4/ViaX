@@ -7,7 +7,7 @@
     <string name="ref_site_section_content">内容</string>
     <string name="ref_site_section_permissions">权限</string>
     <string name="ref_site_editor_enable">启用 \"%1$s\" 的网站设定</string>
-    <string name="ref_site_editor_reset_message">你确定重置 %1$s 的网站设定吗？</string>
+    <string name="ref_site_editor_reset_message">这将重置 %1$s 的站点设定。</string>
     <string name="ref_page_font_site_hint">仅对当前网站生效</string>
     <string name="ref_site_section_advanced">高级</string>
     <string name="ref_site_editor_title">网站设定</string>

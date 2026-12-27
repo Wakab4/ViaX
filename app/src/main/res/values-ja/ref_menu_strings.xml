@@ -23,7 +23,7 @@
     <string name="ref_menu_bookmark_added">ブックマーク追加済み</string>
     <string name="ref_menu_clear_data">プライベートデータの消去</string>
     <string name="ref_menu_customize">メニューのカスタマイズ</string>
-    <string name="ref_menu_reset_message">よろしいですか？</string>
+    <string name="ref_menu_reset_message">メニューを初期状態に戻します。</string>
     <string name="ref_menu_exit">終了</string>
     <string name="ref_menu_favorite_added">お気に入りに追加しました</string>
     <string name="ref_menu_orientation_system">システム設定</string>

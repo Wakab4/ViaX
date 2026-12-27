@@ -60,6 +60,12 @@ class HomeDesignToolsFragment : NativePageFragment() {
         }
         if (page == DesignPage.BACKGROUND && model.preferences.backgroundPath.isNullOrEmpty()) showPalette(deferred = true) else refresh()
         panel?.focusTools()
+        val args = owner.arguments
+        if (savedInstanceState == null && args?.getString(HomeCustomizeEntry.INITIAL_PAGE) == page.name) {
+            val target = args.getInt(HomeCustomizeEntry.INITIAL_TOOL, -1)
+            args.remove(HomeCustomizeEntry.INITIAL_TOOL)
+            if (target >= 0) panel?.reveal(tools!!.tools().indexOfFirst { it.id == target })
+        }
     }
 
     internal fun refresh() {

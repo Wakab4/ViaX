@@ -36,7 +36,7 @@ internal class SettingsRuntimeActions(private val activity: ThemedActivity, priv
     private val documentsDelegate = lazy { LibraryDocuments(activity, library, BrowserExecutors.persistence, changed, launchDocument) }
     private val documents by documentsDelegate
     private val backupDelegate = lazy { BackupController(activity, launchDocument, askPermissions, onImported = changed, legacyImport = { text ->
-        moe.via.browser.feature.sync.sync.ViaCloudDataCodec(app).use { it.importText(text) }
+        moe.via.browser.feature.backup.data.LegacyBackupReader(app).use { it.importText(text) }
     }) }
     private val backup by backupDelegate
 

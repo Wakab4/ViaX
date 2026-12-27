@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ref_closed_tabs_title">最近關閉的分頁</string>
+    <string name="ref_closed_tabs_title">已關閉的分頁</string>
     <string name="ref_closed_tabs_background">背景開啟</string>
     <string name="ref_closed_tabs_foreground">開啟新視窗</string>
     <string name="ref_closed_tabs_delete">刪除</string>

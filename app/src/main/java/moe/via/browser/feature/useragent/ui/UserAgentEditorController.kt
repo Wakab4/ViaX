@@ -68,8 +68,8 @@ internal class UserAgentEditorController(private val activity: FragmentActivity,
         captureDraft()
         if (unchanged()) { done(null); return }
         val (name, value) = normalized()
-        if (name.isEmpty()) { messages.show(activity.getString(R.string.ref_ua_empty_name)); return }
-        if (value.isEmpty()) { messages.show(activity.getString(R.string.ref_ua_empty_value)); return }
+        if (name.isEmpty()) { moe.via.browser.ui.editor.NativeFieldFeedback.required(content.name); return }
+        if (value.isEmpty()) { moe.via.browser.ui.editor.NativeFieldFeedback.required(content.value); return }
         operation.save(name, value)
     }
     fun back(): Boolean {

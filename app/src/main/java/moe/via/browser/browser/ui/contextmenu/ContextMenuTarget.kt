@@ -42,6 +42,7 @@ internal enum class PageContextAction(val nativeId: Int, private val labelResour
     COPY_TEXT(29, R.string.settings_context_copy_link_text), SHARE_LINK(31, R.string.ref_menu_share),
     SORT_FAVORITES(32, labelResource = R.string.ref_favorite_context_sort), SHARE_IMAGE(33, R.string.settings_context_share_image),
     SCAN_IMAGE(34, R.string.ref_menu_scan), MORE(36, R.string.settings_context_more), CUSTOMIZE(37, R.string.ref_menu_customize),
-    DOWNLOAD_IMAGE(38, R.string.settings_context_download_image);
+    FREE_COPY(35, R.string.settings_context_free_copy),
+    DOWNLOAD_IMAGE(38, R.string.settings_context_download_image), COPY_IMAGE(39, R.string.settings_context_copy_image);
     fun label(context: Context) = context.getString(labelResource)
 }

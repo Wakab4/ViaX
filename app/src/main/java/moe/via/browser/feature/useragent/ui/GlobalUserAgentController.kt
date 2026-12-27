@@ -45,9 +45,7 @@ class GlobalUserAgentController(private val activity: Activity, private val repo
         radios.submit(choices, selectedId)
         val desktop = choices.firstOrNull { it.id == settings.preferences.desktopUserAgentId }
         footer.submit(listOf(NativeSiteRow.Section(0, activity.getString(R.string.ref_ua_advanced)),
-            NativeSiteRow.Link(1, activity.getString(R.string.ref_ua_desktop_title), desktop?.let { UserAgentLabels.label(activity, it) }),
-            NativeSiteRow.Toggle(2, activity.getString(R.string.ref_ua_reduction_title), settings.preferences.simplifyUserAgent,
-                detail = activity.getString(R.string.ref_ua_reduction_detail))))
+            NativeSiteRow.Link(1, activity.getString(R.string.ref_ua_desktop_title), desktop?.let { UserAgentLabels.label(activity, it) })))
     }
     fun create() { if (!closed) edit(0) }
     private fun select(position: Int) {
@@ -57,8 +55,7 @@ class GlobalUserAgentController(private val activity: Activity, private val repo
     }
     private fun footerClicked(row: NativeSiteRow) {
         if (closed) return
-        if (row is NativeSiteRow.Toggle) { preferences.reduction(!row.checked); render() }
-        else if (row is NativeSiteRow.Link) {
+        if (row is NativeSiteRow.Link) {
             val values = choices.filter { it.id >= 0 || it.id in -5..-3 }
             show(BrowserDialog(activity, activity.getString(R.string.ref_ua_desktop_title)).singleChoice(
                 values.map { UserAgentLabels.label(activity, it) },
@@ -70,7 +67,7 @@ class GlobalUserAgentController(private val activity: Activity, private val repo
     }
     private fun menu(anchor: View, position: Int, agent: UserAgent) {
         if (closed) return
-        show(BrowserDialog(activity).items(listOf(activity.getString(R.string.ref_ua_edit), activity.getString(R.string.ref_ua_delete))) {
+        show(BrowserDialog(activity).editDelete {
             if (!closed) if (it == 0) edit(agent.id) else {
                 if (selectedId == agent.id) { choices.firstOrNull { choice -> choice.id == 0 }?.let(preferences::global); selectedId = 0 }
                 repository.delete(agent.id)

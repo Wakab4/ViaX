@@ -50,17 +50,24 @@ class PasswordListFragment : PasswordRecordPage() {
         if (rows.selecting) { rows.select(position, position !in rows.selected); footer() }
         else authentication.authenticate(getString(R.string.ref_password_page_view), getString(R.string.ref_password_page_view_description), { edit(entry.id) })
     }
+    private fun deleteMessage(entry: PasswordEntry) = getString(R.string.settings_password_delete_entry, entry.name,
+        entry.username.ifBlank { getString(R.string.settings_no_username) })
+
     private fun held(anchor: View, position: Int): Boolean {
         val rows = adapter!!; val entry = rows.entry(position) ?: return false
         if (rows.selecting) { range?.start(position); return true }
-        dialogs.show(BrowserDialog(requireActivity()).items(listOf(getString(R.string.ref_password_page_copy_username), getString(R.string.ref_password_page_copy_password), getString(R.string.ref_search_page_delete))) { action ->
+        dialogs.show(BrowserDialog(requireActivity()).iconItems(
+            listOf(getString(R.string.ref_password_page_copy_username), getString(R.string.ref_password_page_copy_password), getString(R.string.ref_search_page_delete)),
+            listOf(R.drawable.ref_action_copy, R.drawable.ref_skin_passwords, R.drawable.ref_ic_menu_delete), setOf(2)) { action ->
             when (action) {
                 0 -> { PasswordClipboard.copy(requireContext(), entry.username, false); message(getString(R.string.ref_password_page_copied)) }
                 1 -> authentication.authenticate(getString(R.string.ref_password_page_copy_password), getString(R.string.ref_password_page_copy_description), {
                     database({ repository.decrypt(entry.id) }) { credential -> if (credential != null) { PasswordClipboard.copy(requireContext(), credential.password, true); message(getString(R.string.ref_password_page_copied)) } }
                 })
-                2 -> dialogs.show(BrowserDialog(requireActivity(), getString(R.string.ref_search_page_delete), getString(R.string.ref_password_page_delete_one, entry.username))
-                    .positive(getString(android.R.string.ok)) { if (repository.delete(entry.id)) load(""); true }.negative())
+                2 -> dialogs.show(moe.via.browser.ui.dialog.FooterActionPopup.confirmation(requireActivity(), anchor,
+                    deleteMessage(entry), getString(R.string.ref_search_page_delete)) {
+                    if (repository.delete(entry.id)) load(content?.search?.text?.toString().orEmpty())
+                })
             }
         }.anchoredTo(anchor))
         return false
@@ -74,7 +81,7 @@ class PasswordListFragment : PasswordRecordPage() {
     private fun deleteSelected() {
         val rows = adapter!!; val positions = rows.selected.toSet()
         if (!rows.selecting || positions.isEmpty()) return
-        val text = if (positions.size == 1) getString(R.string.ref_password_page_delete_one, rows.entry(positions.first())!!.username)
+        val text = if (positions.size == 1) deleteMessage(rows.entry(positions.first())!!)
             else getString(R.string.ref_password_page_delete_many, positions.size)
         dialogs.show(BrowserDialog(requireActivity(), getString(R.string.ref_search_page_delete), text).positive(getString(android.R.string.ok)) {
             val remaining = ArrayList<PasswordEntry>(); var deleted = 0

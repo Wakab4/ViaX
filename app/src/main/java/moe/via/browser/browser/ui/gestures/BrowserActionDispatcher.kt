@@ -21,12 +21,14 @@ class BrowserActionDispatcher(private val host: Host) {
         fun bookmarks(dialog: Boolean)
         fun history()
         fun settings()
+        fun showTabs()
         fun perform(action: MenuAction)
     }
     fun execute(action: NativeAction) {
         if (NativePageScroller.scroll(host.current()?.liveView, action)) return
         when (action) {
             NativeAction.NONE -> Unit
+            NativeAction.TABS -> host.showTabs()
             NativeAction.ADDRESS -> host.address()
             NativeAction.NEW_TAB -> host.newTab()
             NativeAction.CLOSE_TAB -> host.close(host.selectedIndex())

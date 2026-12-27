@@ -25,6 +25,6 @@
     <string name="ref_search_page_invalid_shortcut">快捷词无效</string>
     <string name="ref_search_page_duplicate_shortcut">该快捷词已被使用</string>
     <string name="ref_search_page_empty_title">标题不能为空</string>
-    <string name="ref_search_page_required">%s 为必填项</string>
+    <string name="ref_search_page_required">请填写 %1$s</string>
     <string name="ref_search_page_invalid_url">链接无效。</string>
 </resources>

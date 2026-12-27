@@ -20,6 +20,9 @@ class SkinSettingsFragment : SettingsRecordPage() {
         val preferences = BrowserPreferences(activity.getSharedPreferences("browser", android.content.Context.MODE_PRIVATE))
         val content = SkinSettingsController(activity, preferences).also { controller = it }
         val page = PageScaffold(activity, getString(R.string.ref_skin_title), ::closePage, appliesWindowInsets)
+        page.addIconAction(R.drawable.ref_skin_help, getString(R.string.settings_help)) {
+            moe.via.browser.ui.pages.RecordPageScope.of(this)?.push(SkinIconsFragment::class.java, null)
+        }
         page.addIconAction(R.drawable.ref_ic_add, getString(R.string.ref_skin_import)) {
             picker.open(arrayOf("application/zip")) { uri -> if (uri != null) controller?.import(uri) }
         }

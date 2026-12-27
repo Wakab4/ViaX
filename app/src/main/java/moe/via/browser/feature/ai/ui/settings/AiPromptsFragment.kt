@@ -40,7 +40,7 @@ class AiPromptsFragment : AiRecordPage() {
         }
         adapter?.submit(rows); page?.empty(prompts.isEmpty())
     }
-    private fun actions(anchor: View, id: String) { dialogs.show(BrowserDialog(requireActivity()).items(listOf(getString(R.string.ref_search_page_edit), getString(R.string.ref_search_page_delete))) {
+    private fun actions(anchor: View, id: String) { dialogs.show(BrowserDialog(requireActivity()).editDelete {
         if (it == 0) edit(null, id) else database({ repository.prompts.delete(id) }) { load() }
     }.anchoredTo(anchor)) }
     private fun edit(anchor: View?, id: String?) {

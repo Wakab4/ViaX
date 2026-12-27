@@ -140,7 +140,7 @@
     <string name="ref_search_page_shortcut_hint">検索ショートカット</string>
     <string name="ref_search_widget_entry_label">ViaX で検索</string>
     <string name="ref_site_all_conflict">%1$s のサイト設定はすでに存在します。</string>
-    <string name="ref_site_editor_reset_message">%1$s のサイト設定をリセットしますか？</string>
+    <string name="ref_site_editor_reset_message">%1$s のサイト設定をリセットします。</string>
     <string name="ref_site_editor_reset_title">サイト設定をリセット</string>
     <string name="ref_site_permission_camera">カメラ</string>
     <string name="ref_site_permission_line">- %1$s</string>

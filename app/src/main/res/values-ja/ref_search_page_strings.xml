@@ -17,6 +17,6 @@
     <string name="ref_search_page_delete">削除</string>
     <string name="ref_search_page_title_hint">タイトル</string>
     <string name="ref_search_page_address_hint">アドレス</string>
-    <string name="ref_search_page_required">%s が必要です</string>
+    <string name="ref_search_page_required">%1$s を入力してください</string>
     <string name="ref_search_page_invalid_url">URLが無効です</string>
 </resources>

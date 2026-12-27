@@ -6,7 +6,7 @@
 <string name="ref_adblock_page_warning">警告</string>
 <string name="ref_adblock_page_invalid_url">網址無效。</string>
 <string name="ref_adblock_page_download_started">正在開始下載…</string>
-<string name="ref_adblock_page_delete_message">你確定刪除 %1$s 嗎？</string>
+<string name="ref_adblock_page_delete_message">這將刪除 %1$s。</string>
 <string name="ref_adblock_page_address">網址</string>
 <string name="ref_adblock_page_edit_subscription">編輯篩選訂閱</string>
 <string name="ref_adblock_page_unsaved">修改的內容未儲存，是否儲存？</string>

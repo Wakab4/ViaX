@@ -54,7 +54,7 @@ class BackupDataCodec(context: Context) : Closeable {
         val files = BackupSettingsCodec(app, db).export(NativeBackupDirectory.create(app), inline = true)
         return files.firstOrNull()?.file?.readText(Charsets.UTF_8)
     }
-    fun exportSettingValues(compact: Boolean = false): JSONObject = BackupPreferenceCodec(app).export(compact)
+    fun exportSettingValues(): JSONObject = BackupPreferenceCodec(app).export()
     fun importSettings(text: String, mode: ImportMode = ImportMode.MERGE, kind: SettingsImportKind = SettingsImportKind.CURRENT_LINES): Int =
         BackupSettingsCodec(app, db).restore(text, kind = kind)
     internal fun exportSettingsFiles(directory: java.io.File) = BackupSettingsCodec(app, db).export(directory, inline = false)

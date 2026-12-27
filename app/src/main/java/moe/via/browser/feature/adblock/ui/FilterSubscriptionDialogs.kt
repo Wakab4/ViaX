@@ -41,7 +41,9 @@ internal class FilterSubscriptionDialogs(private val activity: ThemedActivity, p
     fun menu(item: FilterSubscription, anchor: View) {
         val actions = listOf(R.string.ref_adblock_page_preview, R.string.ref_adblock_page_update,
             R.string.ref_adblock_page_edit, R.string.ref_adblock_page_copy_link, R.string.ref_adblock_page_delete).map(::text)
-        scope.show(BrowserDialog(activity).items(actions) { index -> when (index) {
+        scope.show(BrowserDialog(activity).iconItems(actions, listOf(R.drawable.ref_action_view_image,
+            R.drawable.ref_ic_menu_reload, R.drawable.ref_skin_edit, R.drawable.ref_action_link,
+            R.drawable.ref_ic_menu_delete), setOf(4)) { index -> when (index) {
             0 -> preview(item)
             1 -> update(item)
             2 -> edit(item)
@@ -49,10 +51,9 @@ internal class FilterSubscriptionDialogs(private val activity: ThemedActivity, p
                 activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, item.url))
                 message(R.string.ref_adblock_page_copied)
             }
-            4 -> scope.show(BrowserDialog(activity, text(R.string.ref_adblock_page_delete), activity.getString(R.string.ref_adblock_page_delete_message,
-                item.title ?: NativePageAddress.authority(item.url))).negative(text(android.R.string.cancel)).positive(text(android.R.string.ok)) {
-                repository.remove(item.id); changed(); true
-            })
+            4 -> scope.show(moe.via.browser.ui.dialog.FooterActionPopup.confirmation(activity, anchor,
+                activity.getString(R.string.ref_adblock_page_delete_message, item.title ?: NativePageAddress.authority(item.url)),
+                text(R.string.ref_adblock_page_delete)) { repository.remove(item.id); changed() })
         } }.anchoredTo(anchor))
     }
     private fun text(id: Int) = activity.getString(id)

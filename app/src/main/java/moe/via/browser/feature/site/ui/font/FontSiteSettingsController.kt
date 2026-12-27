@@ -26,7 +26,6 @@ internal class FontSiteSettingsController(activity: Activity, repository: SiteSe
         if (closed) return
         submit(buildList {
             add(NativeSiteRow.Slider(1, title, settings.textZoom))
-            add(NativeSiteRow.Toggle(3, activity.getString(R.string.ref_site_force_zoom), settings.preferences.forceZoom))
             add(NativeSiteRow.Add(2, texts.add))
             if (overrides.isNotEmpty()) {
                 add(NativeSiteRow.Section(0, activity.getString(R.string.ref_site_exception)))
@@ -37,7 +36,6 @@ internal class FontSiteSettingsController(activity: Activity, repository: SiteSe
     override fun clicked(row: NativeSiteRow) {
         if (closed) return
         when (row) {
-            is NativeSiteRow.Toggle -> { settings.preferences.forceZoom = !row.checked; render() }
             is NativeSiteRow.Add -> dialogs.domain(activity.getString(R.string.ref_site_font_add_hint), normalized = false) { key, _ ->
                 edit(key, settings.textZoom, false)
             }

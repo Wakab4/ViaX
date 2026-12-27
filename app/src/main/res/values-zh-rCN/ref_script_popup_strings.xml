@@ -1,7 +1,7 @@
 <resources>
     <string name="ref_script_popup_edit">编辑</string>
     <string name="ref_script_popup_manager">在设置中查看</string>
-    <string name="ref_script_popup_add">添加脚本</string>
+    <string name="ref_script_popup_add">新建脚本</string>
     <string name="ref_script_popup_disabled">已禁用</string>
     <string name="ref_script_popup_empty">空空如也…</string>
     <string name="ref_script_popup_global">启用脚本</string>

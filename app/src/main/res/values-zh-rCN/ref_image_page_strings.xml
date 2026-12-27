@@ -10,7 +10,7 @@
     <string name="ref_image_page_mode_wifi">仅 Wi-Fi 有图</string>
     <string name="ref_image_page_mode_block">无图模式</string>
     <string name="ref_image_page_mode_show">有图模式</string>
-    <string name="ref_image_page_title">图像</string>
+    <string name="ref_image_page_title">图片</string>
     <string name="ref_image_page_add_allow">允许特定网站显示图像。</string>
     <string name="ref_image_page_add_block">禁止特定网站加载图像。</string>
     <string name="ref_image_page_show_detail">允许网站显示图像</string>

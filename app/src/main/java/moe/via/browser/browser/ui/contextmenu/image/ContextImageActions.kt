@@ -87,20 +87,19 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
         }
     }
 
-    fun reverseSearch(url: String, point: DialogAnchor) {
-        if (disposed) return
-        val providers = buildList {
-            add(ImageSearchProvider(activity.getString(R.string.ui_search_google), "https://www.google.com/searchbyimage?safe=off&image_url="))
-            add(ImageSearchProvider(activity.getString(R.string.ui_search_google_lens), "https://lens.google.com/uploadbyurl?url="))
-            add(ImageSearchProvider(activity.getString(R.string.ui_search_bing), "https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:"))
-            add(ImageSearchProvider("TinEye", "https://tineye.com/search/?url="))
-            add(ImageSearchProvider("Yandex", "https://yandex.com/images/touch/search?family=yes&rpt=imageview&url="))
-            add(ImageSearchProvider("SauceNAO", "https://saucenao.com/search.php?db=999&url="))
-            add(ImageSearchProvider("IQDB", "https://iqdb.org/?url="))
-            add(ImageSearchProvider("3D IQDB", "https://3d.iqdb.org/?url="))
-            add(ImageSearchProvider("WhatAnime", "https://trace.moe/?url="))
-            add(ImageSearchProvider("Ascii2D", "https://ascii2d.net/search/url/"))
-        }
+    fun copy(view: WebView, url: String) = request(view, url, ContextImageOperations.COPY)
+
+    private fun copy(image: ContextImage) {
+        runCatching {
+            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.provider", image.file)
+            val clip = ClipData.newUri(activity.contentResolver, activity.getString(R.string.settings_context_copy_image), uri)
+            activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+        }.onSuccess { message.show(activity.getString(R.string.settings_image_copied)) }
+            .onFailure { message.show(activity.getString(R.string.ref_external_app_failed)) }
+    }
+
+    internal fun reverseSearch(url: String, point: DialogAnchor, providers: List<ImageSearchProvider>) {
+        if (disposed || providers.isEmpty()) return
         dialogs.show(BrowserDialog(activity, activity.getString(R.string.settings_context_image_search)).items(providers.map { it.label }) { index ->
             host.open(providers[index].prefix + Uri.encode(url))
         }.anchoredAt(point.x, point.y))
@@ -118,6 +117,9 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
     }
 
     private fun dispatch(result: ContextImageResult) {
+        if (result.operations and ContextImageOperations.COPY != 0) {
+            loader.consume(result.url, ContextImageOperations.COPY); copy(result.image)
+        }
         if (result.operations and ContextImageOperations.SAVE != 0) {
             loader.consume(result.url, ContextImageOperations.SAVE); save(result.image)
         }
@@ -177,5 +179,4 @@ class ContextImageActions(private val activity: Activity, private val dialogs: D
         }.onFailure { message.show(activity.getString(R.string.ref_external_app_failed)) }
     }
 
-    private data class ImageSearchProvider(val label: String, val prefix: String)
 }

@@ -24,7 +24,7 @@
     <string name="ref_menu_bookmark_added">已添加</string>
     <string name="ref_menu_clear_data">清除数据</string>
     <string name="ref_menu_customize">定制菜单</string>
-    <string name="ref_menu_reset_message">你确定继续吗？</string>
+    <string name="ref_menu_reset_message">这将重置为默认菜单。</string>
     <string name="ref_menu_exit">退出</string>
     <string name="ref_menu_favorite_added">已添加</string>
     <string name="ref_menu_orientation_system">跟随系统</string>

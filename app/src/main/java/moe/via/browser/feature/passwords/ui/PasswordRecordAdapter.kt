@@ -67,7 +67,7 @@ internal class PasswordRecordAdapter(private val context: Context, private val c
         val root = holder.itemView
         val title = if (root is RecordRow) root.title else root as TextView
         title.apply {
-            title.text = row.value.username
+            title.text = row.value.username.ifBlank { title.context.getString(moe.via.browser.R.string.settings_no_username) }
             val file = NativeFaviconPaths.direct(context, row.value.name)
             val drawable = if (file.exists) file.drawable else {
                 if (fallback == null) fallback = (icons.resolve(R.drawable.ref_ic_webpage, "ic_webpage") ?: context.getDrawable(R.drawable.ref_ic_webpage))?.mutate()?.apply { setTint(context.palette.icon) }

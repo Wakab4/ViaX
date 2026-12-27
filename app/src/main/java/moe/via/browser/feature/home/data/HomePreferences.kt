@@ -28,7 +28,7 @@ class HomePreferences(context: Context) {
         set(value) = change(html = false, style = true) { putInt("bginfo", value.flag) }
     var generalDesign: GeneralDesign
         get() = GeneralDesign(values.getInt("custominfo", GeneralDesign.DEFAULT))
-        set(value) = change(html = false, style = true) { putInt("custominfo", value.flag) }
+        set(value) = change { putInt("custominfo", value.flag) }
     var favoriteDesign: FavoriteDesign
         get() = FavoriteDesign(values.getInt("favinfo", FavoriteDesign.DEFAULT))
         set(value) = change(html = false, style = true) { putInt("favinfo", value.flag) }
@@ -40,7 +40,7 @@ class HomePreferences(context: Context) {
         set(value) = change(html = false, style = true) { putInt("searchinfo", value.flag) }
     var design: HomeDesign
         get() = HomeDesign(backgroundDesign, generalDesign, favoriteDesign, logoDesign, searchDesign)
-        set(value) = change(html = false, style = true) {
+        set(value) = change {
             putInt("bginfo", value.background.flag); putInt("custominfo", value.general.flag)
             putInt("favinfo", value.favorites.flag); putInt("logoinfo2", value.logo.flag); putInt("searchinfo", value.search.flag)
         }

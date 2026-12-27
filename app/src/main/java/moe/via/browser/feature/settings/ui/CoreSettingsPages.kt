@@ -35,7 +35,7 @@ internal class CoreSettingsPages(private val host: SettingsHost) {
         toggle(4, host.text(R.string.settings_gpc), prefs.globalPrivacyControl, host.text(R.string.settings_gpc_detail)) { prefs.globalPrivacyControl = it }
     ) }
     fun advanced(): List<SettingsItem> = with(host) { buildList {
-        add(toggle(4, host.text(R.string.settings_save_data), prefs.saveData, host.text(R.string.settings_save_data_detail)) { prefs.saveData = it })
+        add(toggle(4, host.text(R.string.ref_site_force_zoom), prefs.forceZoom) { prefs.forceZoom = it })
         add(toggle(1, host.text(R.string.settings_auto_sniff), prefs.autoSniff) { prefs.autoSniff = it })
         add(toggle(3, host.text(R.string.settings_web_debug), prefs.webDebugging) {
             prefs.webDebugging = it
@@ -43,16 +43,10 @@ internal class CoreSettingsPages(private val host: SettingsHost) {
         })
         if (Build.VERSION.SDK_INT >= 33) add(toggle(8, host.text(R.string.settings_predictive_back), prefs.predictiveBackDisabled) { prefs.predictiveBackDisabled = it })
         add(toggle(7, host.text(R.string.settings_disable_custom_tabs), prefs.customTabsDisabled, host.text(R.string.settings_disable_custom_tabs_detail)) { prefs.customTabsDisabled = it })
-        add(toggle(5, host.text(R.string.settings_disable_safe_browsing), prefs.safeBrowsingDisabled, host.text(R.string.settings_safe_browsing_detail)) { prefs.safeBrowsingDisabled = it })
         add(SettingsItem.link(6, host.text(R.string.settings_ssl), host.text(R.string.settings_ssl_summary)) { command(SettingsCommand.SSL) })
     } }
     fun labs(): List<SettingsItem> = with(host) { buildList {
         add(link(2, host.text(R.string.ref_skin_title), SettingsRoute.SKINS))
-        if (Build.VERSION.SDK_INT >= 31) add(toggle(1, host.text(R.string.settings_blur), prefs.blurEnabled, host.text(R.string.settings_blur_detail)) { prefs.blurEnabled = it })
-        if (Build.VERSION.SDK_INT >= 29) add(toggle(3, host.text(R.string.settings_settings_background), prefs.settingsBackground) {
-            prefs.settingsBackground = it
-            message(host.text(R.string.settings_settings_background), host.text(R.string.settings_settings_background_hint))
-        })
     } }
     fun homepage() {
         val labels = listOf(host.text(R.string.ref_font_default), host.text(R.string.ref_blank_page_title), host.text(R.string.ref_menu_bookmarks), host.text(R.string.settings_sample_page))

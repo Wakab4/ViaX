@@ -16,7 +16,7 @@ internal class WebDavAccountRow(context: Context) : RelativeLayout(context) {
     val title = NativeSettingViews.label(context).apply { id = View.generateViewId() }
     val detail = NativeSettingViews.label(context, true).apply { id = View.generateViewId() }
     val refresh = ImageView(context).apply {
-        id = View.generateViewId(); imageTintList = ColorStateList.valueOf(context.palette.icon)
+        id = View.generateViewId(); imageTintList = ColorStateList.valueOf(context.palette.accent)
         setImageDrawable(NativeSkinIcons(context).resolve(R.drawable.ref_sync_refresh, "ic_reload") ?: context.getDrawable(R.drawable.ref_sync_refresh))
         setPadding(dp(8), dp(8), dp(8), dp(8)); maxHeight = dp(48)
         setBackgroundResource(R.drawable.dialog_button_feedback)

@@ -25,13 +25,17 @@ internal object ContextMenuEntries {
             }
             if (image.isNotEmpty()) {
                 add(PageContextAction.IMAGE); add(PageContextAction.DOWNLOAD_IMAGE); add(PageContextAction.SAVE_IMAGE)
-                if (shareableImage) add(PageContextAction.SHARE_IMAGE)
+                if (shareableImage) {
+                    if (!image.startsWith("file:", true)) add(PageContextAction.COPY_IMAGE)
+                    add(PageContextAction.SHARE_IMAGE)
+                }
                 if (URLUtil.isNetworkUrl(image)) add(PageContextAction.IMAGE_SEARCH)
                 if (networkPage && target.state.javaScriptEnabled) add(PageContextAction.IMAGE_MODE)
             }
             add(PageContextAction.INFO)
             if (networkPage && target.state.javaScriptEnabled && target.state.adBlockingEnabled) add(PageContextAction.MARK_AD)
             if (!target.linkText.isNullOrEmpty()) add(PageContextAction.COPY_TEXT)
+            if (!target.linkText.isNullOrBlank() || (networkPage && target.state.javaScriptEnabled)) add(PageContextAction.FREE_COPY)
             if (shareableImage) add(PageContextAction.SCAN_IMAGE)
             if (link.isNotEmpty()) { add(PageContextAction.COPY_LINK); add(PageContextAction.SHARE_LINK) }
         }

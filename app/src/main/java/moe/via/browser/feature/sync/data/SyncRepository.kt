@@ -5,37 +5,26 @@ import moe.via.browser.core.localization.AppStrings
 
 import android.content.Context
 import android.util.AtomicFile
-import moe.via.browser.feature.sync.model.CloudAccount
 import moe.via.browser.feature.sync.model.SyncCredentials
 import moe.via.browser.feature.sync.model.SyncFileState
-import moe.via.browser.feature.sync.model.SyncKind
 import moe.via.browser.feature.sync.model.WebDavProfile
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Locale
-import java.util.concurrent.atomic.AtomicLong
 
 /** Synchronous local configuration/state access. Constructing this class does not load credentials or make requests. */
 class SyncRepository(context: Context) {
     private val app = context.applicationContext
     private val root = File(app.filesDir, "syncing")
     private val configFile = File(root, "storages.txt")
-    private val browser by lazy { app.getSharedPreferences("browser", Context.MODE_PRIVATE) }
-    private val cloud by lazy { app.getSharedPreferences("sync_cloud", Context.MODE_PRIVATE) }
-    private val webCipher = SyncCredentialCipher(app, "WebDav")
-    private val cloudCipher = SyncCredentialCipher(app, "Cloud")
-
-    var selectedKind: SyncKind
-        get() = if (browser.getInt("syncingchoice", 0) == 1) SyncKind.WEBDAV else SyncKind.VIA_CLOUD
-        set(value) { browser.edit().putInt("syncingchoice", if (value == SyncKind.WEBDAV) 1 else 0).apply() }
+    private val webCipher = SyncCredentialCipher(app)
 
     fun webDav(): WebDavProfile? = synchronized(LOCK) { readProfile()?.let(::profile) }
     fun saveWebDav(
         baseUrl: String, username: String, password: String?, digestAuth: Boolean = false,
-        remotePath: String = "/Via", flags: Int? = null
+        remotePath: String = "/Via", trustSelfSigned: Boolean = false
     ): WebDavProfile = synchronized(LOCK) {
         val url = baseUrl.trim().let { if (it.endsWith('/')) it else "$it/" }
         require(url != "/" && username.isNotEmpty()) { AppStrings.getString(R.string.ui_sync_url_user_required) }
@@ -48,24 +37,23 @@ class SyncRepository(context: Context) {
         require(!secret.isNullOrEmpty()) { AppStrings.getString(R.string.ui_sync_password_required) }
         val id = if (same) old!!.getString("id") else buildString { repeat(4) { append(('a'.code + RANDOM.nextInt(26)).toChar()) } }
         val config = JSONObject().put("url", url).put("user", webCipher.encrypt(username, old == null))
-            .put("pass", webCipher.encrypt(secret, old == null)).put("digestAuth", digestAuth).put("path", normalizePath(remotePath))
-        val saved = JSONObject().put("id", id).put("type", 16).put("flags", flags ?: old?.optInt("flags", 81) ?: 81)
+            .put("pass", webCipher.encrypt(secret, old == null)).put("digestAuth", digestAuth)
+            .put("trustSelfSigned", trustSelfSigned).put("path", normalizePath(remotePath))
+        val saved = JSONObject().put("id", id).put("type", 16).put("flags", old?.optInt("flags", 81) ?: 81)
             .put("config", config).put("lastSuccessAt", if (same && oldConfig?.optString("path") == normalizePath(remotePath)) old?.optLong("lastSuccessAt", 0) ?: 0 else 0)
         write(configFile, saved.toString() + "\n")
         profile(saved)
     }
-    fun removeWebDav(baseUrl: String? = null, username: String? = null, digestAuth: Boolean? = null, remotePath: String? = null) = synchronized(LOCK) {
+    fun removeWebDav(baseUrl: String, username: String, digestAuth: Boolean, remotePath: String, trustSelfSigned: Boolean) = synchronized(LOCK) {
         val raw = readProfile() ?: return@synchronized
         val config = raw.getJSONObject("config")
-        val changedUrl = baseUrl?.trim()?.let { if (it.isEmpty() || it.endsWith('/')) it else "$it/" }
-        val previousUser = if (username == null) null else config.optString("user").takeIf(String::isNotEmpty)?.let(webCipher::decrypt).orEmpty()
-        val changedIdentity = changedUrl != null && changedUrl != config.optString("url") || username != null && username != previousUser
-        if (changedUrl != null) config.put("url", changedUrl)
-        if (username != null) {
-            if (username.isEmpty()) config.remove("user") else config.put("user", webCipher.encrypt(username, false))
-        }
-        if (digestAuth != null) config.put("digestAuth", digestAuth)
-        if (remotePath != null) config.put("path", normalizePath(remotePath))
+        val changedUrl = baseUrl.trim().let { if (it.isEmpty() || it.endsWith('/')) it else "$it/" }
+        val previousUser = config.optString("user").takeIf(String::isNotEmpty)?.let(webCipher::decrypt).orEmpty()
+        val changedIdentity = changedUrl != config.optString("url") || username != previousUser
+        config.put("url", changedUrl)
+        if (username.isEmpty()) config.remove("user") else config.put("user", webCipher.encrypt(username, false))
+        config.put("digestAuth", digestAuth).put("path", normalizePath(remotePath))
+        config.put("trustSelfSigned", trustSelfSigned)
         config.remove("pass")
         if (changedIdentity) raw.put("id", buildString { repeat(4) { append(('a'.code + RANDOM.nextInt(26)).toChar()) } }).put("lastSuccessAt", 0)
         write(configFile, raw.toString() + "\n")
@@ -73,32 +61,6 @@ class SyncRepository(context: Context) {
     fun setWebDavFlags(flags: Int): WebDavProfile? = synchronized(LOCK) {
         val saved = readProfile() ?: return@synchronized null
         saved.put("flags", flags and 113); write(configFile, saved.toString() + "\n"); profile(saved)
-    }
-    fun cloudAccount(): CloudAccount = synchronized(LOCK) {
-        val user = cloud.getString("user", null)?.takeIf(String::isNotEmpty)?.let(cloudCipher::decrypt).orEmpty()
-        CloudAccount(cloud.getInt("server", defaultServer()), user, cloud.getBoolean("login", false))
-    }
-    fun selectCloudServer(index: Int) = synchronized(LOCK) {
-        require(index in 0..1)
-        check(cloud.edit().putInt("server", index).putBoolean("login", false).commit()); CLOUD_GENERATION.incrementAndGet(); Unit
-    }
-    fun logoutCloud() = synchronized(LOCK) { check(cloud.edit().putBoolean("login", false).commit()); CLOUD_GENERATION.incrementAndGet(); Unit }
-
-    internal fun rememberCloud(username: String, passwordHash: String, loggedIn: Boolean): CloudAccount = synchronized(LOCK) {
-        check(cloud.edit().putString("user", cloudCipher.encrypt(username, true))
-            .putString("hash", cloudCipher.encrypt(passwordHash, true)).putBoolean("login", loggedIn).commit())
-        CLOUD_GENERATION.incrementAndGet()
-        cloudAccount()
-    }
-    internal fun cloudCredentials(): SyncCredentials = synchronized(LOCK) {
-        val account = cloudAccount()
-        check(account.loggedIn) { AppStrings.getString(R.string.ui_sync_login_required) }
-        SyncCredentials(account.username, cloudCipher.decrypt(cloud.getString("hash", null) ?: throw IOException(AppStrings.getString(R.string.ui_sync_credential_missing))))
-    }
-    internal fun cloudServerIndex(): Int = cloud.getInt("server", defaultServer())
-    internal fun cloudGeneration(): Long = CLOUD_GENERATION.get()
-    internal fun checkCloudGeneration(expected: Long) {
-        check(CLOUD_GENERATION.get() == expected) { "Cloud account configuration changed" }
     }
     internal fun webDavCredentials(expected: WebDavProfile): SyncCredentials = synchronized(LOCK) {
         val raw = readProfile() ?: throw IOException(AppStrings.getString(R.string.ref_sync_page_no_configuration))
@@ -139,7 +101,8 @@ class SyncRepository(context: Context) {
         val username = config.optString("user").takeIf(String::isNotEmpty)?.let(webCipher::decrypt).orEmpty()
         val profile = WebDavProfile(raw.getString("id"), config.optString("url"), username,
             normalizePath(config.optString("path", "/Via")), config.optBoolean("digestAuth"), raw.optInt("flags", 81), raw.optLong("lastSuccessAt", 0),
-            config.optString("pass").isNotEmpty() && config.optString("url").isNotEmpty() && username.isNotEmpty())
+            config.optString("pass").isNotEmpty() && config.optString("url").isNotEmpty() && username.isNotEmpty(),
+            trustSelfSigned = config.optBoolean("trustSelfSigned", false))
         val states = index(profile)
         val prefix = profile.remotePath.trim('/').let { if (it.isEmpty()) "" else "$it/" }
         return profile.copy(lastSuccessAt = profile.data.maxOfOrNull { states[prefix + it.fileName]?.lastSynced ?: 0 } ?: 0)
@@ -163,9 +126,7 @@ class SyncRepository(context: Context) {
     companion object {
         private val LOCK = Any()
         private val RANDOM = SecureRandom()
-        private val CLOUD_GENERATION = AtomicLong()
         private val INDICES = hashMapOf<String, MutableMap<String, SyncFileState>>()
-        fun defaultServer() = if (Locale.getDefault().country.equals("CN", true)) 1 else 0
         fun normalizePath(path: String?): String {
             val clean = path.orEmpty().trim().filterNot { it in "\\:*?\"<>|" }.replace(Regex("/+"), "/")
             if (clean.isEmpty()) return "/Via"

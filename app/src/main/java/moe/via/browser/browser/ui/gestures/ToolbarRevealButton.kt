@@ -12,6 +12,9 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import moe.via.browser.storage.preferences.ActionBinding
+import moe.via.browser.storage.preferences.NativeAction
 import android.view.animation.AccelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -22,10 +25,10 @@ import kotlin.math.abs
 
 /** GP fullscreenmode=2 floating control. Its host owns chrome/game/IME/custom-view visibility guards. */
 class ToolbarRevealButton(private val activity: Activity, private val host: Host) {
-    enum class Action { BACK, FORWARD, TABS, RELOAD }
     interface Host {
         fun revealToolbars()
-        fun gesture(action: Action)
+        fun action(binding: ActionBinding): NativeAction
+        fun gesture(action: NativeAction)
         /** Native fab: 80 center/bottom; 3 or 5 side/middle; 83 or 85 side/bottom. */
         fun position(): Int
         fun savePosition(position: Int)
@@ -37,7 +40,7 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
     private var touching = false
     private var longDrag = false
     private var axis = 0
-    private var direction = 0
+    private var shortcuts: FloatingShortcuts? = null
     private var rawX = 0
     private var rawY = 0
     private var downTime = 0L
@@ -47,7 +50,6 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
     private val size = activity.dp(42)
     private val margin = activity.dp(36)
     private val slop = activity.dp(6)
-    private val threshold = activity.dp(30)
     private val hold = Runnable {
         if (!disposed && touching && axis == 0) {
             longDrag = true
@@ -130,7 +132,7 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
             MotionEvent.ACTION_DOWN -> {
                 resetMotion()
                 touching = true
-                longDrag = false; axis = 0; direction = 0
+                longDrag = false; axis = 0
                 rawX = event.rawX.toInt(); rawY = event.rawY.toInt()
                 downTime = SystemClock.elapsedRealtime()
                 savedAlpha = view.alpha
@@ -151,8 +153,8 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
         if (!touching) return
         val dx = (event.rawX - rawX).toInt()
         val dy = (event.rawY - rawY).toInt()
-        rawX = event.rawX.toInt(); rawY = event.rawY.toInt()
         if (longDrag) {
+            rawX = event.rawX.toInt(); rawY = event.rawY.toInt()
             view.translationX += dx
             view.translationY += dy
             return
@@ -162,36 +164,21 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
             view.removeCallbacks(hold)
         }
         if (axis == 0) return
-        if (axis == 3) {
-            view.translationX = (view.translationX + (dx * .75f).toInt()).toInt().toFloat()
-            view.translationY = 0f
-        } else {
-            view.translationX = 0f
-            view.translationY = (view.translationY + (dy * .75f).toInt()).toInt().toFloat()
-        }
-        val next = when {
-            abs(view.translationX) > threshold -> if (view.translationX <= 0) 1 else 2
-            abs(view.translationY) > threshold -> if (view.translationY <= 0) 4 else 8
-            else -> 0
-        }
-        preview(next)
+        val parent = view.parent as? ViewGroup ?: return
+        val menu = shortcuts ?: FloatingShortcuts(parent, view, ActionBinding.floating.map(host::action)).also { shortcuts = it }
+        menu.select(event.x - view.width / 2f, event.y - view.height / 2f)
     }
 
-    private fun preview(value: Int) {
-        if (direction == value) return
-        direction = value
-        view.setImageResource(when (value) {
-            1 -> R.drawable.ref_reveal_back
-            2 -> R.drawable.ref_reveal_forward
-            4 -> R.drawable.ref_reveal_tabs
-            8 -> R.drawable.ref_reveal_reload
-            else -> R.drawable.ref_reveal_exit
-        })
+    private fun dismissShortcuts(): NativeAction? {
+        val menu = shortcuts ?: return null
+        shortcuts = null
+        return menu.dismiss()
     }
 
     private fun finish() {
         if (!touching) return
         view.removeCallbacks(hold)
+        val selection = dismissShortcuts()
         val fromX = view.translationX.toInt()
         val fromY = view.translationY.toInt()
         val repositioning = longDrag
@@ -226,10 +213,8 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
                         view.translationX = 0f; view.translationY = 0f
                         updatePosition()
                     } else {
-                        val action = when (direction) { 1 -> Action.BACK; 2 -> Action.FORWARD; 4 -> Action.TABS; 8 -> Action.RELOAD; else -> null }
-                        if (action != null) host.gesture(action)
+                        if (selection != null) host.gesture(selection)
                         else if (axis == 0 && SystemClock.elapsedRealtime() - downTime < 300L) host.revealToolbars()
-                        preview(0)
                     }
                     axis = 0; longDrag = false
                 }
@@ -264,7 +249,7 @@ class ToolbarRevealButton(private val activity: Activity, private val host: Host
         view.translationX = 0f
         if (touching) view.translationY = 0f
         touching = false; longDrag = false; axis = 0
-        preview(0)
+        dismissShortcuts()
         view.parent?.requestDisallowInterceptTouchEvent(false)
     }
 

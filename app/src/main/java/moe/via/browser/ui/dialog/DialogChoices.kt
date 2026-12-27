@@ -12,11 +12,15 @@ import android.widget.CheckBox
 import android.widget.TextView
 import moe.via.browser.R
 import moe.via.browser.ui.theme.palette
+import moe.via.browser.ui.theme.skin.NativeSkinIcons
+import moe.via.browser.ui.components.dp
 
 enum class DialogChoiceMode { ACTION, SINGLE, MULTIPLE, HIGHLIGHT_SINGLE, HIGHLIGHT_MULTIPLE }
 
 class DialogChoices(private val activity: Activity, private val labels: List<CharSequence>,
-    val mode: DialogChoiceMode, selected: Set<Int> = emptySet(), private val accent: Boolean = false) : BaseAdapter() {
+    val mode: DialogChoiceMode, selected: Set<Int> = emptySet(), private val accent: Boolean = false,
+    private val icons: List<Int> = emptyList(), private val destructive: Set<Int> = emptySet()) : BaseAdapter() {
+    private val skin by lazy { NativeSkinIcons(activity) }
     private val checked = selected.filterTo(mutableSetOf()) { it in labels.indices }
     val selection get() = checked.toSortedSet()
     val multiple get() = mode == DialogChoiceMode.MULTIPLE || mode == DialogChoiceMode.HIGHLIGHT_MULTIPLE
@@ -35,7 +39,22 @@ class DialogChoices(private val activity: Activity, private val labels: List<Cha
             .also { NativeTypography.tree(it) }
         val text = if (indicators) view.findViewById<CheckBox>(R.id.dialog_choice_text) else view as TextView
         text.text = labels[position]
-        text.setTextColor(if (accent && mode == DialogChoiceMode.ACTION) activity.palette.accent else activity.palette.text)
+        val color = when {
+            position in destructive -> activity.getColor(R.color.dialog_destructive)
+            accent && mode == DialogChoiceMode.ACTION -> activity.palette.accent
+            else -> activity.palette.text
+        }
+        text.setTextColor(color)
+        if (icons.isNotEmpty()) {
+            val res = icons[position]
+            val icon = if (res == 0) null else (skin.resolve(res) ?: activity.getDrawable(res))?.mutate()?.apply {
+                val size = activity.dp(20)
+                setBounds(0, 0, size, size)
+                setTint(color)
+            }
+            text.setCompoundDrawablesRelative(icon, null, null, null)
+            text.compoundDrawablePadding = activity.dp(12)
+        }
         if (indicators) (text as CheckBox).isChecked = position in checked
         if (mode != DialogChoiceMode.ACTION) {
             text.isEnabled = false; text.isFocusable = false; text.isClickable = false

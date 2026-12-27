@@ -21,6 +21,8 @@ import moe.via.browser.storage.preferences.ActionBinding
 import moe.via.browser.feature.settings.SettingsItem
 import moe.via.browser.feature.settings.ui.*
 import moe.via.browser.ui.components.PageScaffold
+import moe.via.browser.ui.components.addResetAction
+import moe.via.browser.ui.settings.revealSetting
 import moe.via.browser.ui.components.NativeToolbarTap
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.theme.ThemedActivity
@@ -99,13 +101,13 @@ internal class SettingsPageContent(private val activity: ThemedActivity, private
             fitSearchResults(results)
             content.requestFocus()
         }
-        if (route in setOf(SettingsRoute.ROOT, SettingsRoute.GENERAL, SettingsRoute.PRIVACY, SettingsRoute.NIGHT, SettingsRoute.OPERATIONS)) {
+        if (route in setOf(SettingsRoute.ROOT, SettingsRoute.GENERAL, SettingsRoute.PRIVACY, SettingsRoute.NIGHT, SettingsRoute.OPERATIONS, SettingsRoute.VIDEO_GESTURES)) {
             list.itemAnimator = null
         }
         NativeToolbarTap.bind(page.toolbar) { list.smoothScrollToPosition(0) }
         if (route == SettingsRoute.ROOT) page.titleView.setOnClickListener { headerTapped() }
         if (route == SettingsRoute.SSL) page.addTextAction(activity.getString(R.string.settings_help), ssl::help)
-        if (route == SettingsRoute.LONG_PRESS_MENU) page.addTextAction(activity.getString(R.string.ref_menu_reset), longPressMenu::reset)
+        if (route == SettingsRoute.LONG_PRESS_MENU) page.addResetAction(R.string.settings_reset_long_press_confirm, longPressMenu::reset)
     }
     fun render() {
         if (searchInput == null) adapter.submit(rows(route))
@@ -179,6 +181,7 @@ internal class SettingsPageContent(private val activity: ThemedActivity, private
         SettingsRoute.NIGHT -> night.rows()
         SettingsRoute.SSL -> ssl.rows()
         SettingsRoute.OPERATIONS -> operations.rows()
+        SettingsRoute.VIDEO_GESTURES -> operations.videoGestures()
         SettingsRoute.KEYBOARD -> operations.keyboard()
         SettingsRoute.ACTIONS -> operations.actions(requireNotNull(binding))
         SettingsRoute.LONG_PRESS_MENU -> longPressMenu.rows()
@@ -189,11 +192,11 @@ internal class SettingsPageContent(private val activity: ThemedActivity, private
         render()
         if (entry != null && !restored) {
             val position = adapter.positionOf(entry)
-            if (position >= 0) (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(position, activity.dp(12))
+            list.revealSetting(position)
         }
         if (route == SettingsRoute.ACTIONS && !restored) list.post {
             val selected = adapter.selectedPosition()
-            if (selected >= 0) list.scrollToPosition(selected)
+            if (selected >= 0) (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(selected, 0)
         }
     }
     private fun headerTapped() {

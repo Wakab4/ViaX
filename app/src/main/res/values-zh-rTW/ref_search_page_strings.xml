@@ -21,6 +21,6 @@
     <string name="ref_search_page_title_hint">標題</string>
     <string name="ref_search_page_address_hint">網址</string>
     <string name="ref_search_page_empty_title">標題不能為空</string>
-    <string name="ref_search_page_required">%s 為必填項</string>
+    <string name="ref_search_page_required">請填寫 %1$s</string>
     <string name="ref_search_page_invalid_url">網址無效。</string>
 </resources>

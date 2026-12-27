@@ -13,7 +13,9 @@ class SingleSiteSettingsFragment : SiteRecordPage() {
     override fun createContent(activity: ThemedActivity, back: ImageView) = SingleSiteController(activity, repository, settings, agents,
         arguments?.getString("domain", "www.example.com") ?: "www.example.com", arguments?.getInt("flags", 0) ?: 0, ::closePage).also { editor = it }
     override fun configure(page: PageScaffold) {
-        page.addTextAction(getString(R.string.ref_site_reset)) { editor?.reset() }
+        lateinit var reset: android.widget.TextView
+        reset = page.toolbar.addTextAction(getString(R.string.ref_site_reset)) { editor?.reset(reset) }
+        reset.setTextColor(requireContext().getColor(R.color.dialog_destructive))
     }
     override fun onDestroy() {
         editor?.commit()?.let { result ->

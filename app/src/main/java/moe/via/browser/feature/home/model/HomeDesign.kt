@@ -37,6 +37,9 @@ data class GeneralDesign(var flag: Int = DEFAULT) {
     var searchPartHidden: Boolean
         get() = flag.bit(1)
         set(value) { flag = flag.replaceBit(1, value) }
+    var searchOnHomepage: Boolean
+        get() = flag.bit(9)
+        set(value) { flag = flag.replaceBit(9, value) }
     val reservedOpacity: Int get() = flag.field(2)
     companion object { const val DEFAULT = 0 }
 }

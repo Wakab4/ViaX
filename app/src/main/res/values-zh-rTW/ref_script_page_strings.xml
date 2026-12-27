@@ -24,7 +24,7 @@
     <string name="ref_script_page_import">匯入指令碼</string>
     <string name="ref_script_page_homepage">首頁</string>
     <string name="ref_script_page_copy_link">複製連結</string>
-    <string name="ref_script_page_delete_message">你確定刪除 %1$s 嗎？</string>
+    <string name="ref_script_page_delete_message">這將刪除 %1$s。</string>
     <string name="ref_script_page_update_one">你確認更新 %1$s 嗎？</string>
     <string name="ref_script_page_info_name">名稱</string>
     <string name="ref_script_page_info_version">版本</string>

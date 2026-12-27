@@ -133,7 +133,7 @@ class BrowserPreferences(val values: SharedPreferences) {
         set(value) { values.edit().putInt("textsize", fontPercentage(value)).apply() }
     var userAgentId by integer("uachoice", 0)
     var longMenuDisabled: Set<Int>
-        get() = if (!values.contains("hiddenctxmenus")) setOf(6) else values.getString("hiddenctxmenus", "").orEmpty().split(',').mapNotNull(String::toIntOrNull).toSet()
+        get() = if (!values.contains("hiddenctxmenus")) setOf(6, 29, 39) else values.getString("hiddenctxmenus", "").orEmpty().split(',').mapNotNull(String::toIntOrNull).toSet()
         set(value) { values.edit().putString("hiddenctxmenus", value.sorted().joinToString(",")).apply() }
     fun resetLongMenu() { values.edit().remove("hiddenctxmenus").apply() }
     var clipboardPolicy: Int

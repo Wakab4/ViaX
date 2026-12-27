@@ -12,6 +12,8 @@ internal class AdvancedDesignTools(private val context: Context, private val mod
     override fun items(): List<DesignTool> {
         val value = model.generalDesign
         return listOf(
+            DesignTool.Toggle(5, R.drawable.ref_action_search_position, text(R.string.settings_search_position), text(R.string.ref_home_page_title),
+                text(R.string.settings_search_position), text(R.string.settings_address_bar), value.searchOnHomepage),
             DesignTool.Toggle(3, R.drawable.ref_home_search_style, text(R.string.ref_home_tool_search_effect), text(R.string.ref_home_tool_blur),
                 text(R.string.ref_home_tool_search_effect), text(R.string.ref_home_tool_transparent_effect), value.blur),
             DesignTool.Toggle(1, R.drawable.ref_home_search_part, text(R.string.ref_home_tool_search_part), text(R.string.ref_home_tool_hidden),
@@ -27,6 +29,7 @@ internal class AdvancedDesignTools(private val context: Context, private val mod
             2 -> commands.clearIcons()
             3 -> { model.generalDesign.blur = (tool as DesignTool.Toggle).value; model.saveGeneral() }
             4 -> commands.reset()
+            5 -> { model.generalDesign.searchOnHomepage = (tool as DesignTool.Toggle).value; model.saveGeneral() }
         }
     }
 }

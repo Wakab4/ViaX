@@ -29,7 +29,6 @@ class BrowserInteractionController(private val activity: Activity, private val s
         fun inputState(): BrowserInputState
         fun dismissOverlay(): Boolean
         fun showMenu()
-        fun showTabs()
         fun goHome()
         fun restoreWindow()
         fun newTabAndAddress()
@@ -58,14 +57,8 @@ class BrowserInteractionController(private val activity: Activity, private val s
     })
     private val reveal: ToolbarRevealButton by lazy { ToolbarRevealButton(activity, object : ToolbarRevealButton.Host {
         override fun revealToolbars() = changeChromeVisibility(true)
-        override fun gesture(action: ToolbarRevealButton.Action) {
-            when (action) {
-                ToolbarRevealButton.Action.BACK -> actions.execute(NativeAction.BACK)
-                ToolbarRevealButton.Action.FORWARD -> actions.execute(NativeAction.FORWARD)
-                ToolbarRevealButton.Action.TABS -> host.showTabs()
-                ToolbarRevealButton.Action.RELOAD -> actions.execute(NativeAction.RELOAD)
-            }
-        }
+        override fun action(binding: moe.via.browser.storage.preferences.ActionBinding) = settings.preferences.action(binding)
+        override fun gesture(action: NativeAction) = actions.execute(action)
         override fun position() = settings.preferences.int("fab", 80)
         override fun savePosition(position: Int) { settings.values.edit().putInt("fab", position).apply() }
     }) }

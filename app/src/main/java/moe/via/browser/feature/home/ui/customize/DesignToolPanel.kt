@@ -8,6 +8,7 @@ import android.widget.RelativeLayout
 import android.widget.SeekBar
 import androidx.recyclerview.widget.RecyclerView
 import moe.via.browser.feature.home.ui.customize.palette.BackgroundPaletteAdapter
+import moe.via.browser.ui.settings.revealSetting
 import moe.via.browser.ui.components.NativeSeekBar
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.components.recycler.NativeLinearLayoutPagerManager
@@ -35,6 +36,7 @@ internal class DesignToolPanel(context: Context, private val committed: (DesignT
     }
 
     fun focusTools() { list.requestFocus() }
+    fun reveal(position: Int) = list.revealSetting(position)
     fun render(items: List<DesignTool>) {
         toolsAdapter.submit(items)
         manager.setCount(5)

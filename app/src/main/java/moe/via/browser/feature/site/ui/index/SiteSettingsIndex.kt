@@ -1,7 +1,7 @@
 package moe.via.browser.feature.site.ui.index
 
 import android.app.Activity
-import androidx.recyclerview.widget.LinearLayoutManager
+import moe.via.browser.ui.settings.revealSetting
 import moe.via.browser.R
 import moe.via.browser.storage.preferences.BrowserSettings
 import moe.via.browser.feature.library.ui.recycler.LibraryRecyclerView
@@ -14,7 +14,6 @@ import moe.via.browser.feature.site.ui.common.NativeSiteSettingsOwner
 import moe.via.browser.feature.site.ui.common.NativeSiteTexts
 import moe.via.browser.feature.useragent.data.UserAgentRepository
 import moe.via.browser.ui.tasks.NativeViewJobs
-import moe.via.browser.ui.components.dp
 
 /** y4 index: explicit Native order and summaries, separate from the raw-domain list. */
 class SiteSettingsIndex(private val activity: Activity, private val repository: SiteSettingsRepository,
@@ -35,7 +34,7 @@ class SiteSettingsIndex(private val activity: Activity, private val repository: 
         if (closed) return
         jobs.launch({ buildList {
             add(NativeSiteRow.Link(1, activity.getString(R.string.ref_site_all_title)))
-            sections().forEach { (section, entries) ->
+            sections.forEach { (section, entries) ->
                 add(NativeSiteRow.Section(-section, activity.getString(section)))
                 entries.forEach { (id, feature) ->
                     val value = if (feature == SiteFeature.IMAGES && settings.preferences.wifiImages) SiteDecision.WIFI
@@ -53,7 +52,7 @@ class SiteSettingsIndex(private val activity: Activity, private val repository: 
                 val position = rows.indexOfFirst { FEATURES[it.id] == target }
                 if (position >= 0) {
                     targetShown = true
-                    (view.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(position, activity.dp(12))
+                    view.revealSetting(position)
                 }
             }
         }
@@ -61,19 +60,16 @@ class SiteSettingsIndex(private val activity: Activity, private val repository: 
     override fun back() = false
     override fun close() { if (!closed) { closed = true; jobs.close(); view.adapter = null; view.dispose(); adapter.close() } }
 
-    private fun sections() = listOf(
-        R.string.ref_site_section_content to listOf(14 to SiteFeature.FONT_SIZE, 3 to SiteFeature.USER_AGENT,
-            17 to SiteFeature.DESKTOP, 2 to SiteFeature.IMAGES, 8 to SiteFeature.JAVASCRIPT, 9 to SiteFeature.COOKIES, 10 to SiteFeature.POPUPS),
-        R.string.ref_site_section_basic to listOf(12 to SiteFeature.ADBLOCK),
-        R.string.ref_site_section_permissions to listOf(4 to SiteFeature.CLIPBOARD, 11 to SiteFeature.OPEN_APPS,
-            5 to SiteFeature.LOCATION, 6 to SiteFeature.CAMERA, 7 to SiteFeature.MICROPHONE,
-            13 to SiteFeature.REDIRECTS, 15 to SiteFeature.VIBRATION),
-        R.string.ref_site_section_advanced to listOf(16 to SiteFeature.BACK_CACHE))
-    companion object {
-        private val FEATURES = mapOf(14 to SiteFeature.FONT_SIZE, 3 to SiteFeature.USER_AGENT, 17 to SiteFeature.DESKTOP,
-            2 to SiteFeature.IMAGES, 8 to SiteFeature.JAVASCRIPT, 9 to SiteFeature.COOKIES, 10 to SiteFeature.POPUPS,
-            12 to SiteFeature.ADBLOCK, 4 to SiteFeature.CLIPBOARD, 11 to SiteFeature.OPEN_APPS, 5 to SiteFeature.LOCATION,
-            6 to SiteFeature.CAMERA, 7 to SiteFeature.MICROPHONE, 13 to SiteFeature.REDIRECTS,
-            15 to SiteFeature.VIBRATION, 16 to SiteFeature.BACK_CACHE)
+    private companion object {
+        val sections = listOf(
+            R.string.ref_site_section_content to listOf(14 to SiteFeature.FONT_SIZE, 3 to SiteFeature.USER_AGENT,
+                17 to SiteFeature.DESKTOP, 2 to SiteFeature.IMAGES),
+            R.string.ref_site_section_basic to listOf(12 to SiteFeature.ADBLOCK),
+            R.string.ref_site_section_permissions to listOf(7 to SiteFeature.MICROPHONE, 6 to SiteFeature.CAMERA,
+                4 to SiteFeature.CLIPBOARD, 11 to SiteFeature.OPEN_APPS, 13 to SiteFeature.REDIRECTS, 5 to SiteFeature.LOCATION),
+            R.string.ref_site_section_advanced to listOf(8 to SiteFeature.JAVASCRIPT, 9 to SiteFeature.COOKIES,
+                10 to SiteFeature.POPUPS, 16 to SiteFeature.BACK_CACHE)
+        )
+        val FEATURES = sections.flatMap { it.second }.toMap()
     }
 }

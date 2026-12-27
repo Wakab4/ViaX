@@ -12,6 +12,6 @@
     <string name="ref_script_page_import">ファイルからスクリプトをインポートする</string>
     <string name="ref_script_page_homepage">ホームページ</string>
     <string name="ref_script_page_copy_link">アドレスをコピー</string>
-    <string name="ref_script_page_delete_message">%1$s を削除してもよろしいですか？</string>
+    <string name="ref_script_page_delete_message">%1$s を削除します。</string>
     <string name="ref_script_page_just_now">たった今</string>
 </resources>

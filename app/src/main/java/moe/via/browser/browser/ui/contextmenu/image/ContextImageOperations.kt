@@ -16,5 +16,6 @@ internal class ContextImageOperations {
         const val SHARE = 1
         const val SCAN = 2
         const val SAVE = 4
+        const val COPY = 8
     }
 }

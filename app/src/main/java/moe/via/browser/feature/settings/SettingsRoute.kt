@@ -17,6 +17,7 @@ enum class SettingsRoute(@StringRes val titleRes: Int) {
     USER_AGENT_EDITOR(R.string.settings_ua_edit),
     FONT(R.string.ref_font_title),
     OPERATIONS(R.string.settings_operations),
+    VIDEO_GESTURES(R.string.settings_video_page),
     KEYBOARD(R.string.settings_keyboard),
     ACTIONS(R.string.settings_choose_action),
     LONG_PRESS_MENU(R.string.settings_long_press_menu),

@@ -100,8 +100,12 @@ class HomeDocumentRenderer(context: Context) {
         append(options.searchTitle).append("\"><button onclick=\"search()\" id=\"search_submit\" value=\"\" aria-label=\"")
         append(options.searchTitle).append("\"><div class=\"search icon\"></div></button><span>")
         append("<input class=\"search\" onfocus=\"showButton()\" onblur=\"hideButton()\" type=\"text\" value=\"\" autocomplete=\"off\" id=\"search_input\" title=\"")
-        append(options.searchTitle).append("\"></span></form><button type=\"button\" id=\"search_bar_trigger\" aria-label=\"")
-        append(options.searchTitle).append("\"></button></div></div>")
+        append(options.searchTitle).append("\"></span></form>")
+        if (!config.searchOnHomepage) {
+            append("<button type=\"button\" id=\"search_bar_trigger\" aria-label=\"")
+            append(options.searchTitle).append("\"></button>")
+        }
+        append("</div></div>")
         if (favorites.isNotEmpty()) {
             append("<div id=\"bookmark_part\"><div id=\"box_container\">")
             for (tile in favorites) append(favorite(tile, config))

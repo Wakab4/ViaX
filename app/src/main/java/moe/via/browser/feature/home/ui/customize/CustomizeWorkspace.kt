@@ -53,6 +53,7 @@ internal class CustomizeWorkspace(activity: Activity, selected: (DesignPage) -> 
         setColor(surface); cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
     }
     fun showPage(page: DesignPage?) {
+        if (page != null) tabs.check(PAGE_IDS.entries.first { it.value == page }.key)
         if (page == null) {
             if (toolsHost.visibility == View.VISIBLE) toolsHost.animate().translationY(toolsHost.height.toFloat())
                 .setDuration(200).setInterpolator(PathInterpolator(.2f, .2f, .8f, .8f)).withStartAction(null)

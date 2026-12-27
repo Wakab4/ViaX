@@ -84,7 +84,9 @@ class ScriptManagerFragment : ScriptRecordPage() {
         RecordPageScope.of(this)?.push(ScriptDetailsFragment::class.java, Bundle().apply { putInt("id", script.id.toInt()) })
     }
     private fun add(anchor: View) {
-        dialogs.show(BrowserDialog(requireActivity()).items(listOf(getString(R.string.ref_script_page_add), getString(R.string.ref_script_page_download), getString(R.string.ref_script_page_import))) {
+        dialogs.show(BrowserDialog(requireActivity()).iconItems(
+            listOf(getString(R.string.ref_script_page_add), getString(R.string.ref_script_page_download), getString(R.string.ref_script_page_import)),
+            listOf(R.drawable.ref_action_add, R.drawable.ref_action_link, R.drawable.ref_skin_file)) {
             when (it) {
                 0 -> editor(-1)
                 1 -> installer!!.download()
@@ -93,13 +95,32 @@ class ScriptManagerFragment : ScriptRecordPage() {
         }.anchoredTo(anchor))
     }
     private fun menu(script: UserScript, anchor: View) {
-        val actions = mutableListOf<Pair<String, () -> Unit>>(getString(R.string.ref_search_page_edit) to { details(script) })
-        if (!script.downloadUrl.isNullOrEmpty()) actions += getString(R.string.ref_script_popup_update) to { installer!!.request(script.downloadUrl, targetId = script.id) }
-        if (!script.homepageUrl.isNullOrEmpty()) actions += getString(R.string.ref_script_page_homepage) to { startActivity(Intent(requireActivity(), moe.via.browser.BrowserActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse(script.homepageUrl))) }
-        actions += getString(R.string.ref_script_page_copy_link) to { requireContext().getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, script.downloadUrl.orEmpty())) }
-        actions += getString(R.string.ref_search_page_delete) to { dialogs.show(BrowserDialog(requireActivity(), getString(R.string.ref_search_page_delete), getString(R.string.ref_script_page_delete_message, script.name))
-            .positive(getString(android.R.string.ok)) { database({ repository.remove(script.id) }) { load() }; true }.negative()) }
-        dialogs.show(BrowserDialog(requireActivity()).items(actions.map { it.first }) { actions[it].second() }.anchoredTo(anchor))
+        val actions = mutableListOf<Triple<Int, Int, () -> Unit>>()
+        if (!script.downloadUrl.isNullOrEmpty()) {
+            actions += Triple(R.string.ref_script_popup_update, R.drawable.ref_ic_menu_reload) {
+                installer!!.request(script.downloadUrl, targetId = script.id)
+            }
+        }
+        if (!script.homepageUrl.isNullOrEmpty()) {
+            actions += Triple(R.string.ref_script_page_homepage, R.drawable.ref_ic_home) {
+                startActivity(Intent(requireActivity(), moe.via.browser.BrowserActivity::class.java)
+                    .setAction(Intent.ACTION_VIEW).setData(Uri.parse(script.homepageUrl)))
+            }
+        }
+        if (!script.downloadUrl.isNullOrEmpty()) {
+            actions += Triple(R.string.ref_script_page_copy_link, R.drawable.ref_action_link) {
+                requireContext().getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText(null, script.downloadUrl))
+            }
+        }
+        actions += Triple(R.string.ref_search_page_delete, R.drawable.ref_ic_menu_delete) {
+            dialogs.show(moe.via.browser.ui.dialog.FooterActionPopup.confirmation(requireActivity(), anchor,
+                getString(R.string.ref_script_page_delete_message, script.name), getString(R.string.ref_search_page_delete)) {
+                database({ repository.remove(script.id) }) { load() }
+            })
+        }
+        dialogs.show(BrowserDialog(requireActivity()).iconItems(actions.map { getString(it.first) },
+            actions.map { it.second }, setOf(actions.lastIndex)) { actions[it].third() }.anchoredTo(anchor))
     }
     private fun update() {
         if (updating) return

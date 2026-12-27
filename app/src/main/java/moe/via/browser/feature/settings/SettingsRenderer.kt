@@ -8,9 +8,21 @@ import android.widget.TextView
 import moe.via.browser.ui.settings.NativeSettingViews
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.theme.palette
+import moe.via.browser.ui.theme.skin.NativeSkinIcons
 
 /** Values/actions and shared a6 widgets are separate from the list container. */
 class SettingsRenderer(private val activity: Activity) {
+    private val icons by lazy { NativeSkinIcons(activity) }
+
+    private fun TextView.bindIcon(resource: Int?, size: Int) {
+        val icon = resource?.let { (icons.resolve(it) ?: context.getDrawable(it))?.mutate() }?.apply {
+            setTint(context.palette.icon)
+            setBounds(0, 0, dp(size), dp(size))
+        }
+        setCompoundDrawablesRelative(icon, null, null, null)
+        compoundDrawablePadding = if (icon == null) 0 else dp(36 - size)
+    }
+
     internal fun kind(row: SettingRow): Int = when (row) {
         is SettingRow.Link -> 0
         is SettingRow.Toggle -> 1
@@ -37,12 +49,7 @@ class SettingsRenderer(private val activity: Activity) {
                 if (row.highlighted) setBackgroundColor(0x30808080) else setBackgroundResource(moe.via.browser.R.drawable.ref_redirect_page_feedback)
                 (getChildAt(0) as TextView).apply {
                     text = row.title; alpha = if (row.enabled) 1f else .5f
-                    val icon = row.iconRes?.let { context.getDrawable(it)?.mutate() }?.apply {
-                        setTint(context.palette.icon)
-                        setBounds(0, 0, dp(20), dp(20))
-                    }
-                    setCompoundDrawablesRelative(icon, null, null, null)
-                    compoundDrawablePadding = if (icon == null) 0 else dp(16)
+                    bindIcon(row.iconRes, 20)
                 }
                 (getChildAt(1) as TextView).apply {
                     setPaddingRelative(if (row.iconRes == null) 0 else dp(36), 0, 0, 0)
@@ -52,7 +59,9 @@ class SettingsRenderer(private val activity: Activity) {
                 isEnabled = row.enabled; alpha = 1f
             }
             is SettingRow.Toggle -> (view as NativeSettingViews.Global).apply {
-                title.text = row.title; detail.text = row.detail
+                title.text = row.title
+                title.bindIcon(row.iconRes, 22)
+                detail.text = row.detail
                 detail.visibility = if (row.detail.isEmpty()) View.GONE else View.VISIBLE
                 check.isChecked = row.checked
                 val opacity = if (row.enabled) 1f else .5f

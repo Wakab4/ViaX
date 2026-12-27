@@ -38,7 +38,7 @@ internal class SettingsRowAdapter(activity: Activity, private val changed: () ->
             val row = source.row
             val visual = when (row) {
                 is SettingRow.Link -> Visual(row.title, row.detail, enabled = row.enabled, highlighted = row.highlighted, iconRes = row.iconRes)
-                is SettingRow.Toggle -> Visual(row.title, row.detail, row.checked, row.enabled)
+                is SettingRow.Toggle -> Visual(row.title, row.detail, row.checked, row.enabled, iconRes = row.iconRes)
                 is SettingRow.Radio -> Visual(row.title, row.detail, checked = row.checked, enabled = row.enabled, dimmed = row.dimmed, typeface = row.typeface)
                 is SettingRow.Section -> Visual(row.title)
                 is SettingRow.Custom -> Visual("", model = (source as SettingsItem.Content).model)
@@ -93,5 +93,5 @@ internal class SettingsRowAdapter(activity: Activity, private val changed: () ->
         }
     }
     fun positionOf(entry: Int) = rows.indexOfFirst { (it.source as? SettingsItem.Entry)?.id == entry }
-    fun selectedPosition() = rows.indexOfFirst { it.row is SettingRow.Radio && it.visual.checked }
+    fun selectedPosition() = rows.indexOfFirst { it.visual.checked }
 }

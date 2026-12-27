@@ -38,7 +38,7 @@ class SearchEnginesFragment : SearchRecordPage() {
     private fun actions(anchor: View, position: Int) {
         val engine = adapter!!.entries[position]
         if (engine.id <= 0) { edit(engine.id); return }
-        dialogs.show(BrowserDialog(requireActivity()).items(listOf(getString(R.string.ref_search_page_edit), getString(R.string.ref_search_page_delete))) {
+        dialogs.show(BrowserDialog(requireActivity()).editDelete {
             if (it == 0) edit(engine.id) else remove(engine.id, position)
         }.anchoredTo(anchor))
     }
