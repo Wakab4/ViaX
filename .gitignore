@@ -3,6 +3,7 @@
 build/
 app/build/
 local.properties
+/AGENTS.md
 *.iml
 *.apk
 screen-check.png
