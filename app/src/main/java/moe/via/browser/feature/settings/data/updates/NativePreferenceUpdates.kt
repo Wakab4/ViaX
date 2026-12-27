@@ -29,7 +29,13 @@ internal object NativePreferenceUpdates {
             Step(12, flags::searchHistoryFlag),
             Step(11, flags::countryFlag),
             Step(12) { GeolocationPermissions.getInstance().clearAll() },
-            Step(14, GeneratedPageDirtyState::markAll)
+            Step(14, GeneratedPageDirtyState::markAll),
+            Step(15) {
+                // Remove the retired remote configuration's installation ID and cached response.
+                context.deleteSharedPreferences("features")
+                context.deleteFile("features")
+                GeneratedPageDirtyState.markDirty(GeneratedPageDirtyState.HOME)
+            }
         ).sortedBy(Step::version)
         var highest = previous
         for (step in steps) {

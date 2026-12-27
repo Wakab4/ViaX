@@ -24,7 +24,7 @@ internal object BrowserProxy {
     private var saved: ProxySettings? = null
     private var downloadRelay: LocalProxyRelay? = null
     private var webRelay: LocalProxyRelay? = null
-    private var applying = false
+    @Volatile private var applying = false
     private val startupWaiters = mutableListOf<(ProxyChange) -> Unit>()
 
     fun initialize(context: Context) {
@@ -41,6 +41,15 @@ internal object BrowserProxy {
 
     /** Requests handled for WebView use its current relay, including DNS-only configurations. */
     @Synchronized fun webProxy(): Proxy? = webRelay?.let { Proxy(Proxy.Type.HTTP, it.address) }
+
+    /** Suggestions follow the active WebView route, including custom DNS. They are optional during route changes. */
+    @Synchronized internal fun openSuggestion(url: URL): HttpURLConnection? {
+        if (applying) return null
+        val proxy = webProxy()
+        if (proxy != null) return url.openConnection(proxy) as HttpURLConnection
+        if (savedSettings().enabled || dnsStore.read().selected != null) return null
+        return url.openConnection() as HttpURLConnection
+    }
 
     /** Prepare only the proxy transport while the address editor is open. */
     @MainThread fun preconnect() {

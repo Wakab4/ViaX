@@ -342,7 +342,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
     private val searchDelegate: Lazy<SearchController> = lazy { SearchController(this, object : SearchController.Actions {
         override fun current() = currentTab()
         override fun tabs() = this@BrowserActivity.tabs
-        override fun privateMode() = currentTab()?.let { webPolicy.isPrivate(it.url) } ?: this@BrowserActivity.privateMode
+        override fun privateMode() = this@BrowserActivity.privateMode || currentTab()?.let { webPolicy.isPrivate(it.url) } == true
         override fun desktop() = siteRepository.resolve(currentTab()?.url.orEmpty(), SiteFeature.DESKTOP, settings) == moe.via.browser.feature.site.SiteDecision.ALLOW
         override fun pageHost() = chrome.pageFocusHost
         override fun beforeOpen() {
@@ -812,6 +812,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
 
     private fun renderTab(tab: BrowserTab) {
         if (!browserReady()) return
+        if (homeSuggestionsDelegate.isInitialized()) homeSuggestions.cancel()
         if (pageContextDelegate.isInitialized()) pageContext.dismiss()
         interactions.selected(tab)
         if (passwordsDelegate.isInitialized()) passwords.selected()
@@ -1276,9 +1277,15 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             is NativePageMessage.MarkerFilter -> if (pickerDelegate.isInitialized()) picker.update(value.filter)
             is NativePageMessage.MarkerSave -> picker.confirm(value.host, value.filter)
             is NativePageMessage.Submit -> { search.submit(value.text); closeNativeChild() }
-            is NativePageMessage.Suggest -> homeSuggestions.query(value.text) { words ->
-                val values = org.json.JSONArray(words).toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-                currentTab()?.liveView?.evaluateJavascript("try{OpenSuggestion.pushSuggestions($values)}catch(ignored){}", null)
+            is NativePageMessage.Suggest -> {
+                val tab = currentTab() ?: return
+                val view = tab.liveView ?: return
+                if (!HomeDocument.isHome(this, view.url)) return
+                homeSuggestions.query(value.text, privateMode || webPolicy.isPrivate(tab.url)) { words ->
+                    if (currentTab()?.liveView !== view || !HomeDocument.isHome(this, view.url)) return@query
+                    val values = org.json.JSONArray(words).toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+                    view.evaluateJavascript("try{OpenSuggestion.pushSuggestions($values)}catch(ignored){}", null)
+                }
             }
             is NativePageMessage.Download -> {
                 downloads.fromPageUrl(currentTab()?.liveView, value.url)
@@ -1320,6 +1327,16 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
 
     private fun toggleIncognito() {
         fun setMode(enabled: Boolean) {
+            if (homeSuggestionsDelegate.isInitialized()) {
+                homeSuggestions.cancel()
+                tabs.forEach { tab ->
+                    val page = tab.liveView
+                    if (page != null && HomeDocument.isHome(this, page.url)) {
+                        page.evaluateJavascript("window.OpenSuggestion && OpenSuggestion.pushSuggestions([])", null)
+                    }
+                }
+            }
+            closeAddressInput()
             undoClose.close()
             settings.preferences.incognito = enabled
             HistoryDirtyState.markDirty()

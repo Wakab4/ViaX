@@ -3,7 +3,8 @@
     <string name="ref_search_page_title">Search settings</string>
     <string name="ref_search_page_engines">Search engine</string>
     <string name="ref_search_page_suggestions">Search suggestions</string>
-    <string name="ref_search_page_suggestion_hint">When using the address bar, suggest</string>
+    <string name="ref_search_page_suggestion_hint">When enabled, suggestions send what you type to your selected search engine (Google or Bing only). Off in private mode.</string>
+    <string name="ref_search_page_online">Online suggestions</string>
     <string name="ref_search_page_favorites">Favorites</string>
     <string name="ref_search_page_bookmarks">Bookmarks</string>
     <string name="ref_search_page_tabs">Open tabs</string>

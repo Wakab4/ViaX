@@ -23,5 +23,5 @@ object SearchBuiltins {
     fun visible(resourceLocale: Locale = Locale.getDefault(), deviceLocale: Locale = Locale.getDefault()): List<SearchEngine> =
         all(resourceLocale).filter { it.id != -7 || deviceLocale.language.equals("ru", true) }
 
-    fun suggestionProvider(engineId: Int, fallback: Int): Int = when (engineId) { -1 -> 1; -3 -> 3; else -> fallback }
+    fun suggestionProvider(engineId: Int): Int? = when (engineId) { -1 -> 1; -3 -> 3; else -> null }
 }

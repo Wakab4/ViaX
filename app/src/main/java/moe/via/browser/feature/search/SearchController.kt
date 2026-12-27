@@ -70,7 +70,7 @@ class SearchController(private val activity: ThemedActivity, private val actions
     private val addressActions = SearchAddressActions(activity, { show(it) }, { text, newTab -> submit(text, newTab = newTab) }, actions::openMany)
     private val overlayDelegate: Lazy<SearchOverlay> = lazy {
         SearchOverlay(activity, { activity.findViewById<FrameLayout>(android.R.id.content) }, object : SearchOverlay.Callbacks {
-            override fun onInputChanged(text: String) = query(text)
+            override fun onInputChanged(text: String, typed: Boolean) = query(text, typed)
             override fun onSubmit(text: String, temporaryEngineId: Int?) { submit(text, temporaryEngineId) }
             override fun onSuggestion(item: SearchSuggestion, temporaryEngineId: Int?) {
                 when (item.type) {
@@ -138,7 +138,7 @@ class SearchController(private val activity: ThemedActivity, private val actions
         }
     }
 
-    private fun query(text: String) {
+    private fun query(text: String, typed: Boolean = false) {
         if (disposed || !overlay.isShowing) return
         val calculated = SearchCalculator.evaluate(text)
         if (calculated != null) {
@@ -146,15 +146,17 @@ class SearchController(private val activity: ThemedActivity, private val actions
             overlay.setSuggestions(listOf(SearchSuggestion(SearchSuggestionType.CALCULATOR, calculated, value = calculated)))
             return
         }
-        if (overlay.temporaryEngineId == null) {
+        if (typed && overlay.temporaryEngineId == null) {
             val match = SearchShortcuts.match(text, preferences.shortcuts())
             val engine = match?.let { quick -> engines?.all?.firstOrNull { it.id == quick.engineId } }
             if (match != null && engine != null) {
-                overlay.setEngineBadge(engine); overlay.setInputText(match.query); return
+                overlay.setEngineBadge(engine); overlay.setInputText(match.query, typed = true); return
             }
         }
         val id = overlay.temporaryEngineId ?: preferences.engineId
-        suggestions.query(text, tabSnapshot, preferences.suggestionMask, id) { items ->
+        // Opening the bar, restoring a draft or changing engines must not send existing text.
+        val mask = preferences.sourcesFor(actions.privateMode())
+        suggestions.query(text, tabSnapshot, if (typed) mask else mask and SearchPreferences.ONLINE.inv(), id) { items ->
             if (!disposed && overlay.isShowing && overlay.text == text) overlay.setSuggestions(items)
         }
     }

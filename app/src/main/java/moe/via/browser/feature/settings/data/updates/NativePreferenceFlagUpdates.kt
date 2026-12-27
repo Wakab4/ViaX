@@ -2,6 +2,7 @@ package moe.via.browser.feature.settings.data.updates
 
 import android.content.SharedPreferences
 import moe.via.browser.core.logging.NativeLog
+import moe.via.browser.feature.search.data.SearchPreferences
 import moe.via.browser.storage.preferences.BrowserPreferences
 import java.util.Locale
 
@@ -63,7 +64,7 @@ internal class NativePreferenceFlagUpdates(private val values: SharedPreferences
     }
 
     fun searchHistoryFlag() {
-        val suggestions = values.getInt("searchsuggestion", 31)
+        val suggestions = values.getInt("searchsuggestion", SearchPreferences.DEFAULT_SOURCES)
         if (suggestions and 8 != 0) values.edit().putInt("searchsuggestion", suggestions or 32).apply()
     }
 

@@ -82,7 +82,6 @@
     <string name="ref_qr_prompt_too_long">リンクが長すぎて QR コードを作成できません</string>
     <string name="ref_reader_page_incomplete">ページの読み込みが完了していません</string>
     <string name="ref_reader_requires_javascript">JavaScript を許可すると使用できます。</string>
-    <string name="ref_reader_unsupported_site">このサイトでは使用できません。</string>
     <string name="ref_scan_page_back">前の画面に戻る</string>
     <string name="ref_scan_page_no_camera">カメラがありません</string>
     <string name="ref_scan_page_permission_hint">画面をタップしてカメラを許可し、\nコードをスキャンしてください</string>

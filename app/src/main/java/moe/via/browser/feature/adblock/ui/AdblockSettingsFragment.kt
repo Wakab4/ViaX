@@ -11,7 +11,6 @@ import moe.via.browser.feature.adblock.AdblockEngine
 import moe.via.browser.feature.download.DownloadNames
 import moe.via.browser.feature.internalpages.GeneratedPageDirtyState
 import moe.via.browser.feature.scripts.ScriptSettings
-import moe.via.browser.feature.search.data.remote.RemoteSearchValues
 import moe.via.browser.feature.settings.SettingsItem
 import moe.via.browser.storage.preferences.BrowserPreferences
 import moe.via.browser.feature.settings.ui.SettingsRowAdapter
@@ -47,7 +46,7 @@ class AdblockSettingsFragment : AdblockRecordPage() {
             add(SettingsItem.link(4, getString(R.string.ref_adblock_page_subscriptions), getString(R.string.ref_adblock_page_subscriptions_detail)) {
                 RecordPageScope.of(this@AdblockSettingsFragment)?.push(FilterSubscriptionsFragment::class.java, null)
             })
-            if (Locale.getDefault().country.equals("CN", true) && RemoteSearchValues.fulltextAllowed) {
+            if (Locale.getDefault().country.equals("CN", true)) {
                 add(SettingsItem.toggle(5, getString(R.string.ref_adblock_page_fulltext), ScriptSettings.fulltext(requireContext()),
                     getString(R.string.ref_adblock_page_fulltext_detail), preferences.scriptsEnabled) {
                     ScriptSettings.fulltext(requireContext(), it); render()

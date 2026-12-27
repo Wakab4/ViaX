@@ -38,7 +38,7 @@ class SearchOverlay(
     )
 
     interface Callbacks {
-        fun onInputChanged(text: String)
+        fun onInputChanged(text: String, typed: Boolean = false)
         fun onSubmit(text: String, temporaryEngineId: Int?)
         fun onSuggestion(item: SearchSuggestion, temporaryEngineId: Int?)
         fun onChooseEngine(anchor: View)
@@ -80,8 +80,10 @@ class SearchOverlay(
         build(Buffer(draft?.text ?: initialText, 0, (draft?.text ?: initialText).length), null, selectAll = true)
     }
 
-    fun setInputText(text: String, selectAll: Boolean = false) {
-        bar?.setText(text, selectAll)
+    fun setInputText(text: String, selectAll: Boolean = false, typed: Boolean = false) {
+        val current = bar ?: return
+        current.setText(text, selectAll, notify = false)
+        callbacks.onInputChanged(text, typed)
     }
 
     fun setEngineBadge(engine: SearchEngine?) {
@@ -162,7 +164,7 @@ class SearchOverlay(
             addRule(if (input.top) RelativeLayout.ALIGN_PARENT_TOP else RelativeLayout.ALIGN_PARENT_BOTTOM)
         })
         val inputBar = SearchInputBar(activity, input.incognito,
-            changed = { if (layer === root) callbacks.onInputChanged(it) },
+            changed = { if (layer === root) callbacks.onInputChanged(it, typed = true) },
             chooseEngine = { anchor -> hideKeyboard(); callbacks.onChooseEngine(anchor) },
             clear = { setSuggestions(emptyList()); bar?.setText("") },
             expand = ::openExpanded,
@@ -243,7 +245,7 @@ class SearchOverlay(
 
     private fun fill(item: SearchSuggestion) {
         val value = item.value.ifEmpty { item.url.ifEmpty { item.title } }
-        if (value.isNotEmpty()) bar?.setText(value)
+        if (value.isNotEmpty()) setInputText(value)
     }
 
     private fun suggestion(item: SearchSuggestion) {
@@ -284,7 +286,7 @@ class SearchOverlay(
         val root = layer ?: return
         val editor = SearchExpandedInput(activity, buffer.text, buffer.start, buffer.end) { value, start, end, go ->
             removeExpanded()
-            bar?.setText(value)
+            setInputText(value)
             bar?.input?.apply {
                 val selection = start.coerceIn(0, length())
                 setSelection(selection, end.coerceIn(selection, length()))

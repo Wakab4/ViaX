@@ -2,9 +2,13 @@ package moe.via.browser.feature.search.suggestions
 
 import android.os.LocaleList
 import android.text.Html
+import moe.via.browser.feature.proxy.BrowserProxy
+import moe.via.browser.feature.search.data.SearchBuiltins
+import moe.via.browser.feature.search.data.SearchPreferences
 import moe.via.browser.feature.search.model.SearchSuggestion
 import moe.via.browser.feature.search.model.SearchSuggestionType
 import moe.via.browser.feature.search.resolve.SearchTemplate
+import moe.via.browser.feature.search.resolve.SearchUrlResolver
 import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
@@ -19,8 +23,16 @@ internal class SearchSuggestionRequest {
 }
 
 internal object SearchOnlineSuggestions {
-    fun fetch(query: String, provider: Int, request: SearchSuggestionRequest): List<SearchSuggestion>? {
-        if (request.cancelled.get()) return null
+    /** Apply the same policy before either surface consults its cache or schedules a request. */
+    fun provider(text: String, mask: Int, engineId: Int): Int? {
+        if (mask and SearchPreferences.ONLINE == 0 || text.isBlank() || text.length > 200) return null
+        if (text.any { it.isISOControl() || it in ":/@\\?#=&" } || SearchUrlResolver.isAddress(text)) return null
+        if (text.none(Char::isWhitespace) && text.any { it in ".。．｡" }) return null
+        return SearchBuiltins.suggestionProvider(engineId)
+    }
+
+    fun fetch(query: String, provider: Int, request: SearchSuggestionRequest, preferences: SearchPreferences): List<SearchSuggestion>? {
+        if (request.cancelled.get() || !preferences.onlineSuggestions) return null
         val encoded = SearchTemplate.encode(query)
         val locale = LocaleList.getAdjustedDefault()[0] ?: Locale.getDefault()
         val language = when (locale.language) { "in" -> "id"; "iw" -> "he"; "ji" -> "yi"; "jw" -> "jv"; "tl" -> "fil"; else -> locale.language }
@@ -30,13 +42,16 @@ internal object SearchOnlineSuggestions {
             3 -> "https://api.bing.com/qsonhs.aspx?type=cb&cb=s&q=$encoded"
             else -> return null
         }
-        val connection = URL(endpoint).openConnection() as HttpURLConnection
+        val connection = BrowserProxy.openSuggestion(URL(endpoint)) ?: return null
         request.connection.set(connection)
         try {
-            if (request.cancelled.get()) return null
+            if (request.cancelled.get() || !preferences.onlineSuggestions) return null
             connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = false
+            connection.useCaches = false
             connection.setRequestProperty("User-Agent", "Mozilla/5.0")
             connection.connectTimeout = 3000
+            connection.readTimeout = 3000
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 buildString { while (!request.cancelled.get()) append((reader.readLine() ?: break).trim()) }

@@ -5,9 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import moe.via.browser.core.concurrent.BrowserExecutors
-import moe.via.browser.feature.search.data.SearchBuiltins
 import moe.via.browser.feature.search.data.SearchPreferences
-import moe.via.browser.feature.search.resolve.SearchUrlResolver
 import moe.via.browser.feature.search.suggestions.SearchHistory
 import moe.via.browser.feature.search.suggestions.SearchOnlineSuggestions
 import moe.via.browser.feature.search.suggestions.SearchSuggestionRequest
@@ -18,43 +16,46 @@ internal class HomeSearchSuggestions(context: Context) : AutoCloseable {
     private val main = Handler(Looper.getMainLooper())
     private val cache = LruCache<String, List<String>>(128)
     private var request: SearchSuggestionRequest? = null
-    private var selectedEngine: Int? = null
+    private var scheduled: Runnable? = null
     private var closed = false
 
-    fun query(text: String, callback: (List<String>) -> Unit) {
+    fun query(text: String, privateMode: Boolean, callback: (List<String>) -> Unit) {
         cancel()
-        val mask = preferences.suggestionMask
-        if (closed || mask == 0) return
-        val engine = preferences.engineId
-        if (text.isNotEmpty() && selectedEngine != engine) {
-            selectedEngine = engine
-            synchronized(cache) { cache.evictAll() }
+        if (closed) return
+        val mask = preferences.sourcesFor(privateMode)
+        if (text.isEmpty()) {
+            callback(if (mask and 32 != 0) SearchHistory.suggestions().map { it.value } else emptyList())
+            return
         }
+        val query = text.trim()
+        val provider = SearchOnlineSuggestions.provider(query, mask, preferences.engineId)
+            ?: return callback(emptyList())
+        val key = "$provider:$query"
+        cache.get(key)?.let { return callback(it) }
         val pending = SearchSuggestionRequest()
         request = pending
-        BrowserExecutors.network.execute {
-            val result = runCatching {
-                when {
-                    text.isEmpty() -> if (mask and 32 != 0) SearchHistory.suggestions().map { it.value } else emptyList()
-                    mask and 16 == 0 || text.length > 200 || SearchUrlResolver.isHttp(text) -> emptyList()
-                    else -> {
-                        val query = text.trim { it <= ' ' }
-                        if (query.isEmpty()) emptyList()
-                        else synchronized(cache) { cache.get(query) } ?: run {
-                            val provider = SearchBuiltins.suggestionProvider(engine, 1)
-                            SearchOnlineSuggestions.fetch(query, provider, pending)?.map { it.value }?.also {
-                                if (!pending.cancelled.get()) synchronized(cache) { cache.put(query, it) }
-                            }.orEmpty()
-                        }
-                    }
+        val start = Runnable {
+            scheduled = null
+            BrowserExecutors.network.execute {
+                val words = runCatching {
+                    SearchOnlineSuggestions.fetch(query, provider, pending, preferences)?.map { it.value }
+                }.getOrNull()
+                main.post {
+                    if (closed || request !== pending || pending.cancelled.get() || !preferences.onlineSuggestions) return@post
+                    if (words != null) cache.put(key, words)
+                    callback(words.orEmpty())
                 }
             }
-            result.onSuccess { words ->
-                main.post { if (!closed && request === pending && !pending.cancelled.get()) callback(words) }
-            }.onFailure { moe.via.browser.core.logging.NativeLog.warn("HomeSuggestions", "Request suggestions", it) }
         }
+        scheduled = start
+        main.postDelayed(start, 200L)
     }
 
-    fun cancel() { request?.cancel(); request = null }
-    override fun close() { closed = true; cancel(); synchronized(cache) { cache.evictAll() } }
+    fun cancel() {
+        scheduled?.let(main::removeCallbacks)
+        scheduled = null
+        request?.cancel()
+        request = null
+    }
+    override fun close() { closed = true; cancel(); cache.evictAll() }
 }

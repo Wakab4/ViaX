@@ -26,7 +26,7 @@ class SearchSettingsFragment : SearchRecordPage() {
     override fun onHiddenChanged(hidden: Boolean) { super.onHiddenChanged(hidden); if (!hidden && view != null) refresh() }
     private fun refresh() { database({ repository.selected().name }) { engineName = it; render() } }
     private fun sources() = intArrayOf(R.string.ref_search_page_favorites, R.string.ref_search_page_bookmarks,
-        R.string.ref_search_page_tabs, R.string.ref_search_page_history, R.string.ref_search_page_engines, R.string.ref_search_page_search_history).map(::getString)
+        R.string.ref_search_page_tabs, R.string.ref_search_page_history, R.string.ref_search_page_online, R.string.ref_search_page_search_history).map(::getString)
     private fun render() {
         val mask = preferences.suggestionMask
         adapter?.submit(listOf(

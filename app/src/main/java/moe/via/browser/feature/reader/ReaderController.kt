@@ -10,7 +10,6 @@ import android.webkit.WebView
 import android.widget.LinearLayout
 import android.widget.TextView
 import moe.via.browser.R
-import moe.via.browser.core.config.NativeRemoteFeatureValues
 import moe.via.browser.feature.reader.ui.ReaderColorPicker
 import moe.via.browser.feature.reader.ui.ReaderFontSizeControl
 import moe.via.browser.feature.reader.ui.ReaderSettingsEntry
@@ -72,7 +71,6 @@ class ReaderController(private val activity: ThemedActivity, private val current
     fun enter() {
         val view = current()?.liveView ?: return
         val page = ReaderPage(view)
-        if (NativeRemoteFeatureValues.sites.reader(page.url)) { message(R.string.ref_reader_unsupported_site); return }
         protocol.enter(page) entered@{ result ->
             if (disposed) return@entered
             when (result) {

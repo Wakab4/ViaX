@@ -16,9 +16,18 @@ class SearchPreferences(context: Context) {
     var customUrl: String
         get() = values.getString("searchurl", "https://www.bing.com/search?q=").orEmpty()
         set(value) { values.edit().putString("searchurl", value).apply() }
+    // Keep consent local to this installation. A synced mask or an old default must not opt in.
+    val onlineSuggestions get() = values.getBoolean("online_suggestions", false)
     var suggestionMask: Int
-        get() = values.getInt("searchsuggestion", 31)
-        set(value) { values.edit().putInt("searchsuggestion", value).apply() }
+        get() {
+            val local = values.getInt("searchsuggestion", DEFAULT_SOURCES) and ONLINE.inv()
+            return if (onlineSuggestions) local or ONLINE else local
+        }
+        set(value) {
+            values.edit().putInt("searchsuggestion", value and ONLINE.inv())
+                .putBoolean("online_suggestions", value and ONLINE != 0).apply()
+        }
+    fun sourcesFor(privateMode: Boolean): Int = if (privateMode) suggestionMask and ONLINE.inv() else suggestionMask
     var toolbarEnabled: Boolean
         get() = values.getBoolean(BrowserPreferences.SEARCH_TOOLBAR_KEY, false)
         set(value) { values.edit().putBoolean(BrowserPreferences.SEARCH_TOOLBAR_KEY, value).apply() }
@@ -62,6 +71,8 @@ class SearchPreferences(context: Context) {
     private fun csv(key: String) = values.getString(key, "").orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }
 
     companion object {
+        const val DEFAULT_SOURCES = 15 // Favorites, bookmarks, tabs and history.
+        const val ONLINE = 16
         val DEFAULT_SHORTCUTS: Map<Int, String> = linkedMapOf(-1 to "gg", -3 to "bn", -7 to "yd", -8 to "yh", -9 to "sp", -10 to "dd")
     }
 }

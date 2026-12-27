@@ -12,7 +12,6 @@ import moe.via.browser.core.logging.NativeLog
 import moe.via.browser.feature.firstrun.FirstRunController
 import moe.via.browser.feature.proxy.BrowserProxy
 import moe.via.browser.feature.proxy.ProxyChange
-import moe.via.browser.feature.search.data.remote.RemoteSearchConfig
 import moe.via.browser.ui.message.BrowserMessages
 import moe.via.browser.webview.compat.WebEngineStartupException
 
@@ -32,7 +31,6 @@ internal class BrowserStartup(
     private var pendingState: Bundle? = null
     private var preparingProxy = false
     private val database = lazy { BrowserDatabaseStartup(activity.applicationContext) }
-    private val remoteSearch = lazy { RemoteSearchConfig(activity.applicationContext) }
     private val firstRun = lazy {
         FirstRunController(activity, preferences, object : FirstRunController.Host {
             override fun showContent(view: View) = showGate(view)
@@ -50,7 +48,6 @@ internal class BrowserStartup(
 
     fun create(state: Bundle?) {
         pendingState = state
-        if (state != null) startRemoteSearch()
         if (!firstRun.value.showIfNeeded(customTabMode, state)) start(state)
     }
 
@@ -59,7 +56,6 @@ internal class BrowserStartup(
 
     private fun start(state: Bundle?) {
         if (started || preparingProxy || activity.isFinishing || activity.isDestroyed) return
-        startRemoteSearch()
         if (!database.value.ready) {
             database.value.prepare({ start(state) }) { error ->
                 NativeLog.error("BrowserDatabase", "Cannot open browser database", error)
@@ -88,10 +84,6 @@ internal class BrowserStartup(
                 BrowserMessages.show(activity, activity.getString(message))
             }
         }
-    }
-
-    private fun startRemoteSearch() {
-        if (!customTabMode) remoteSearch.value.start()
     }
 
     fun engineUnavailable(error: WebEngineStartupException, resetWindow: () -> Unit) {
@@ -126,7 +118,6 @@ internal class BrowserStartup(
         generation++
         if (firstRun.isInitialized()) firstRun.value.dispose()
         if (engine.isInitialized()) engine.value.dispose()
-        if (remoteSearch.isInitialized()) remoteSearch.value.close()
         if (database.isInitialized()) database.value.dispose()
     }
 }
