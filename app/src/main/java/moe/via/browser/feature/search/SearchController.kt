@@ -154,7 +154,7 @@ class SearchController(private val activity: ThemedActivity, private val actions
             }
         }
         // Opening the bar, restoring a draft or changing engines must not send existing text.
-        val onlineEngine = if (typed && !actions.privateMode()) overlay.temporaryEngineId ?: preferences.engineId else null
+        val onlineEngine = if (typed) overlay.temporaryEngineId ?: preferences.engineId else null
         suggestions.query(text, tabSnapshot, preferences.suggestionMask, onlineEngine) { items ->
             if (!disposed && overlay.isShowing && overlay.text == text) overlay.setSuggestions(items)
         }

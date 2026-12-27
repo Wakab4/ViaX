@@ -19,7 +19,7 @@ internal class HomeSearchSuggestions(context: Context) : AutoCloseable {
     private var scheduled: Runnable? = null
     private var closed = false
 
-    fun query(text: String, privateMode: Boolean, callback: (List<String>) -> Unit) {
+    fun query(text: String, callback: (List<String>) -> Unit) {
         cancel()
         if (closed) return
         if (text.isEmpty()) {
@@ -28,7 +28,7 @@ internal class HomeSearchSuggestions(context: Context) : AutoCloseable {
             return
         }
         val query = text.trim()
-        val provider = SearchOnlineSuggestions.provider(query, if (privateMode) null else preferences.engineId)
+        val provider = SearchOnlineSuggestions.provider(query, preferences.engineId)
             ?: return callback(emptyList())
         val key = "$provider:$query"
         cache.get(key)?.let { return callback(it) }
