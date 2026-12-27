@@ -6,6 +6,7 @@ import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import moe.via.browser.core.logging.NativeLog
 import moe.via.browser.feature.download.data.DownloadRepository
 import moe.via.browser.feature.download.model.DownloadPart
 
@@ -13,9 +14,13 @@ import moe.via.browser.feature.download.model.DownloadPart
 internal class DownloadTransferGroup(private val repository: DownloadRepository, private val sink: DownloadSink,
     private val control: DownloadControl, private val networkAvailable: () -> Boolean,
     private val speed: DownloadSpeed, private val changed: (Long) -> Unit) {
-    private data class Work(val partIndex: Int, val failures: Int)
+    private data class Work(val partIndex: Int, val failures: Int, val replaced: Boolean = false)
     private class Attempt(val work: Work, val control: DownloadControl, val part: DownloadPart, val limit: PartLimit,
-        val startedAt: Long, val startReceived: Long)
+        val startedAt: Long, val startReceived: Long) {
+        var sampledAt = startedAt
+        var sampledBytes = startReceived
+        var replacing = false
+    }
 
     fun run(prepared: PreparedDownload) {
         val pending = ArrayDeque(prepared.parts.filterNot { it.complete })
@@ -37,10 +42,15 @@ internal class DownloadTransferGroup(private val repository: DownloadRepository,
         var succeededInARow = 0
         val active = mutableMapOf<Future<DownloadFailure?>, Attempt>()
         val retries = ArrayDeque<Work>()
+        var peerRate = 0L
+        var peerAt = 0L
+        var nextReplacement = 0L
+        var replacementsLeft = parallelism
 
         fun submit(work: Work, part: DownloadPart, retry: Boolean) {
             val child = control.fork()
             val limit = PartLimit(part.end)
+            val attempt = Attempt(work, child, part, limit, SystemClock.elapsedRealtime(), progress.received(part))
             val future = finished.submit(Callable<DownloadFailure?> {
                 try {
                     if (retry) Thread.sleep(DownloadRetryPolicy.BACKOFF_MS)
@@ -48,14 +58,40 @@ internal class DownloadTransferGroup(private val repository: DownloadRepository,
                     null
                 } catch (error: Exception) { DownloadFailure.from(error) }
             })
-            active[future] = Attempt(work, child, part, limit, SystemClock.elapsedRealtime(), progress.received(part))
+            active[future] = attempt
+        }
+
+        // An open socket can trickle indefinitely, even below the minimum size for splitting.
+        // Only replace a proven outlier when a recent peer on this download finished much faster.
+        fun replaceStraggler() {
+            val now = SystemClock.elapsedRealtime()
+            if (parallel < 2 || replacementsLeft == 0 || now < nextReplacement ||
+                peerRate == 0L || now - peerAt > PEER_MAX_AGE_MS) return
+            for (attempt in active.values) {
+                if (attempt.replacing || attempt.work.replaced || attempt.limit.end < 0) continue
+                val elapsed = now - attempt.sampledAt
+                if (elapsed < SLOW_SAMPLE_MS) continue
+                val received = progress.received(attempt.part)
+                val rate = (received - attempt.sampledBytes) * 1000 / elapsed
+                attempt.sampledAt = now
+                attempt.sampledBytes = received
+                val remaining = attempt.limit.end - attempt.part.start - received + 1
+                if (received == attempt.startReceived || rate >= peerRate / 4 ||
+                    remaining < MIN_RESTART_BYTES || remaining <= rate * SLOW_SAMPLE_MS / 1000) continue
+                attempt.replacing = true
+                replacementsLeft--
+                nextReplacement = now + SLOW_SAMPLE_MS
+                attempt.control.abort()
+                NativeLog.debug("DownloadTransfer", "Replacing slow range: $rate B/s, peer $peerRate B/s")
+                return
+            }
         }
 
         // Hand the second half of the chunk expected to finish last to an idle connection.
         fun split(): DownloadPart? {
             val now = SystemClock.elapsedRealtime()
             val candidate = active.values.mapNotNull { attempt ->
-                if (attempt.limit.end < 0) return@mapNotNull null
+                if (attempt.replacing || attempt.limit.end < 0) return@mapNotNull null
                 val elapsed = now - attempt.startedAt
                 if (elapsed < MIN_SAMPLE_MS) return@mapNotNull null
                 val received = progress.received(attempt.part)
@@ -86,6 +122,8 @@ internal class DownloadTransferGroup(private val repository: DownloadRepository,
                         repository.parts(prepared.task.id).firstOrNull { it.index == retry.partIndex } ?: throw DownloadFailure(30)
                     submit(retry ?: Work(part.index, 0), part, retry != null)
                 }
+                // Keep all connections streaming while queued ranges can still occupy the pool.
+                if (active.size < parallel) replaceStraggler()
                 while (active.size < parallel) {
                     val part = split() ?: break
                     submit(Work(part.index, 0), part, retry = false)
@@ -95,7 +133,22 @@ internal class DownloadTransferGroup(private val repository: DownloadRepository,
                     else finished.take()
                 val attempt = active.remove(future) ?: throw DownloadFailure(30)
                 val failure = future.get()
+                // The old writer is done. Retry with its latest split boundary and in-memory offset.
+                if (attempt.replacing && failure != null && (failure.code == 1 || failure.retryable)) {
+                    control.check()
+                    retries.addFirst(attempt.work.copy(replaced = true))
+                    continue
+                }
                 if (failure == null) {
+                    if (pending.isEmpty() && !attempt.replacing) {
+                        val now = SystemClock.elapsedRealtime()
+                        val bytes = progress.received(attempt.part) - attempt.startReceived
+                        if (bytes >= MIN_SPLIT) {
+                            val rate = bytes * 1000 / maxOf(1L, now - attempt.startedAt)
+                            peerRate = if (now - peerAt > PEER_MAX_AGE_MS || peerRate == 0L) rate else (peerRate + rate) / 2
+                            peerAt = now
+                        }
+                    }
                     failedInARow = 0
                     if (parallel < parallelism && ++succeededInARow >= parallel) {
                         parallel++
@@ -132,6 +185,9 @@ internal class DownloadTransferGroup(private val repository: DownloadRepository,
 
     companion object {
         private const val MAX_ATTEMPTS = 3
+        private const val SLOW_SAMPLE_MS = 4_000L
+        private const val PEER_MAX_AGE_MS = 8_000L
+        private const val MIN_RESTART_BYTES = 64L * 1024
         private const val MIN_SPLIT = 512L * 1024
         private const val MIN_SAMPLE_MS = 1_500L
         private const val MIN_REMAINING_MS = 2_000L
