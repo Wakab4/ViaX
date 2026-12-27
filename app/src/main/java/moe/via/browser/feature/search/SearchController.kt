@@ -153,10 +153,9 @@ class SearchController(private val activity: ThemedActivity, private val actions
                 overlay.setEngineBadge(engine); overlay.setInputText(match.query, typed = true); return
             }
         }
-        val id = overlay.temporaryEngineId ?: preferences.engineId
         // Opening the bar, restoring a draft or changing engines must not send existing text.
-        val mask = preferences.sourcesFor(actions.privateMode())
-        suggestions.query(text, tabSnapshot, if (typed) mask else mask and SearchPreferences.ONLINE.inv(), id) { items ->
+        val onlineEngine = if (typed && !actions.privateMode()) overlay.temporaryEngineId ?: preferences.engineId else null
+        suggestions.query(text, tabSnapshot, preferences.suggestionMask, onlineEngine) { items ->
             if (!disposed && overlay.isShowing && overlay.text == text) overlay.setSuggestions(items)
         }
     }
@@ -169,7 +168,8 @@ class SearchController(private val activity: ThemedActivity, private val actions
             val engine = loaded.all.firstOrNull { it.id == temporaryEngineId } ?: loaded.selected
             val result = SearchUrlResolver.resolve(text, engine.template(actions.desktop()), forceSearch || temporaryEngineId != null)
             if (result != null) {
-                if (result.isSearch) SearchHistory.record(result.query.orEmpty(), actions.privateMode(), preferences.suggestionMask and 32 != 0)
+                if (result.isSearch) SearchHistory.record(result.query.orEmpty(), actions.privateMode(),
+                    preferences.suggestionMask and SearchPreferences.SEARCH_HISTORY != 0)
                 val existing = if (reuseExisting && SearchUrlResolver.isHttp(result.url)) actions.tabs().firstOrNull { it.url == result.url } else null
                 if (existing != null) actions.switchTab(existing.id) else actions.navigate(result.url, newTab)
             }

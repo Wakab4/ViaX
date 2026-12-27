@@ -4,7 +4,6 @@ import android.os.LocaleList
 import android.text.Html
 import moe.via.browser.feature.proxy.BrowserProxy
 import moe.via.browser.feature.search.data.SearchBuiltins
-import moe.via.browser.feature.search.data.SearchPreferences
 import moe.via.browser.feature.search.model.SearchSuggestion
 import moe.via.browser.feature.search.model.SearchSuggestionType
 import moe.via.browser.feature.search.resolve.SearchTemplate
@@ -24,15 +23,15 @@ internal class SearchSuggestionRequest {
 
 internal object SearchOnlineSuggestions {
     /** Apply the same policy before either surface consults its cache or schedules a request. */
-    fun provider(text: String, mask: Int, engineId: Int): Int? {
-        if (mask and SearchPreferences.ONLINE == 0 || text.isBlank() || text.length > 200) return null
+    fun provider(text: String, engineId: Int?): Int? {
+        if (engineId == null || text.isBlank() || text.length > 200) return null
         if (text.any { it.isISOControl() || it in ":/@\\?#=&" } || SearchUrlResolver.isAddress(text)) return null
         if (text.none(Char::isWhitespace) && text.any { it in ".。．｡" }) return null
         return SearchBuiltins.suggestionProvider(engineId)
     }
 
-    fun fetch(query: String, provider: Int, request: SearchSuggestionRequest, preferences: SearchPreferences): List<SearchSuggestion>? {
-        if (request.cancelled.get() || !preferences.onlineSuggestions) return null
+    fun fetch(query: String, provider: Int, request: SearchSuggestionRequest): List<SearchSuggestion>? {
+        if (request.cancelled.get()) return null
         val encoded = SearchTemplate.encode(query)
         val locale = LocaleList.getAdjustedDefault()[0] ?: Locale.getDefault()
         val language = when (locale.language) { "in" -> "id"; "iw" -> "he"; "ji" -> "yi"; "jw" -> "jv"; "tl" -> "fil"; else -> locale.language }
@@ -45,7 +44,7 @@ internal object SearchOnlineSuggestions {
         val connection = BrowserProxy.openSuggestion(URL(endpoint)) ?: return null
         request.connection.set(connection)
         try {
-            if (request.cancelled.get() || !preferences.onlineSuggestions) return null
+            if (request.cancelled.get()) return null
             connection.requestMethod = "GET"
             connection.instanceFollowRedirects = false
             connection.useCaches = false

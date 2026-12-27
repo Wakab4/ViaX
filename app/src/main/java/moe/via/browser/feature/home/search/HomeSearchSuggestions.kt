@@ -22,13 +22,13 @@ internal class HomeSearchSuggestions(context: Context) : AutoCloseable {
     fun query(text: String, privateMode: Boolean, callback: (List<String>) -> Unit) {
         cancel()
         if (closed) return
-        val mask = preferences.sourcesFor(privateMode)
         if (text.isEmpty()) {
-            callback(if (mask and 32 != 0) SearchHistory.suggestions().map { it.value } else emptyList())
+            val showHistory = preferences.suggestionMask and SearchPreferences.SEARCH_HISTORY != 0
+            callback(if (showHistory) SearchHistory.suggestions().map { it.value } else emptyList())
             return
         }
         val query = text.trim()
-        val provider = SearchOnlineSuggestions.provider(query, mask, preferences.engineId)
+        val provider = SearchOnlineSuggestions.provider(query, if (privateMode) null else preferences.engineId)
             ?: return callback(emptyList())
         val key = "$provider:$query"
         cache.get(key)?.let { return callback(it) }
@@ -38,10 +38,10 @@ internal class HomeSearchSuggestions(context: Context) : AutoCloseable {
             scheduled = null
             BrowserExecutors.network.execute {
                 val words = runCatching {
-                    SearchOnlineSuggestions.fetch(query, provider, pending, preferences)?.map { it.value }
+                    SearchOnlineSuggestions.fetch(query, provider, pending)?.map { it.value }
                 }.getOrNull()
                 main.post {
-                    if (closed || request !== pending || pending.cancelled.get() || !preferences.onlineSuggestions) return@post
+                    if (closed || request !== pending || pending.cancelled.get()) return@post
                     if (words != null) cache.put(key, words)
                     callback(words.orEmpty())
                 }

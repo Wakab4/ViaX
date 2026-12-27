@@ -3,8 +3,7 @@
     <string name="ref_search_page_title">搜索设置</string>
     <string name="ref_search_page_engines">搜索引擎</string>
     <string name="ref_search_page_suggestions">搜索建议</string>
-    <string name="ref_search_page_suggestion_hint">开启在线建议后，输入内容会发送给当前搜索引擎（仅限谷歌和必应）。隐身时不发送。</string>
-    <string name="ref_search_page_online">在线建议</string>
+    <string name="ref_search_page_suggestion_hint">使用地址栏时，从下列内容获取建议</string>
     <string name="ref_search_page_favorites">收藏</string>
     <string name="ref_search_page_bookmarks">书签</string>
     <string name="ref_search_page_tabs">标签页</string>

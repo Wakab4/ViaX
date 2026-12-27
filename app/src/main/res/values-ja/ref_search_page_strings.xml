@@ -3,8 +3,7 @@
     <string name="ref_search_page_title">検索設定</string>
     <string name="ref_search_page_engines">検索エンジン</string>
     <string name="ref_search_page_suggestions">検索サジェスト</string>
-    <string name="ref_search_page_suggestion_hint">有効にすると、入力中の内容を選択中の検索エンジン（Google または Bing）に送信します。シークレットモードでは送信しません。</string>
-    <string name="ref_search_page_online">オンライン候補</string>
+    <string name="ref_search_page_suggestion_hint">アドレスバーに表示する項目を選択します</string>
     <string name="ref_search_page_favorites">スピードダイヤル</string>
     <string name="ref_search_page_bookmarks">ブックマーク</string>
     <string name="ref_search_page_tabs">開いているタブ</string>

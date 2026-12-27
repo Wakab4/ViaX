@@ -3,8 +3,7 @@
     <string name="ref_search_page_title">搜尋設定</string>
     <string name="ref_search_page_engines">搜尋引擎</string>
     <string name="ref_search_page_suggestions">搜尋建議</string>
-    <string name="ref_search_page_suggestion_hint">開啟線上建議後，輸入內容會傳送給目前的搜尋引擎（僅限 Google 和 Bing）。無痕瀏覽時不傳送。</string>
-    <string name="ref_search_page_online">線上建議</string>
+    <string name="ref_search_page_suggestion_hint">使用位址列時，從下列內容獲取建議</string>
     <string name="ref_search_page_favorites">最愛</string>
     <string name="ref_search_page_bookmarks">書籤</string>
     <string name="ref_search_page_tabs">分頁</string>

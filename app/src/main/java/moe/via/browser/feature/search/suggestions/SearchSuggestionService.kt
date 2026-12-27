@@ -6,7 +6,6 @@ import android.os.Looper
 import android.util.LruCache
 import moe.via.browser.core.logging.NativeLog as Log
 import moe.via.browser.core.concurrent.BrowserExecutors
-import moe.via.browser.feature.search.data.SearchPreferences
 import moe.via.browser.feature.search.model.SearchSuggestion
 import moe.via.browser.feature.search.model.SearchSuggestionType
 import moe.via.browser.feature.search.model.SearchTab
@@ -18,7 +17,6 @@ import java.util.concurrent.atomic.AtomicLong
 /** New input owns its local and online batches. Construction performs no query or network request. */
 class SearchSuggestionService(context: Context) : Closeable {
     private val main = Handler(Looper.getMainLooper())
-    private val preferences = SearchPreferences(context.applicationContext)
     private val local = SearchLocalSuggestions(context.applicationContext)
     private val generation = AtomicLong()
     private val closed = AtomicBoolean()
@@ -26,12 +24,12 @@ class SearchSuggestionService(context: Context) : Closeable {
     private var pending: Runnable? = null
     private var online: SearchSuggestionRequest? = null
     private var previous: Query? = null
-    private data class Query(val text: String, val tabs: List<SearchTab>, val mask: Int, val engine: Int)
+    private data class Query(val text: String, val tabs: List<SearchTab>, val mask: Int, val onlineEngine: Int?)
 
-    fun query(text: String, tabs: List<SearchTab>, mask: Int, engineId: Int, callback: (List<SearchSuggestion>) -> Unit) {
-        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { query(text, tabs, mask, engineId, callback) }; return }
+    fun query(text: String, tabs: List<SearchTab>, mask: Int, onlineEngine: Int?, callback: (List<SearchSuggestion>) -> Unit) {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { query(text, tabs, mask, onlineEngine, callback) }; return }
         if (closed.get()) return
-        val query = Query(text, tabs.toList(), mask, engineId)
+        val query = Query(text, tabs.toList(), mask, onlineEngine)
         if (query == previous) return
         cancelCurrent()
         previous = query
@@ -60,15 +58,15 @@ class SearchSuggestionService(context: Context) : Closeable {
                 callback(localItems + onlineItems)
             }
         }
-        val provider = SearchOnlineSuggestions.provider(text, query.mask, query.engine) ?: return
+        val provider = SearchOnlineSuggestions.provider(text, query.onlineEngine) ?: return
         val key = "$provider:$text"
         cache.get(key)?.let { onlineItems = it; callback(localItems + onlineItems); return }
         val token = SearchSuggestionRequest()
         online = token
         BrowserExecutors.network.execute {
-            val result = runCatching { SearchOnlineSuggestions.fetch(text, provider, token, preferences) }
+            val result = runCatching { SearchOnlineSuggestions.fetch(text, provider, token) }
             main.post {
-                if (!active(request) || token.cancelled.get() || !preferences.onlineSuggestions) return@post
+                if (!active(request) || token.cancelled.get()) return@post
                 result.getOrNull()?.let { items -> cache.put(key, items); onlineItems = items }
                 callback(localItems + onlineItems)
             }

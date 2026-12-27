@@ -163,8 +163,7 @@ internal class SettingsSearch(
             AdblockNavigation.settings(activity)
         }
         addFields("$general → ${activity.getString(R.string.ref_search_page_title)}",
-            R.string.ref_search_page_engines, R.string.ref_search_page_suggestions, R.string.ref_search_page_online,
-            R.string.ref_search_page_toolbar) {
+            R.string.ref_search_page_engines, R.string.ref_search_page_suggestions, R.string.ref_search_page_toolbar) {
             SearchSettingsEntry.open(activity)
         }
         addFields("$general → ${activity.getString(R.string.ref_ai_page_settings)}",
