@@ -19,12 +19,16 @@ internal class BookmarkMoreMenuController(private val activity: Activity, privat
         fun importBookmarks()
         fun exportBookmarks()
     }
-    private enum class Action(val label: Int) {
-        ADD(R.string.ref_bookmark_more_add), FOLDER(R.string.ref_bookmark_more_folder),
-        SORT(R.string.ref_bookmark_more_sort), HIDE_DETAILS(R.string.ref_bookmark_more_hide_details),
-        SHOW_DETAILS(R.string.ref_bookmark_more_show_details), IMPORT(R.string.ref_bookmark_more_import),
-        EXPORT(R.string.ref_bookmark_more_export),
-        SHOW_HIDDEN(R.string.bookmark_folders_show_hidden), HIDE_HIDDEN(R.string.bookmark_folders_stop_showing_hidden)
+    private enum class Action(val label: Int, val icon: Int) {
+        ADD(R.string.ref_bookmark_more_add, R.drawable.ref_action_add),
+        FOLDER(R.string.ref_bookmark_more_folder, R.drawable.ref_skin_folder_add),
+        SORT(R.string.ref_bookmark_more_sort, R.drawable.ref_skin_reorder),
+        HIDE_DETAILS(R.string.ref_bookmark_more_hide_details, R.drawable.ref_skin_collapse_text),
+        SHOW_DETAILS(R.string.ref_bookmark_more_show_details, R.drawable.ref_skin_expand_text),
+        IMPORT(R.string.ref_bookmark_more_import, R.drawable.ref_skin_import),
+        EXPORT(R.string.ref_bookmark_more_export, R.drawable.ref_skin_export),
+        SHOW_HIDDEN(R.string.bookmark_folders_show_hidden, R.drawable.ref_action_view_image),
+        HIDE_HIDDEN(R.string.bookmark_folders_stop_showing_hidden, R.drawable.ref_skin_eye_off)
     }
     private val scope = DialogScope()
     private var closed = false
@@ -39,8 +43,8 @@ internal class BookmarkMoreMenuController(private val activity: Activity, privat
             else if (state.hasHidden) add(Action.SHOW_HIDDEN)
             if (state.root) { add(Action.IMPORT); add(Action.EXPORT) }
         }
-        scope.show(position(BrowserDialog(activity).items(actions.map { activity.getString(it.label) }) { index ->
-            if (closed) return@items
+        scope.show(position(BrowserDialog(activity).iconItems(actions.map { activity.getString(it.label) }, actions.map { it.icon }) { index ->
+            if (closed) return@iconItems
             when (actions[index]) {
                 Action.ADD -> host.addBookmark()
                 Action.FOLDER -> host.addFolder()

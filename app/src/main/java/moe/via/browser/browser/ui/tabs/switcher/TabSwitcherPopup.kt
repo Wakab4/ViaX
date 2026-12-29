@@ -5,6 +5,7 @@ import moe.via.browser.ui.theme.fonts.NativeTypography
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.view.View
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.PathInterpolator
@@ -17,6 +18,8 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import moe.via.browser.R
+import moe.via.browser.ui.blur.BackdropBlur
+import moe.via.browser.ui.blur.BlurLinearLayout
 import moe.via.browser.ui.components.recycler.NativeRecyclerEffects
 import moe.via.browser.ui.components.recycler.NativeRecyclerEdgeEffect
 import moe.via.browser.ui.theme.window.ChromeLayoutPolicy
@@ -44,6 +47,7 @@ internal class TabSwitcherPopup(private val activity: Activity, private val pare
     private val bottom = !spec.topAnchored
     private val skin = SkinIconBinder(activity)
     val view = FrameLayout(activity).apply {
+        setBackgroundColor(0x1F000000)
         isClickable = true
         setOnClickListener { if (!stopped) actions.dismiss() }
     }
@@ -91,7 +95,7 @@ internal class TabSwitcherPopup(private val activity: Activity, private val pare
         setOnClickListener { if (!stopped) actions.create() }
         setOnLongClickListener { if (!stopped) actions.closedTabs(); true }
     }
-    private val body = LinearLayout(activity).apply {
+    private val body = BlurLinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL; setPadding(0, dp(8), 0, dp(8)); isClickable = true
         addView(rows, LinearLayout.LayoutParams(-1, 0))
         addView(add, LinearLayout.LayoutParams(-1, dp(48)))
@@ -167,10 +171,8 @@ internal class TabSwitcherPopup(private val activity: Activity, private val pare
         val radius = activity.dp(18).toFloat()
         val top = if (home || bottom) radius else 0f
         val lower = if (home || !bottom) radius else 0f
-        body.background = GradientDrawable().apply {
-            setColor(if (activity.palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt())
-            cornerRadii = floatArrayOf(top, top, top, top, lower, lower, lower, lower)
-        }
+        val fallback = if (activity.palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt()
+        BackdropBlur.bindSurface(body, fallback, top, lower)
     }
     private fun focusSelected(id: String) {
         fun focus(view: View) { view.requestFocus(); view.performAccessibilityAction(64, null) }

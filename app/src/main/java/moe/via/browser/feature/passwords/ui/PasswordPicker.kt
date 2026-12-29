@@ -27,9 +27,9 @@ import moe.via.browser.core.concurrent.BrowserExecutors
 import moe.via.browser.feature.passwords.data.PasswordRepository
 import moe.via.browser.feature.passwords.model.PasswordSites
 import moe.via.browser.ui.components.dp
-import moe.via.browser.ui.components.surface
 import moe.via.browser.ui.components.touchFeedback
 import moe.via.browser.ui.dialog.DialogLayoutOwner
+import moe.via.browser.ui.dialog.SettingsWindowEffects
 import moe.via.browser.ui.theme.ThemedActivity
 import moe.via.browser.ui.theme.palette
 import moe.via.browser.ui.components.recycler.NativeRecyclerEdgeEffect
@@ -112,12 +112,13 @@ class PasswordPicker(private val activity: ThemedActivity) {
         private val empty = PasswordSettingRows.empty(activity).apply { textSize = 14f; visibility = View.GONE }
         private var searching = false
         private var released = false
+        private var effects: AutoCloseable? = null
 
         init {
             requestWindowFeature(Window.FEATURE_NO_TITLE)
             val root = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, 0)
-                background = activity.surface(activity.palette.panel, 18)
+                clipToOutline = true
             }
             val header = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
             val captions = FrameLayout(activity).apply {
@@ -137,12 +138,11 @@ class PasswordPicker(private val activity: ThemedActivity) {
                 override fun afterTextChanged(s: Editable?) = Unit
             })
             window?.apply {
-                setBackgroundDrawableResource(android.R.color.transparent)
                 setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             }
         }
-        override fun show() { super.show(); updateGeometry() }
-        override fun dismiss() { release(); super.dismiss() }
+        override fun show() { super.show(); updateGeometry(); effects?.close(); effects = SettingsWindowEffects.attachDialog(this) }
+        override fun dismiss() { effects?.close(); effects = null; release(); super.dismiss() }
         private fun chooseAt(position: Int) { adapter.entry(position)?.let { choose(it.id) } }
         fun release() { if (!released) { released = true; list.stopScroll(); list.itemAnimator?.endAnimations(); (list.edgeEffectFactory as? NativeRecyclerEdgeEffect)?.close(); list.adapter = null } }
         override fun updateGeometry() {

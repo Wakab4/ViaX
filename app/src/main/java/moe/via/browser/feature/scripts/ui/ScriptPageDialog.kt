@@ -60,7 +60,7 @@ class ScriptPageDialog : DialogFragment() {
         dialog?.window?.apply {
             setLayout(minOf(activity.dp(384), minOf(metrics.widthPixels, metrics.heightPixels) - activity.dp(72)), -2)
             setGravity(android.view.Gravity.CENTER)
-            attributes = attributes.apply { dimAmount = .4f; windowAnimations = R.style.Animation_ViaBrowser_Dialog }
+            attributes = attributes.apply { windowAnimations = R.style.Animation_ViaBrowser_Dialog }
         }
         dialog?.setCanceledOnTouchOutside(true)
         dialog?.setOnKeyListener { _, key, event ->

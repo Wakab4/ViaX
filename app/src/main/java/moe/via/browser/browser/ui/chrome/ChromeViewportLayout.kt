@@ -1,6 +1,7 @@
 package moe.via.browser.browser.ui.chrome
 
 import android.content.Context
+import android.graphics.Canvas
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -34,7 +35,18 @@ internal class ChromeViewportLayout(context: Context) : ViewGroup(context) {
     val topHeight get() = topBars.measuredHeight
     val bottomHeight get() = bottomBars.measuredHeight
 
-    init { clipChildren = true; clipToPadding = true }
+    init { clipChildren = true; clipToPadding = false }
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (child === backdrop || (paddingLeft == 0 && paddingTop == 0 && paddingRight == 0 && paddingBottom == 0)) {
+            return super.drawChild(canvas, child, drawingTime)
+        }
+        val save = canvas.save()
+        canvas.clipRect(paddingLeft, paddingTop, width - paddingRight, height - paddingBottom)
+        val handled = super.drawChild(canvas, child, drawingTime)
+        canvas.restoreToCount(save)
+        return handled
+    }
 
     fun backdrop(view: View) { backdrop = view; addView(view, 0); requestLayout() }
     fun externalOverlay(edge: Int?) { externalOverlayEdge = edge; applyMotion() }

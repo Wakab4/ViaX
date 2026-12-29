@@ -34,6 +34,7 @@ class BrowserDialog(private val activity: Activity, title: CharSequence? = null,
     private var hasForm = false
     private var hasCustom = false
     private var fixedWidthDp: Int? = null
+    private var effects: AutoCloseable? = null
     val isAnchored get() = point != null
     init {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -117,7 +118,12 @@ class BrowserDialog(private val activity: Activity, title: CharSequence? = null,
             @Suppress("DEPRECATION")
             decorView.systemUiVisibility = activity.window.decorView.systemUiVisibility
         }
-        moe.via.browser.ui.dialog.SettingsWindowEffects.attachDialog(this)
+        effects?.close()
+        effects = moe.via.browser.ui.dialog.SettingsWindowEffects.attachDialog(this)
+    }
+    override fun dismiss() {
+        effects?.close(); effects = null
+        super.dismiss()
     }
     override fun updateGeometry() {
         val anchor = point

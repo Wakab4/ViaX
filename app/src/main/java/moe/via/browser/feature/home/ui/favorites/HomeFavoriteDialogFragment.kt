@@ -97,7 +97,8 @@ class HomeFavoriteDialogFragment : DialogFragment() {
     }
 
     private fun pickImage() { try { picker.launch(null) } catch (error: ActivityNotFoundException) { NativeLog.error(null, error) } }
-    override fun onResume() { super.onResume(); effects?.close(); effects = dialog?.let(FavoriteDialogWindow::bind) }
+    override fun onStart() { super.onStart(); effects?.close(); effects = dialog?.let(FavoriteDialogWindow::bind) }
+    override fun onStop() { effects?.close(); effects = null; super.onStop() }
     override fun onDestroyView() {
         jobs?.close(); jobs = null; icon = null; title = null; url = null
         effects?.close(); effects = null

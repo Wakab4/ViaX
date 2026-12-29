@@ -13,6 +13,9 @@ internal object PageColorSampler {
             view.draw(Canvas(image))
             image.getPixel(0, 0)
         } catch (_: RuntimeException) { 0 }
-        finally { image?.recycle() }
+        finally {
+            image?.recycle()
+            view.invalidate()
+        }
     }
 }

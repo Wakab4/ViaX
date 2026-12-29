@@ -2,15 +2,14 @@ package moe.via.browser.ui.components
 
 import android.app.Activity
 import android.app.Dialog
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import moe.via.browser.R
 import moe.via.browser.ui.theme.window.ChromeLayoutPolicy
 
 object BrowserPopup {
-    fun create(activity: Activity, body: View): Dialog = object : Dialog(activity) {
+    fun create(activity: Activity, body: View): Dialog = object : Dialog(activity, R.style.Theme_ViaBrowser_Dialog) {
         private var effects: AutoCloseable? = null
         override fun show() {
             super.show()
@@ -23,7 +22,6 @@ object BrowserPopup {
         setContentView(body)
         setCanceledOnTouchOutside(true)
         window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             val spec = ChromeLayoutPolicy.resolve(activity)
             setGravity(spec.popupGravity)
             setLayout(spec.popupWidth(activity), WindowManager.LayoutParams.WRAP_CONTENT)

@@ -23,7 +23,9 @@ internal class HistoryContextMenuController(private val activity: Activity, priv
         dialog?.dismiss()
         val labels = listOf(R.string.ref_library_open_background, R.string.ref_library_open_new_tab,
             R.string.ref_library_context_delete, R.string.ref_library_copy_link, R.string.ref_library_context_share)
-        dialog = BrowserDialog(activity).items(labels.map(activity::getString)) { selected ->
+        val icons = listOf(R.drawable.ref_action_background, R.drawable.ref_action_new_tab,
+            R.drawable.ref_ic_menu_delete, R.drawable.ref_action_link, R.drawable.ref_ic_menu_share)
+        dialog = BrowserDialog(activity).iconItems(labels.map(activity::getString), icons, setOf(2)) { selected ->
             if (!closed && position != -1) when (selected) {
                 0 -> host.open(position, LibraryOpenWhere.BACKGROUND)
                 1 -> host.open(position, LibraryOpenWhere.FOREGROUND)

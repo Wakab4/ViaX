@@ -18,17 +18,19 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import moe.via.browser.R
+import moe.via.browser.ui.blur.BackdropBlur
+import moe.via.browser.ui.blur.BlurLinearLayout
 import moe.via.browser.ui.components.recycler.bindNativeItemClick
 import moe.via.browser.ui.components.dp
-import moe.via.browser.ui.components.surface
 import moe.via.browser.ui.theme.palette
 
 /** Native f6.h's single renderer, shared by normal, redirect and explicit dialog-parent notices. */
 internal class MessageRenderer(activity: Activity, content: MessageContent, click: () -> Unit, detached: () -> Unit) {
-    val body = LinearLayout(activity).apply {
+    val body = BlurLinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPaddingRelative(dp(16), 0, dp(16), 0)
-        background = activity.surface(0xCC1E1E1E.toInt(), 30)
+        val radius = dp(30).toFloat()
+        BackdropBlur.bindSurface(this, 0xFF1E1E1E.toInt(), radius, radius, blurredBaseColor = 0xFF1E1E1E.toInt(), blurredAlpha = 216)
         contentDescription = content.text
     }
     private val animations = mutableSetOf<AnimatorSet>()

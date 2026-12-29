@@ -93,7 +93,7 @@ class FileOpenDialogFragment : DialogFragment() {
         list?.requestLayout()
         dialog?.window?.apply {
             setLayout(minOf(context.dp(384), minOf(metrics.widthPixels, metrics.heightPixels) - context.dp(72)).coerceAtLeast(1), -2)
-            setGravity(Gravity.CENTER); attributes = attributes.apply { dimAmount = .4f; windowAnimations = R.style.Animation_ViaBrowser_Dialog }
+            setGravity(Gravity.CENTER); attributes = attributes.apply { windowAnimations = R.style.Animation_ViaBrowser_Dialog }
         }
         dialog?.setCanceledOnTouchOutside(true)
         effects?.close(); effects = dialog?.let(SettingsWindowEffects::attachDialog)

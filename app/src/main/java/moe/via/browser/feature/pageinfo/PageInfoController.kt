@@ -30,7 +30,8 @@ import moe.via.browser.ui.components.touchFeedback
 import moe.via.browser.ui.theme.palette
 
 class PageInfoController(private val activity: Activity, parent: FrameLayout,
-    private val sites: SiteSettingsRepository, private val actions: Actions) {
+    private val sites: SiteSettingsRepository, private val actions: Actions,
+    private val blurHost: (() -> AutoCloseable)? = null) {
     interface Actions {
         fun qrCode(url: String)
         fun history(query: String)
@@ -41,7 +42,8 @@ class PageInfoController(private val activity: Activity, parent: FrameLayout,
         fun scriptsAvailable(tab: BrowserTab): Boolean = false
         fun scriptsOpen(tab: BrowserTab) = Unit
     }
-    private val overlay = ContentOverlay(activity, parent)
+    private var blurLease: AutoCloseable? = null
+    private val overlay = ContentOverlay(activity, parent) { blurLease?.close(); blurLease = null }
     private val data = PageDataDialogs(activity)
     val isShowing get() = overlay.isShowing
     fun close(): Boolean = overlay.close()
@@ -117,6 +119,7 @@ class PageInfoController(private val activity: Activity, parent: FrameLayout,
             ScrollView(activity).apply { isVerticalScrollBarEnabled = false; addView(body) },
             spec.popupWidth(activity), top, moveBackdrop = false,
         )
+        blurLease?.close(); blurLease = blurHost?.invoke()
     }
     private fun row(title: String, action: () -> Unit) = NativeTypography.text(activity).apply {
         text = title; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, resources.getDimensionPixelSize(R.dimen.page_info_action_size).toFloat())

@@ -1,8 +1,8 @@
 package moe.via.browser.feature.translation.ui
 
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.RelativeLayout
 import android.widget.TextView
 import moe.via.browser.R
@@ -10,6 +10,7 @@ import moe.via.browser.feature.translation.TranslationLanguages
 import moe.via.browser.feature.translation.TranslationPreferences
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.dialog.BrowserDialog
+import moe.via.browser.ui.dialog.DialogScope
 import moe.via.browser.ui.theme.ThemedActivity
 import moe.via.browser.ui.theme.fonts.NativeTypography
 import moe.via.browser.ui.theme.palette
@@ -22,7 +23,7 @@ internal class PageTranslationDialog(private val activity: ThemedActivity,
     private var target = preferences.pageTarget
     private var bilingual = preferences.bilingual
     private var provider = preferences.pageProvider
-    private var popup: PopupMenu? = null
+    private val menus = DialogScope()
     private val body = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(activity.dp(16), 0, activity.dp(16), 0)
@@ -43,8 +44,8 @@ internal class PageTranslationDialog(private val activity: ThemedActivity,
         val languages = TranslationLanguages(activity).targets
         val targetValue = row(R.string.ui_page_translation_language)
         targetValue.text = languages.firstOrNull { it.code == target }?.label ?: target
-        (targetValue.parent as LinearLayout).setOnClickListener {
-            choose(targetValue, languages.map { it.label }) { index ->
+        (targetValue.parent as LinearLayout).setOnClickListener { rowView ->
+            choose(rowView, languages.map { it.label }, languages.indexOfFirst { it.code == target }) { index ->
                 target = languages[index].code
                 targetValue.text = languages[index].label
             }
@@ -52,14 +53,14 @@ internal class PageTranslationDialog(private val activity: ThemedActivity,
         val modes = listOf(activity.getString(R.string.ui_page_translation_only), activity.getString(R.string.ui_page_translation_bilingual))
         val modeValue = row(R.string.ui_page_translation_mode)
         modeValue.text = modes[if (bilingual) 1 else 0]
-        (modeValue.parent as LinearLayout).setOnClickListener {
-            choose(modeValue, modes) { index -> bilingual = index == 1; modeValue.text = modes[index] }
+        (modeValue.parent as LinearLayout).setOnClickListener { rowView ->
+            choose(rowView, modes, if (bilingual) 1 else 0) { index -> bilingual = index == 1; modeValue.text = modes[index] }
         }
         val providers = listOf("Microsoft", "Google")
         val providerValue = row(R.string.ui_page_translation_provider)
         providerValue.text = providers[provider]
-        (providerValue.parent as LinearLayout).setOnClickListener {
-            choose(providerValue, providers) { index -> provider = index; providerValue.text = providers[index] }
+        (providerValue.parent as LinearLayout).setOnClickListener { rowView ->
+            choose(rowView, providers, provider) { index -> provider = index; providerValue.text = providers[index] }
         }
         body.addView(automatic, LinearLayout.LayoutParams(-1, activity.dp(48)))
         val dialog = BrowserDialog(activity, activity.getString(R.string.ui_page_translation_title)).custom(body)
@@ -74,7 +75,7 @@ internal class PageTranslationDialog(private val activity: ThemedActivity,
                 true
             }
         dialog.findViewById<TextView>(R.id.dialog_neutral)?.setTextColor(activity.getColor(R.color.dialog_destructive))
-        activity.dialogScope.show(dialog) { popup?.dismiss(); popup = null }
+        activity.dialogScope.show(dialog) { menus.dispose() }
     }
 
     private fun row(label: Int): TextView {
@@ -96,12 +97,7 @@ internal class PageTranslationDialog(private val activity: ThemedActivity,
         setSingleLine()
     }
 
-    private fun choose(anchor: TextView, labels: List<String>, selected: (Int) -> Unit) {
-        popup?.dismiss()
-        popup = PopupMenu(activity, anchor, Gravity.END).apply {
-            labels.forEachIndexed { index, label -> menu.add(0, index, index, label) }
-            setOnMenuItemClickListener { selected(it.itemId); true }
-            show()
-        }
+    private fun choose(anchor: View, labels: List<String>, currentIndex: Int, selected: (Int) -> Unit) {
+        menus.show(BrowserDialog(activity).singleChoice(labels, currentIndex) { selected(it) }.anchoredTo(anchor))
     }
 }

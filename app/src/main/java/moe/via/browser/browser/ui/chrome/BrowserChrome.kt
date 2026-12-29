@@ -26,6 +26,8 @@ import moe.via.browser.feature.internalpages.BrowserInternalPages
 import moe.via.browser.ui.theme.palette
 import moe.via.browser.storage.preferences.ActionBinding
 import moe.via.browser.storage.preferences.BrowserPreferences
+import moe.via.browser.ui.blur.BlurSourceFrameLayout
+import moe.via.browser.ui.blur.BlurSourceView
 import moe.via.browser.ui.components.SkinIconBinder
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.components.touchFeedback
@@ -95,9 +97,15 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
     private var gestureIndicator: View? = null
     private var revealButton: View? = null
     private var externalPanel = false
-    private var panelBlur = false
+    private val focusTokens = mutableSetOf<Any>()
+    private var savedDescendantFocus = ViewGroup.FOCUS_AFTER_DESCENDANTS
+    private var savedAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
     private var appearanceBackground: android.graphics.drawable.Drawable? = null
-    private var blurredBackdrop: View? = null
+    private val sourceBackdrop = BlurSourceView(activity).apply {
+        layoutParams = ViewGroup.LayoutParams(-1, -1)
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        contentDrawable = ColorDrawable(activity.palette.canvas)
+    }
     val hasContentOverlay: Boolean get() = externalPanel || (0 until content.childCount).any { index ->
         val child = content.getChildAt(index)
         child !== pageHost && child !== searchToolbarHost && child !== passwordToolbarHost &&
@@ -118,7 +126,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
     init {
         // This temporary column only assembles the selected mode's controls; viewport owns geometry.
         val layout = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        viewport.setBackgroundColor(activity.palette.canvas)
+        viewport.backdrop(sourceBackdrop)
         ViewCompat.setOnApplyWindowInsetsListener(viewport) { _, insets ->
             val result = ChromeWindowInsets.apply(viewport, insets, ChromeWindowInsets.State(
                 gameMode, preferences.fullscreen, layoutSpec.topAnchored, tabStrip != null,
@@ -184,7 +192,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
             override fun onChildViewAdded(parent: View, child: View) = actions.onInsetsChanged()
             override fun onChildViewRemoved(parent: View, child: View) = actions.onInsetsChanged()
         })
-        pageHost = FrameLayout(activity)
+        pageHost = BlurSourceFrameLayout(activity)
         content.addView(pageHost, FrameLayout.LayoutParams(-1, -1))
         searchToolbarHost = FrameLayout(activity).apply { visibility = View.GONE; setBackgroundColor(activity.palette.canvas) }
         content.addView(searchToolbarHost, FrameLayout.LayoutParams(-1, dp(40), Gravity.BOTTOM))
@@ -341,31 +349,33 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
     fun externalPanel(edge: Int?, active: Boolean = edge != null) {
         externalPanel = active; viewport.externalOverlay(edge); actions.onInsetsChanged()
     }
-    /** Native z8.l blurs the page/search strip and the independently drawn window background. */
-    fun panelBlur(enabled: Boolean) {
-        if (Build.VERSION.SDK_INT < 31) return
-        if (panelBlur == enabled && (!enabled || blurredBackdrop != null)) return
-        if (appearanceBackground == null) appearanceBackground = root.background
-        panelBlur = enabled
-        val effect = if (enabled) android.graphics.RenderEffect.createBlurEffect(30f, 30f, android.graphics.Shader.TileMode.MIRROR) else null
-        pageHost.setRenderEffect(effect); searchToolbarHost.setRenderEffect(effect)
-        if (enabled && blurredBackdrop == null) blurredBackdrop = View(activity).apply {
-            layoutParams = ViewGroup.LayoutParams(-1, -1); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }.also(viewport::backdrop)
-        blurredBackdrop?.setRenderEffect(effect); paintBackdrop()
+    fun retainPageFocusBlock(): AutoCloseable {
+        if (disposed) return AutoCloseable {}
+        val token = Any()
+        if (focusTokens.isEmpty()) {
+            savedDescendantFocus = pageHost.descendantFocusability
+            savedAccessibility = pageHost.importantForAccessibility
+            pageHost.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            pageHost.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            pageHost.clearFocus()
+        }
+        focusTokens += token
+        var closed = false
+        return AutoCloseable {
+            if (!closed) {
+                closed = true
+                if (focusTokens.remove(token) && focusTokens.isEmpty() && !disposed) {
+                    pageHost.descendantFocusability = savedDescendantFocus
+                    pageHost.importantForAccessibility = savedAccessibility
+                }
+            }
+        }
     }
     private fun paintBackdrop() {
         val desired = appearanceBackground ?: ColorDrawable(activity.palette.canvas)
-        if (panelBlur) {
-            root.background = null
-            blurredBackdrop?.apply {
-                background = desired.constantState?.newDrawable(activity.resources)?.mutate() ?: ColorDrawable(activity.palette.canvas)
-                visibility = View.VISIBLE
-            }
-        } else {
-            root.background = desired
-            blurredBackdrop?.apply { background = null; visibility = View.GONE }
-        }
+        root.background = null
+        sourceBackdrop.contentDrawable = desired
+        activity.window.setBackgroundDrawable(desired.constantState?.newDrawable(activity.resources) ?: desired)
     }
 
     /** A color change keeps the page host, active progress animation and toolbar gesture hosts. */
@@ -527,7 +537,7 @@ class BrowserChrome(private val activity: Activity, private val actions: Actions
         tabsBounce?.cancel()
         tabsBounce = null
         readerPulse.cancel()
-        panelBlur(false)
+        focusTokens.clear()
         icons.close()
         chromeMotion.dispose()
         loadingProgress.dispose()

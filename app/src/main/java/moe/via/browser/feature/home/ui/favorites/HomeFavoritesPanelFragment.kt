@@ -21,6 +21,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import moe.via.browser.R
+import moe.via.browser.ui.blur.BackdropBlur
+import moe.via.browser.ui.blur.BlurFrameLayout
 import moe.via.browser.ui.components.dp
 import android.os.Build
 import moe.via.browser.ui.theme.palette
@@ -29,6 +31,7 @@ import kotlin.math.abs
 /** qa.e1 is an overlay Fragment in the existing window; it does not create or blur a Dialog. */
 class HomeFavoritesPanelFragment : Fragment() {
     private val state get() = ViewModelProvider(this)[HomeFavoritesPanelState::class.java]
+    private var sheet: BlurFrameLayout? = null
     private var pager: ViewPager2? = null
     private var previousSoftInput = 0
     private var heightAnimation: ValueAnimator? = null
@@ -45,8 +48,13 @@ class HomeFavoritesPanelFragment : Fragment() {
             layoutParams = ViewGroup.LayoutParams(-1, -1)
             setBackgroundColor(0x40808080)
             setOnClickListener { parentFragmentManager.popBackStack() }
-            addView(ViewPager2(context).also { pager = it; it.id = R.id.home_favorite_pages },
-                FrameLayout.LayoutParams(-1, context.dp(300), Gravity.BOTTOM))
+            val holder = BlurFrameLayout(context).apply {
+                isClickable = true
+                addView(ViewPager2(context).also { pager = it; it.id = R.id.home_favorite_pages },
+                    FrameLayout.LayoutParams(-1, -1))
+            }
+            sheet = holder
+            addView(holder, FrameLayout.LayoutParams(-1, context.dp(300), Gravity.BOTTOM))
         }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -63,10 +71,8 @@ class HomeFavoritesPanelFragment : Fragment() {
         pages.setCurrentItem(1, false)
         pages.setCurrentItem(0, false)
         val radius = requireContext().dp(18).toFloat()
-        pages.background = GradientDrawable().apply {
-            setColor(if (requireContext().palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt())
-            cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-        }
+        val fallback = if (requireContext().palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt()
+        sheet?.let { BackdropBlur.bindSurface(it, fallback, radius, 0f) }
         state.page.observe(viewLifecycleOwner) { pages.setCurrentItem(it, true) }
         state.close.observe(viewLifecycleOwner) {
             changed()
@@ -82,23 +88,23 @@ class HomeFavoritesPanelFragment : Fragment() {
     }
 
     private fun resize(configuration: Configuration) {
-        val pages = pager ?: return
-        heightChange?.let(pages::removeCallbacks)
+        val holder = sheet ?: return
+        heightChange?.let(holder::removeCallbacks)
         heightAnimation?.cancel()
         val size = NativeFavoriteGeometry.height(requireContext(), configuration, arguments?.getInt("height", 0) ?: 0)
         val animate = size.requested != size.target && abs(size.target - size.requested) <= requireContext().dp(96)
-        pages.layoutParams = pages.layoutParams.apply { height = if (animate) size.requested else size.target }
+        holder.layoutParams = holder.layoutParams.apply { height = if (animate) size.requested else size.target }
         if (animate) {
             val change = Runnable {
                 heightAnimation = ValueAnimator.ofInt(size.requested, size.target).apply {
                     duration = (abs(size.requested - size.target) / 512f * 100f + 80f).toLong()
                     interpolator = PathInterpolator(.2f, .2f, .8f, .8f)
-                    addUpdateListener { pages.layoutParams = pages.layoutParams.apply { height = it.animatedValue as Int } }
+                    addUpdateListener { holder.layoutParams = holder.layoutParams.apply { height = it.animatedValue as Int } }
                     start()
                 }
             }
             heightChange = change
-            pages.postDelayed(change, 100)
+            holder.postDelayed(change, 100)
         }
     }
 
@@ -111,9 +117,9 @@ class HomeFavoritesPanelFragment : Fragment() {
     override fun onResume() { super.onResume(); view?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO }
     override fun onPause() { view?.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS; super.onPause() }
     override fun onDestroyView() {
-        heightChange?.let { pager?.removeCallbacks(it) }; heightChange = null
+        heightChange?.let { sheet?.removeCallbacks(it) }; heightChange = null
         heightAnimation?.cancel(); heightAnimation = null
-        pager = null
+        sheet = null; pager = null
         super.onDestroyView()
     }
     override fun onDestroy() {

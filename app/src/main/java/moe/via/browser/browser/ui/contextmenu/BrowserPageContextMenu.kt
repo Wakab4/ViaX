@@ -117,8 +117,10 @@ class BrowserPageContextMenu(private val activity: Activity, private val host: H
         if (entries.isEmpty()) return
         current?.dismiss()
         val labels = entries.map { if (target.state.internalKind in setOf(1, 2, 3, 4, 5, 7, 11, 12)) GeneratedLinkContextEntries.label(activity, it) else it.label(activity) }
-        current = dialogs.show(BrowserDialog(activity).items(labels) { index ->
-            if (!host.isCurrent(view) || view.url.orEmpty() != target.pageUrl) return@items
+        val icons = entries.map { it.iconResource }
+        val destructive = entries.mapIndexedNotNull { index, entry -> index.takeIf { entry.destructive } }.toSet()
+        current = dialogs.show(BrowserDialog(activity).iconItems(labels, icons, destructive) { index ->
+            if (!host.isCurrent(view) || view.url.orEmpty() != target.pageUrl) return@iconItems
             when (entries[index]) {
                 PageContextAction.BACKGROUND -> target.link?.let { host.open(it, false) }
                 PageContextAction.NEW_TAB -> target.link?.let { host.open(it, true) }

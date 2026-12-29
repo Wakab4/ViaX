@@ -14,7 +14,8 @@ import moe.via.browser.browser.ui.tabs.switcher.TabSwitcherItem
 import moe.via.browser.browser.ui.tabs.switcher.TabSwitcherPopup
 
 /** f8.l0 coordinator: the popup owns layout/gestures; tab mutations remain with BrowserSession. */
-class TabSwitcher(private val activity: Activity, private val parent: FrameLayout, private val actions: Actions) {
+class TabSwitcher(private val activity: Activity, private val parent: FrameLayout, private val actions: Actions,
+    private val blurHost: (() -> AutoCloseable)? = null) {
     interface Actions {
         fun tabs(): List<BrowserTab>
         fun selectedIndex(): Int
@@ -27,6 +28,7 @@ class TabSwitcher(private val activity: Activity, private val parent: FrameLayou
     }
     private var popup: TabSwitcherPopup? = null
     private var menus: DialogScope? = null
+    private var blurLease: AutoCloseable? = null
     private val retiring = mutableSetOf<TabSwitcherPopup>()
     private var ids = emptyList<String>()
     val isShowing get() = popup != null
@@ -53,6 +55,7 @@ class TabSwitcher(private val activity: Activity, private val parent: FrameLayou
             override fun closedTabs() { this@TabSwitcher.close(); actions.closedTabs() }
         })
         menus = DialogScope(); popup = owner
+        blurLease?.close(); blurLease = blurHost?.invoke()
         owner.show(data)
     }
 
@@ -67,6 +70,7 @@ class TabSwitcher(private val activity: Activity, private val parent: FrameLayou
 
     fun close(animate: Boolean = true): Boolean {
         val owner = popup
+        blurLease?.close(); blurLease = null
         if (owner != null) {
             popup = null; ids = emptyList()
             menus?.dispose(); menus = null

@@ -13,6 +13,8 @@ import android.widget.FrameLayout
 import androidx.fragment.app.Fragment
 import moe.via.browser.R
 import moe.via.browser.feature.download.ui.DownloadManagerFragment
+import moe.via.browser.ui.blur.BackdropBlur
+import moe.via.browser.ui.blur.BlurFrameLayout
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.pages.PageStackController
 import moe.via.browser.ui.pages.RecordPageStackOwner
@@ -39,7 +41,7 @@ internal class DownloadPanelFragment : Fragment(), RecordPageStackOwner {
     }
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val activity = requireActivity() as ThemedActivity
-        val body = FrameLayout(activity).apply { isClickable = true; isFocusable = false }
+        val body = BlurFrameLayout(activity).apply { isClickable = true; isFocusable = false }
         surface = body
         val root = FrameLayout(activity).apply {
             layoutParams = FrameLayout.LayoutParams(-1, -1); visibility = View.INVISIBLE
@@ -85,12 +87,15 @@ internal class DownloadPanelFragment : Fragment(), RecordPageStackOwner {
     }
     private fun style() {
         val context = context ?: return
+        val body = surface ?: return
         val radius = context.dp(18).toFloat()
-        surface?.background = GradientDrawable().apply {
-            setColor(if (context.palette.night) 0xcc000000.toInt() else 0xebffffff.toInt())
-            cornerRadii = if (geometry.top) floatArrayOf(0f, 0f, 0f, 0f, radius, radius, radius, radius)
-                else floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
-        }
+        val fallback = if (context.palette.night) 0xcc000000.toInt() else 0xebffffff.toInt()
+        BackdropBlur.bindSurface(
+            body,
+            fallback,
+            if (geometry.top) 0f else radius,
+            if (geometry.top) radius else 0f,
+        )
     }
     override fun onCreateAnimator(transit: Int, enter: Boolean, nextAnim: Int): Animator? {
         val root = view ?: return null

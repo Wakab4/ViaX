@@ -21,6 +21,7 @@ import moe.via.browser.feature.sync.model.WebDavProfile
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.components.touchFeedback
 import moe.via.browser.ui.dialog.DialogLayoutOwner
+import moe.via.browser.ui.dialog.SettingsWindowEffects
 import moe.via.browser.ui.theme.palette
 import java.util.Locale
 
@@ -34,9 +35,9 @@ internal class WebDavConfigurationDialog(
     class FormValues(val address: String, val username: String, val password: String, val digest: Boolean, val path: String, val trustSelfSigned: Boolean) {
         override fun toString() = "WebDavFormValues(<redacted>)"
     }
+    private var effects: AutoCloseable? = null
     private val base = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL; setPadding(0, activity.dp(6), 0, 0)
-        setBackgroundResource(R.drawable.browser_dialog_background)
     }
     private val pages = FrameLayout(activity)
     private val credentials = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -132,8 +133,8 @@ internal class WebDavConfigurationDialog(
         pages.requestLayout()
     }
     @Deprecated("Framework dialog back") override fun onBackPressed() { if (showingSettings) page(false) else cancel() }
-    override fun show() { super.show(); updateGeometry() }
-    override fun dismiss() { password.text?.clear(); super.dismiss() }
+    override fun show() { super.show(); updateGeometry(); effects?.close(); effects = SettingsWindowEffects.attachDialog(this) }
+    override fun dismiss() { effects?.close(); effects = null; password.text?.clear(); super.dismiss() }
     override fun updateGeometry() {
         val metrics = activity.resources.displayMetrics
         val width = minOf(activity.dp(384), minOf(metrics.widthPixels, metrics.heightPixels) - activity.dp(72)).coerceAtLeast(1)

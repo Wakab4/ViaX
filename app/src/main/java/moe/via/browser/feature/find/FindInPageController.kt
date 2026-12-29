@@ -16,10 +16,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import moe.via.browser.R
+import moe.via.browser.ui.blur.BackdropBlur
+import moe.via.browser.ui.blur.BlurLinearLayout
 import moe.via.browser.ui.theme.window.ChromeLayoutPolicy
 import moe.via.browser.ui.theme.palette
 import moe.via.browser.ui.components.dp
-import moe.via.browser.ui.components.surface
 import moe.via.browser.ui.components.touchFeedback
 
 class FindInPageController(private val activity: Activity, private val parent: FrameLayout) {
@@ -41,9 +42,9 @@ class FindInPageController(private val activity: Activity, private val parent: F
             setOnEditorActionListener { _, _, _ -> view.findNext(true); true }
         }
         val count = NativeTypography.text(activity).apply { textSize = 11f; setTextColor(activity.palette.secondary); gravity = Gravity.CENTER }
-        val row = LinearLayout(activity).apply {
+        val row = BlurLinearLayout(activity).apply {
             gravity = Gravity.CENTER_VERTICAL
-            background = activity.surface()
+            BackdropBlur.bindSurface(this, activity.palette.panel, 0f, activity.dp(18).toFloat())
             elevation = dp(3).toFloat()
         }
         row.addView(input, LinearLayout.LayoutParams(0, -1, 1f))
@@ -78,7 +79,7 @@ class FindInPageController(private val activity: Activity, private val parent: F
 
     fun refreshTheme() {
         val row = bar as? LinearLayout ?: return
-        row.background = activity.surface()
+        BackdropBlur.bindSurface(row, activity.palette.panel, 0f, activity.dp(18).toFloat())
         for (index in 0 until row.childCount) {
             when (val child = row.getChildAt(index)) {
                 is EditText -> { child.setTextColor(activity.palette.text); child.setHintTextColor(activity.palette.hint) }

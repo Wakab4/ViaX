@@ -33,27 +33,31 @@ class NetworkContextMenu(private val activity: Activity, private val rules: Cust
         if (hit.type !in setOf(WebView.HitTestResult.SRC_ANCHOR_TYPE, WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)) return false
         val url = hit.extra ?: return false
         if (Uri.parse(url).scheme !in setOf("http", "https")) return false
-        val choices = mutableListOf<Pair<String, () -> Unit>>()
-        choices += activity.getString(R.string.ref_library_open_background) to { actions.open(url, false) }
-        choices += activity.getString(R.string.ref_library_open_new_tab) to { actions.open(url, true) }
+        data class Choice(val label: String, val icon: Int, val destructive: Boolean = false, val run: () -> Unit)
+        val choices = mutableListOf<Choice>()
+        choices += Choice(activity.getString(R.string.ref_library_open_background), R.drawable.ref_action_background) { actions.open(url, false) }
+        choices += Choice(activity.getString(R.string.ref_library_open_new_tab), R.drawable.ref_action_new_tab) { actions.open(url, true) }
         val resources = Uri.parse(tab.url).lastPathSegment == "res.html"
         if (!resources) {
             val domain = rules.contains(url, true)
             val link = rules.contains(url, false)
-            choices += (if (domain) activity.getString(R.string.ui_network_allow_domain) else activity.getString(R.string.ui_network_block_domain)) to { changeRule(url, true, !domain) }
-            choices += (if (link) activity.getString(R.string.ui_network_allow_link) else activity.getString(R.string.ui_network_block_link)) to { changeRule(url, false, !link) }
-        } else choices += activity.getString(R.string.ui_play_using_app) to { actions.play(url) }
-        choices += activity.getString(R.string.ref_download_manual_accept) to { actions.download(url) }
-        choices += activity.getString(R.string.ref_closed_tabs_clear) to {
+            choices += Choice(if (domain) activity.getString(R.string.ui_network_allow_domain) else activity.getString(R.string.ui_network_block_domain),
+                if (domain) R.drawable.ref_skin_unblock_domain else R.drawable.ref_skin_block_domain) { changeRule(url, true, !domain) }
+            choices += Choice(if (link) activity.getString(R.string.ui_network_allow_link) else activity.getString(R.string.ui_network_block_link),
+                if (link) R.drawable.ref_skin_unblock_link else R.drawable.ref_skin_block_link) { changeRule(url, false, !link) }
+        } else choices += Choice(activity.getString(R.string.ui_play_using_app), R.drawable.ref_skin_play_external) { actions.play(url) }
+        choices += Choice(activity.getString(R.string.ref_download_manual_accept), R.drawable.ref_action_download) { actions.download(url) }
+        choices += Choice(activity.getString(R.string.ref_closed_tabs_clear), R.drawable.ref_action_close_all, destructive = true) {
             dialogs.show(BrowserDialog(activity, activity.getString(R.string.ref_closed_tabs_clear), activity.getString(R.string.ref_closed_tabs_confirm_clear)).positive(activity.getString(android.R.string.ok)) { actions.clear(tab); true }.negative())
         }
-        choices += activity.getString(R.string.ref_adblock_page_copy_link) to {
+        choices += Choice(activity.getString(R.string.ref_adblock_page_copy_link), R.drawable.ref_action_link) {
             val value = if (resources) url else url.substringAfter("://")
             activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(activity.getString(R.string.ref_script_resource_url), value))
             toast(activity.getString(R.string.ref_context_action_link_copied))
         }
-        choices += activity.getString(R.string.ref_menu_share) to { actions.share(url) }
-        val dialog = BrowserDialog(activity).items(choices.map { it.first }) { index -> choices[index].second() }
+        choices += Choice(activity.getString(R.string.ref_menu_share), R.drawable.ref_ic_menu_share) { actions.share(url) }
+        val destructive = choices.mapIndexedNotNull { index, choice -> index.takeIf { choice.destructive } }.toSet()
+        val dialog = BrowserDialog(activity).iconItems(choices.map { it.label }, choices.map { it.icon }, destructive) { index -> choices[index].run() }
         WebTouchPoint.last(view)?.let { dialog.anchoredAt(it.x, it.y) }
         dialogs.show(dialog)
         return true

@@ -1,5 +1,5 @@
 <resources>
-    <color name="dialog_panel">#F5F5F5</color>
+    <color name="dialog_panel">#FFFFFF</color>
     <color name="dialog_selected">#6F8DE1</color>
     <color name="dialog_destructive">#B53038</color>
     <dimen name="dialog_body_size">14sp</dimen>

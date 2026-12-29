@@ -15,6 +15,8 @@ import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.AccelerateInterpolator
 import android.widget.FrameLayout
+import moe.via.browser.ui.blur.BackdropBlur
+import moe.via.browser.ui.blur.BlurFrameLayout
 import moe.via.browser.ui.theme.palette
 
 /** Popovers cover the page; system and browser toolbars keep their own appearance. */
@@ -25,26 +27,35 @@ class ContentOverlay(private val activity: Activity, private val parent: FrameLa
 
     fun show(
         body: View, width: Int, top: Boolean, end: Boolean = false,
-        fullHeight: Boolean = false, moveBackdrop: Boolean = true,
+        fullHeight: Boolean = false, moveBackdrop: Boolean = true, backdropColor: Int = 0x1F000000,
     ) {
         close()
-        val backdrop = ColorDrawable(Color.BLACK).apply { alpha = if (moveBackdrop) 0x38 else 0 }
+        val targetAlpha = Color.alpha(backdropColor)
+        val backdrop = ColorDrawable(Color.rgb(Color.red(backdropColor), Color.green(backdropColor), Color.blue(backdropColor))).apply {
+            alpha = if (moveBackdrop) targetAlpha else 0
+        }
         val overlay = FrameLayout(activity).apply {
             background = backdrop
             contentDescription = activity.getString(R.string.ref_download_panel_hide)
             setOnClickListener { close() }
         }
-        body.background = GradientDrawable().apply {
-            setColor(if (fullHeight) activity.palette.canvas else if (activity.palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt())
-            val radius = if (fullHeight) 0f else activity.dp(18).toFloat()
-            cornerRadii = if (top) floatArrayOf(0f,0f,0f,0f,radius,radius,radius,radius)
-                else floatArrayOf(radius,radius,radius,radius,0f,0f,0f,0f)
+        val card: View = if (fullHeight) {
+            body.apply {
+                background = GradientDrawable().apply { setColor(activity.palette.canvas) }
+                isClickable = true
+            }
+        } else {
+            val radius = activity.dp(18).toFloat()
+            val fallback = if (activity.palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt()
+            BlurFrameLayout(activity).apply {
+                isClickable = true
+                BackdropBlur.bindSurface(this, fallback, if (top) 0f else radius, if (top) radius else 0f)
+                addView(body, FrameLayout.LayoutParams(-1, -2))
+            }
         }
-        body.isClickable = true
-        body.clipToOutline = true
-        overlay.addView(body, FrameLayout.LayoutParams(width, if (fullHeight) -1 else -2,
+        overlay.addView(card, FrameLayout.LayoutParams(width, if (fullHeight) -1 else -2,
             (if (top) Gravity.TOP else Gravity.BOTTOM) or if (end) Gravity.END else Gravity.START))
-        val target = if (moveBackdrop) overlay else body
+        val target = if (moveBackdrop) overlay else card
         val offset = if (top) -120f else 120f
         target.alpha = 0f
         target.translationY = offset
@@ -58,8 +69,8 @@ class ContentOverlay(private val activity: Activity, private val parent: FrameLa
         ).apply { interpolator = AccelerateInterpolator() }
         entrance = AnimatorSet().apply {
             val animation = play(slide)
-            if (!moveBackdrop) {
-                animation.with(ValueAnimator.ofInt(0, 0x38).apply {
+            if (!moveBackdrop && targetAlpha > 0) {
+                animation.with(ValueAnimator.ofInt(0, targetAlpha).apply {
                     interpolator = AccelerateDecelerateInterpolator()
                     addUpdateListener { backdrop.alpha = it.animatedValue as Int }
                 })

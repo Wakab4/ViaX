@@ -3,8 +3,10 @@ package moe.via.browser.feature.appearance
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.graphics.Color
 import android.os.Looper
 import android.webkit.WebView
+import androidx.core.graphics.ColorUtils
 import moe.via.browser.feature.internalpages.BrowserInternalPages
 import moe.via.browser.storage.preferences.BrowserPreferences
 import moe.via.browser.browser.session.BrowserTab
@@ -53,8 +55,8 @@ class PageAppearanceController(private val activity: Activity, private val prefe
 
     fun progress(tab: BrowserTab, source: WebView, progress: Int) {
         checkMain()
-        val url = tab.sourceUrl(source).orEmpty()
-        if (!disposed && progress > 70 && progress <= 100 && !internal(url) && (PageColorCache.color(url) ?: 0) == 0)
+        val url = source.url.orEmpty()
+        if (!disposed && progress > 70 && progress <= 100 && url.isNotEmpty() && !internal(url) && (PageColorCache.color(url) ?: 0) == 0)
             sampleWhenNeeded(tab, source, url)
     }
 
@@ -70,7 +72,13 @@ class PageAppearanceController(private val activity: Activity, private val prefe
         checkMain()
         if (disposed) return
         val view = tab.liveView ?: return
-        publish(tab, view, if (internal(tab.url)) 0 else activity.palette.canvas, true)
+        if (internal(tab.url)) {
+            publish(tab, view, 0, true)
+            return
+        }
+        val cached = PageColorCache.color(tab.url) ?: 0
+        publish(tab, view, if (cached != 0) cached else activity.palette.canvas, true)
+        if (cached == 0) sampleWhenNeeded(tab, view, tab.url)
     }
 
     /** M7 updates the raw current-view color and URL cache before applying window color policy. */
@@ -92,7 +100,8 @@ class PageAppearanceController(private val activity: Activity, private val prefe
     }
 
     private fun sampleWhenNeeded(tab: BrowserTab, source: WebView, capturedUrl: String) {
-        if (capturedUrl.isEmpty() || moe.via.browser.storage.preferences.BrowserNightMode.global(activity) || PageColorCache.contains(capturedUrl)) return
+        if (capturedUrl.isEmpty() || capturedUrl.equals("about:blank", true) ||
+            moe.via.browser.storage.preferences.BrowserNightMode.global(activity) || PageColorCache.contains(capturedUrl)) return
         if (capturedUrl.length > 12 && capturedUrl.take(12).equals("view-source:", true)) {
             rawColor(source, activity.palette.canvas)
             if (source.isShown) publish(tab, source, activity.palette.canvas)
@@ -102,6 +111,10 @@ class PageAppearanceController(private val activity: Activity, private val prefe
         val reference = WeakReference(source)
         source.postDelayed({
             val view = reference.get() ?: return@postDelayed
+            if (view.contentHeight == 0 && view.progress < 100) {
+                if ((PageColorCache.color(capturedUrl) ?: 0) == 0) PageColorCache.invalidate(capturedUrl)
+                return@postDelayed
+            }
             // Native keeps this captured URL and accepts a still-live view after another navigation.
             val sampled = PageColorSampler.sample(view).takeIf { it != 0 } ?: activity.palette.canvas
             PageColorCache.put(capturedUrl, sampled)
@@ -116,6 +129,7 @@ class PageAppearanceController(private val activity: Activity, private val prefe
     private fun publish(tab: BrowserTab, source: WebView, raw: Int, force: Boolean = false) {
         if (disposed || selected?.get() !== tab) return
         val color = raw.takeIf { it != 0 && preferences.colorMode && !moe.via.browser.storage.preferences.BrowserNightMode.global(activity) }
+            ?.let { if (Color.alpha(it) in 1..254) ColorUtils.compositeColors(it, activity.palette.canvas) else it }
         val next = Target(tab.id, (source as? BrowserPageView)?.pageId ?: source.id, color)
         if (next == target) {
             if (force) {

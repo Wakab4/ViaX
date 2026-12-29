@@ -22,8 +22,8 @@ import moe.via.browser.ui.components.BrowserMessage
 import moe.via.browser.ui.message.BrowserMessages
 import moe.via.browser.core.concurrent.BrowserExecutors
 import moe.via.browser.ui.components.dp
-import moe.via.browser.ui.components.surface
 import moe.via.browser.ui.components.touchFeedback
+import moe.via.browser.ui.dialog.SettingsWindowEffects
 import moe.via.browser.ui.theme.palette
 import java.io.File
 import java.text.SimpleDateFormat
@@ -45,9 +45,9 @@ class QrCodeDialog(private val activity: Activity,
         }
         val width = minOf((minOf(activity.resources.displayMetrics.widthPixels, activity.resources.displayMetrics.heightPixels) * .72f).toInt(), activity.dp(420))
         val body = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL; background = activity.surface(radius = 18); clipToOutline = true
+            orientation = LinearLayout.VERTICAL; clipToOutline = true
         }
-        val image = ImageView(activity).apply { setPadding(dp(6), dp(6), dp(6), 0); contentDescription = activity.getString(R.string.ui_qr_code) }
+        val image = ImageView(activity).apply { setPadding(dp(12), dp(12), dp(12), 0); contentDescription = activity.getString(R.string.ui_qr_code) }
         body.addView(image, LinearLayout.LayoutParams(-1, width))
         val save = NativeTypography.text(activity).apply {
             this.text = activity.getString(R.string.settings_context_save_image); textSize = 14f; NativeTypography.style(this, android.graphics.Typeface.BOLD)
@@ -55,13 +55,14 @@ class QrCodeDialog(private val activity: Activity,
             setPadding(0, dp(14), 0, dp(14)); background = activity.touchFeedback(); isEnabled = false
         }
         body.addView(save, LinearLayout.LayoutParams(-1, -2))
-        val dialog = Dialog(activity).apply {
+        val dialog = Dialog(activity, R.style.Theme_ViaBrowser_Dialog).apply {
             requestWindowFeature(Window.FEATURE_NO_TITLE); setContentView(body)
-            window?.setBackgroundDrawableResource(android.R.color.transparent)
         }
+        var effects: AutoCloseable? = null
         current?.dismiss(); current = dialog
-        dialog.setOnDismissListener { if (current === dialog) current = null }
+        dialog.setOnDismissListener { effects?.close(); effects = null; if (current === dialog) current = null }
         dialog.show(); dialog.window?.setLayout(width, -2)
+        effects = SettingsWindowEffects.attachDialog(dialog)
         BrowserExecutors.persistence.execute {
             var size = 512
             while (size < text.length) size *= 2

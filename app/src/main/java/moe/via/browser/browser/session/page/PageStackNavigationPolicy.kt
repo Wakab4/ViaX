@@ -75,7 +75,7 @@ class PageStackNavigationPolicy(context: Context,
 
     /** GP z8.b0.J intentionally uses case-sensitive equality/contains against this authority. */
     private fun defaultBackCacheDomain(domain: String): Boolean =
-        !(domain.startsWith("192.168.") || domain == "x.com" || domain == "metaso.cn" ||
+        !(domain.startsWith("192.168.") || domain == "x.com" ||
             listOf("forum.softpedia.com", "3g.163.com", "bbs.binmt.cc", "www.giant.com.cn", "www.10099.com.cn",
                 ".10086.cn", ".10010.com", "myaccount.google.com", "accounts.google.com").any(domain::contains))
 

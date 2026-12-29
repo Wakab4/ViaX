@@ -10,10 +10,13 @@ import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import moe.via.browser.feature.search.model.SearchEngine
 import moe.via.browser.feature.search.model.SearchSuggestion
 import moe.via.browser.feature.search.model.SearchSuggestionType
+import moe.via.browser.ui.blur.BackdropBlur
+import moe.via.browser.ui.blur.BlurLinearLayout
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.dialog.BrowserDialog
 import moe.via.browser.ui.dialog.DialogScope
@@ -52,6 +55,7 @@ class SearchOverlay(
     private var host: FrameLayout? = null
     private var layer: RelativeLayout? = null
     private var edgeSurface: View? = null
+    private var card: BlurLinearLayout? = null
     private var bar: SearchInputBar? = null
     private var list: SearchSuggestionList? = null
     private var adapter: SearchSuggestionAdapter? = null
@@ -197,11 +201,20 @@ class SearchOverlay(
             }
         }
         list = rows
-        root.addView(inputBar, RelativeLayout.LayoutParams(-1, activity.dp(48)).apply {
+        val sheet = BlurLinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            if (input.top) {
+                addView(inputBar, LinearLayout.LayoutParams(-1, activity.dp(48)))
+                addView(rows, LinearLayout.LayoutParams(-1, -2))
+            } else {
+                addView(rows, LinearLayout.LayoutParams(-1, -2))
+                addView(inputBar, LinearLayout.LayoutParams(-1, activity.dp(48)))
+            }
+        }
+        card = sheet
+        root.addView(sheet, RelativeLayout.LayoutParams(-1, -2).apply {
             addRule(if (input.top) RelativeLayout.ALIGN_PARENT_TOP else RelativeLayout.ALIGN_PARENT_BOTTOM)
-        })
-        root.addView(rows, 0, RelativeLayout.LayoutParams(-1, -2).apply {
-            addRule(if (input.top) RelativeLayout.BELOW else RelativeLayout.ABOVE, inputBar.id)
             if (input.top) bottomMargin = activity.dp(72) else topMargin = activity.dp(72)
         })
         root.setOnApplyWindowInsetsListener { view, insets ->
@@ -296,6 +309,7 @@ class SearchOverlay(
         expanded = editor
         root.addView(editor.view, RelativeLayout.LayoutParams(-1, -1))
         if (animate) SearchTransitions.show(editor.view)
+        card?.visibility = View.GONE
         bar?.visibility = View.GONE
         list?.visibility = View.GONE
         editor.view.post {
@@ -308,6 +322,7 @@ class SearchOverlay(
     private fun removeExpanded() {
         expanded?.view?.let { SearchTransitions.remove(it, animate = true) }
         expanded = null
+        card?.visibility = View.VISIBLE
         bar?.visibility = View.VISIBLE
         updateSurface()
     }
@@ -319,29 +334,30 @@ class SearchOverlay(
 
     private fun updateSurface() {
         val config = state ?: return
-        val radius = activity.dp(18).toFloat()
+        val radius = activity.dp(16).toFloat()
         val empty = suggestions.isEmpty()
-        val topRadius = if (config.rounded && (config.top || empty)) radius else 0f
-        val bottomRadius = if (config.rounded && (!config.top || empty)) radius else 0f
-        bar?.background = GradientDrawable().apply {
-            setColor(config.backgroundColor ?: activity.palette.panel)
-            cornerRadii = floatArrayOf(topRadius, topRadius, topRadius, topRadius,
-                bottomRadius, bottomRadius, bottomRadius, bottomRadius)
+        val topRadius = if (config.top) (if (config.rounded) radius else 0f) else (if (!empty || config.rounded) radius else 0f)
+        val bottomRadius = if (config.top) (if (!empty || config.rounded) radius else 0f) else (if (config.rounded) radius else 0f)
+        bar?.background = null
+        list?.apply {
+            visibility = if (empty || expanded != null) View.GONE else View.VISIBLE
+            background = null
+        }
+        card?.let { sheet ->
+            val baseColor = config.backgroundColor ?: activity.palette.panel
+            BackdropBlur.bindSurface(
+                sheet,
+                fallbackColor = baseColor,
+                topRadiusPx = topRadius,
+                bottomRadiusPx = bottomRadius,
+                blurredBaseColor = baseColor,
+            )
         }
         layer?.background = GradientDrawable().apply {
             setColor(0x40808080)
             val top = if (config.rounded && config.top) radius else 0f
             val bottom = if (config.rounded && !config.top) radius else 0f
             cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
-        }
-        list?.apply {
-            visibility = if (empty || expanded != null) View.GONE else View.VISIBLE
-            background = GradientDrawable().apply {
-                setColor(activity.palette.panel)
-                val top = if (!config.top) radius else 0f
-                val bottom = if (config.top) radius else 0f
-                cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
-            }
         }
     }
 
@@ -375,6 +391,7 @@ class SearchOverlay(
         layer?.let { SearchTransitions.remove(it, animate) }
         layer = null
         edgeSurface = null
+        card = null
         host = null
         bar = null
         list = null

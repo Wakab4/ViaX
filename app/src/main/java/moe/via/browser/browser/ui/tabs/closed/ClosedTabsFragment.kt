@@ -55,7 +55,8 @@ class ClosedTabsFragment : SettingsRecordPage(), ClosedTabsPage.Callbacks {
     override fun context(anchor: View, entry: ClosedTab) {
         val position = records.indexOf(entry)
         val actions = listOf(R.string.ref_closed_tabs_background, R.string.ref_closed_tabs_foreground, R.string.ref_closed_tabs_delete, R.string.ref_closed_tabs_copy_link, R.string.ref_closed_tabs_share).map(::getString)
-        dialogs?.show(BrowserDialog(requireActivity()).items(actions) { action -> when (action) {
+        val icons = listOf(R.drawable.ref_action_background, R.drawable.ref_action_new_tab, R.drawable.ref_ic_menu_delete, R.drawable.ref_action_link, R.drawable.ref_ic_menu_share)
+        dialogs?.show(BrowserDialog(requireActivity()).iconItems(actions, icons, setOf(2)) { action -> when (action) {
             0, 1 -> {
                 queued.remove(entry.id); queued.add(entry.id)
                 if (action == 0) BrowserMessages.show(requireActivity(), getString(R.string.ref_closed_tabs_opened_background)) else { selected = entry.id; closePage() }

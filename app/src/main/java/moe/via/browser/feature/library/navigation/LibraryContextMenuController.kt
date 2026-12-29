@@ -20,11 +20,15 @@ internal class LibraryContextMenuController(private val activity: Activity, priv
         fun share(entry: LibraryEntry)
         fun toggleFolderHidden(entry: LibraryEntry)
     }
-    private enum class Action(val label: Int) {
-        BACKGROUND(R.string.ref_library_dialog_background), FOREGROUND(R.string.ref_library_dialog_foreground),
-        EDIT(R.string.ref_library_dialog_edit), FAVORITE(R.string.ref_library_dialog_favorite),
-        DELETE(R.string.ref_library_dialog_delete), COPY(R.string.ref_library_dialog_copy), SHARE(R.string.ref_library_dialog_share),
-        TOGGLE_HIDDEN(R.string.bookmark_folder_hide)
+    private enum class Action(val label: Int, val icon: Int) {
+        BACKGROUND(R.string.ref_library_dialog_background, R.drawable.ref_action_background),
+        FOREGROUND(R.string.ref_library_dialog_foreground, R.drawable.ref_action_new_tab),
+        EDIT(R.string.ref_library_dialog_edit, R.drawable.ref_skin_edit),
+        FAVORITE(R.string.ref_library_dialog_favorite, R.drawable.ref_skin_add_to_homepage),
+        DELETE(R.string.ref_library_dialog_delete, R.drawable.ref_ic_menu_delete),
+        COPY(R.string.ref_library_dialog_copy, R.drawable.ref_action_link),
+        SHARE(R.string.ref_library_dialog_share, R.drawable.ref_ic_menu_share),
+        TOGGLE_HIDDEN(R.string.bookmark_folder_hide, R.drawable.ref_skin_eye_off)
     }
     private val scope = DialogScope()
     private var closed = false
@@ -40,8 +44,12 @@ internal class LibraryContextMenuController(private val activity: Activity, priv
         val labels = actions.map { action ->
             activity.getString(if (action == Action.TOGGLE_HIDDEN && entry.hidden) R.string.bookmark_folder_unhide else action.label)
         }
-        scope.show(BrowserDialog(activity).items(labels) { index ->
-            if (closed) return@items
+        val icons = actions.map { action ->
+            if (action == Action.TOGGLE_HIDDEN && entry.hidden) R.drawable.ref_action_view_image else action.icon
+        }
+        val destructive = actions.indexOf(Action.DELETE).takeIf { it >= 0 }?.let(::setOf).orEmpty()
+        scope.show(BrowserDialog(activity).iconItems(labels, icons, destructive) { index ->
+            if (closed) return@iconItems
             when (actions[index]) {
                 Action.BACKGROUND -> host.open(entry, LibraryOpenWhere.BACKGROUND)
                 Action.FOREGROUND -> host.open(entry, LibraryOpenWhere.FOREGROUND)

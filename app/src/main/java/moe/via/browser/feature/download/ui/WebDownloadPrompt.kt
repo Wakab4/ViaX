@@ -18,6 +18,7 @@ import moe.via.browser.R
 import moe.via.browser.core.concurrent.BrowserExecutors
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.dialog.DialogLayoutOwner
+import moe.via.browser.ui.dialog.SettingsWindowEffects
 import moe.via.browser.ui.theme.palette
 import moe.via.browser.feature.download.DownloadClipboard
 import moe.via.browser.feature.download.DownloadNames
@@ -38,6 +39,7 @@ class WebDownloadPrompt(private val activity: Activity, draft: DownloadDraft,
     private val copy = body.findViewById<TextView>(R.id.web_download_copy)
     var approvedDownload = false; private set
     var cancelledByUser = false; private set
+    private var effects: AutoCloseable? = null
     fun snapshot() = request.copy(name = filename.text.toString())
     init {
         requestWindowFeature(Window.FEATURE_NO_TITLE); setContentView(body); setCanceledOnTouchOutside(false)
@@ -81,6 +83,7 @@ class WebDownloadPrompt(private val activity: Activity, draft: DownloadDraft,
     }
     override fun show() {
         updateGeometry(); super.show(); updateGeometry()
+        effects?.close(); effects = SettingsWindowEffects.attachDialog(this)
         if (request.length <= 0 && request.url.startsWith("http", true)) probe()
     }
     private fun probe() {
@@ -112,6 +115,6 @@ class WebDownloadPrompt(private val activity: Activity, draft: DownloadDraft,
         val metrics = activity.resources.displayMetrics
         window?.apply { setLayout(minOf(activity.dp(384), minOf(metrics.widthPixels, metrics.heightPixels) - activity.dp(72)), -2); setGravity(Gravity.CENTER) }
     }
-    override fun dismiss() { control.cancel(); super.dismiss() }
+    override fun dismiss() { effects?.close(); effects = null; control.cancel(); super.dismiss() }
     override fun cancel() { cancelledByUser = true; super.cancel() }
 }

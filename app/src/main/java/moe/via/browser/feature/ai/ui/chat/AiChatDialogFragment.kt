@@ -79,9 +79,11 @@ class AiChatDialogFragment : DialogFragment() {
     }
     override fun onStart() {
         super.onStart(); dialog?.setCanceledOnTouchOutside(true)
+        updateGeometry()
         effects?.close(); effects = dialog?.let(SettingsWindowEffects::attachDialog)
     }
     override fun onResume() { super.onResume(); updateGeometry() }
+    override fun onStop() { effects?.close(); effects = null; super.onStop() }
     @Suppress("DEPRECATION") fun updateGeometry() {
         val activity = activity ?: return
         val window = dialog?.window ?: return

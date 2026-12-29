@@ -64,28 +64,27 @@ internal class DownloadPanelController(private val activity: ThemedActivity, pri
     }
     private fun attachEffects(host: BrowserChrome) {
         if (activeChrome !== host) { effects?.close(); effects = DownloadPanelEffects(host); activeChrome = host }
-        effects?.update(DownloadPanelGeometry.resolve(activity, host), blur(), entries().size <= 1)
+        effects?.update(DownloadPanelGeometry.resolve(activity, host), entries().size <= 1)
     }
-    private fun blur() = Build.VERSION.SDK_INT >= 31 && BrowserPreferences(preferences).blurEnabled
     private fun showShade() {
         val layer = checkNotNull(chrome()).panelBackdrop
         shade?.let { existing ->
             if (existing.parent !== layer) {
                 (existing.parent as? android.view.ViewGroup)?.removeView(existing); layer.addView(existing, 0, FrameLayout.LayoutParams(-1, -1))
             }
-            existing.setBackgroundColor(if (blur()) 0 else 0x70808080)
+            existing.setBackgroundColor(0xFF000000.toInt())
             if (existing.visibility != View.VISIBLE) {
-                existing.animate().alpha(if (blur()) .5f else 1f).setDuration(220)
+                existing.animate().alpha(.12f).setDuration(220)
                     .withStartAction { existing.visibility = View.VISIBLE }.withEndAction(null).start()
             }
             return
         }
         shade = View(activity).apply {
-            setBackgroundColor(if (blur()) 0 else 0x70808080)
+            setBackgroundColor(0xFF000000.toInt())
             contentDescription = activity.getString(R.string.ref_download_panel_hide)
             isClickable = true; setOnClickListener { dismiss() }; visibility = View.GONE; alpha = 0f
             layer.addView(this, 0, FrameLayout.LayoutParams(-1, -1))
-            animate().alpha(if (blur()) .5f else 1f).setDuration(220).withStartAction { visibility = View.VISIBLE }.start()
+            animate().alpha(.12f).setDuration(220).withStartAction { visibility = View.VISIBLE }.start()
         }
     }
     private fun observe(view: View) {
@@ -106,7 +105,7 @@ internal class DownloadPanelController(private val activity: ThemedActivity, pri
         val value = DownloadPanelGeometry.resolve(activity, host)
         if (geometry != value) {
             geometry = value; entries().forEach { it.bind(value, this) }
-            if (visuals) effects?.update(value, blur(), entries().size <= 1)
+            if (visuals) effects?.update(value, entries().size <= 1)
         }
     }
     fun hostVisibilityChanged(visible: Boolean) {

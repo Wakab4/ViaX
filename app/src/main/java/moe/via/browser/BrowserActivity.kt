@@ -676,6 +676,8 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
 
     private fun createChrome() {
         val addressText = if (::chrome.isInitialized) chrome.captureAddressText() else null
+        if (::pageInfo.isInitialized) pageInfo.close()
+        if (::switcher.isInitialized) switcher.close(animate = false)
         tabStrip?.dispose()
         tabStrip = null
         chrome = BrowserChrome(this, object : BrowserChrome.Actions {
@@ -711,7 +713,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             override fun readerAppearance(tab: BrowserTab, close: () -> Unit, more: () -> Unit): View = reader.panel(close, more)
             override fun scriptsAvailable(tab: BrowserTab) = scripts.pageHasScripts(tab)
             override fun scriptsOpen(tab: BrowserTab) = scripts.show(tab, false)
-        })
+        }) { chrome.retainPageFocusBlock() }
         switcher = TabSwitcher(this, chrome.content, object : TabSwitcher.Actions {
             override fun tabs(): List<BrowserTab> = session.tabs
             override fun selectedIndex(): Int = selected
@@ -721,7 +723,7 @@ open class BrowserActivity : ThemedActivity(), moe.via.browser.ui.theme.window.B
             override fun closedTabs() { showClosedTabs() }
             override fun duplicate(index: Int) { session.tabs.getOrNull(index)?.let(::duplicateTab) }
             override fun move(from: Int, to: Int) = session.move(from, to)
-        })
+        }) { chrome.retainPageFocusBlock() }
         rootHost.showBrowser(chrome)
         rebindChromeFeatures(rebindGestures = true)
     }

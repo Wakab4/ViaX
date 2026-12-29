@@ -26,6 +26,7 @@ import moe.via.browser.feature.passwords.model.PasswordEntry
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.components.touchFeedback
 import moe.via.browser.ui.dialog.DialogLayoutOwner
+import moe.via.browser.ui.dialog.SettingsWindowEffects
 import moe.via.browser.ui.theme.palette
 
 /** A credential form only: its owner authenticates candidates, saves records and continues/cancels HTTP. */
@@ -39,9 +40,9 @@ class HttpAuthenticationDialog(
 ) : Dialog(activity, R.style.Theme_ViaBrowser_Dialog), DialogLayoutOwner {
     private var completed = false
     private var passwordVisible = false
+    private var effects: AutoCloseable? = null
     private val body = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL; setPadding(0, activity.dp(12), 0, 0)
-        setBackgroundResource(R.drawable.browser_dialog_background)
         contentDescription = activity.getString(R.string.ui_login_host, host)
     }
     private val username = input(activity.getString(R.string.ref_password_page_username)).apply {
@@ -132,7 +133,11 @@ class HttpAuthenticationDialog(
         if (completed) return
         this.username.setText(username); this.password.setText(password)
     }
-    override fun show() { if (completed) return; super.show(); updateGeometry() }
+    override fun show() {
+        if (completed) return
+        super.show(); updateGeometry()
+        effects?.close(); effects = SettingsWindowEffects.attachDialog(this)
+    }
     override fun updateGeometry() {
         val metrics = activity.resources.displayMetrics
         val width = minOf(activity.dp(384), minOf(metrics.widthPixels, metrics.heightPixels) - activity.dp(72)).coerceAtLeast(activity.dp(80))
@@ -143,6 +148,7 @@ class HttpAuthenticationDialog(
         if (!completed) { completed = true; dismiss(); onCancel() } else dismiss()
     }
     override fun dismiss() {
+        effects?.close(); effects = null
         username.text?.clear(); password.text?.clear(); candidates.removeAllViews()
         super.dismiss()
     }

@@ -29,6 +29,7 @@ import moe.via.browser.feature.readaloud.ReadAloudManager
 import moe.via.browser.feature.readaloud.ReadAloudTask
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.dialog.DialogLayoutOwner
+import moe.via.browser.ui.dialog.SettingsWindowEffects
 import moe.via.browser.ui.theme.palette
 
 /** Paragraphs and transport only. Speech and notification ownership remains in the feature manager. */
@@ -47,6 +48,7 @@ class ReadAloudDialog(private val activity: Activity) :
     private var pendingIndex = -1
     private var followAfter = 0L
     private var observing = false
+    private var effects: AutoCloseable? = null
     private val observer: (ReadAloudTask?) -> Unit = ::updateTask
     private val commitJump = Runnable {
         val current = task
@@ -70,6 +72,7 @@ class ReadAloudDialog(private val activity: Activity) :
         updateGeometry()
         @Suppress("DEPRECATION")
         window?.decorView?.systemUiVisibility = activity.window.decorView.systemUiVisibility
+        effects?.close(); effects = SettingsWindowEffects.attachDialog(this)
         if (!observing) {
             observing = true
             manager.observe(observer)
@@ -77,6 +80,7 @@ class ReadAloudDialog(private val activity: Activity) :
     }
 
     override fun onStop() {
+        effects?.close(); effects = null
         if (observing) {
             manager.removeObserver(observer)
             observing = false

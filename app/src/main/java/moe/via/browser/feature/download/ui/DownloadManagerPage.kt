@@ -49,7 +49,7 @@ class DownloadManagerPage(private val activity: Activity, private val state: Dow
     private val query = Runnable { if (!closed) actions.queryChanged(pendingQuery) }
     val root = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(activity.palette.canvas)
+        if (applyInsets) setBackgroundColor(activity.palette.canvas)
         isFocusableInTouchMode = true
         defaultFocusHighlightEnabled = false
         if (applyInsets && Build.VERSION.SDK_INT >= 30) setOnApplyWindowInsetsListener { view, insets ->

@@ -10,8 +10,8 @@ internal object ReaderProbeRules {
     fun restricted(url: String): Boolean {
         if (url.isEmpty()) return true
         if (extension(url) == "js") return false
-        return listOf(".baidu.com/" to "/s?", ".bing.com/" to "/search?", ".sogou.com/" to "/sl?",
-            ".so.com/" to "/s?", ".google.com/" to "/search?", ".metaso.cn/" to "/search/")
+        return listOf(".baidu.com/" to "/s?", ".bing.com/" to "/search?",
+            ".so.com/" to "/s?", ".google.com/" to "/search?")
             .any { (host, path) -> url.contains(host) && url.contains(path) } ||
             url.contains("://tool.lu/") || url.endsWith(".user.js")
     }
