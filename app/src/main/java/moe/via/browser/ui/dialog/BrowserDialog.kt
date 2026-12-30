@@ -39,7 +39,8 @@ class BrowserDialog(private val activity: Activity, title: CharSequence? = null,
     init {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         setContentView(body)
-        list.dividerHeight = -1
+        list.divider = null
+        list.dividerHeight = 0
         titleView.text = title; titleView.visibility = if (title == null) View.GONE else View.VISIBLE
         titleView.setTextColor(activity.palette.text); NativeTypography.style(titleView, android.graphics.Typeface.BOLD); titleView.setLines(1); titleView.maxLines = 2
         messageView.text = message; messageView.visibility = if (message == null) View.GONE else View.VISIBLE
@@ -95,6 +96,14 @@ class BrowserDialog(private val activity: Activity, title: CharSequence? = null,
     }
     fun anchoredAt(x: Int, y: Int): BrowserDialog { point = DialogAnchor(x, y); return this }
     fun widthDp(value: Int): BrowserDialog { require(value > 0); fixedWidthDp = value; return this }
+    fun anchoredOver(view: View): BrowserDialog {
+        val location = IntArray(2); view.getLocationOnScreen(location)
+        val content = activity.findViewById<View>(android.R.id.content)
+        val height = content?.height?.takeIf { it > 0 } ?: activity.resources.displayMetrics.heightPixels
+        val x = if (view.layoutDirection == View.LAYOUT_DIRECTION_RTL) location[0] + view.width else location[0]
+        val y = if (location[1] + view.height / 2 > height / 2) location[1] + view.height else location[1]
+        return anchoredAt(x, y)
+    }
     fun anchoredTo(view: View): BrowserDialog {
         val location = IntArray(2); view.getLocationOnScreen(location)
         if (view.parent is moe.via.browser.ui.components.toolbar.NativePageToolbar) {

@@ -24,7 +24,7 @@ internal class HomeCustomizeWindow(private val activity: Activity) : AutoCloseab
         }
         if (Build.VERSION.SDK_INT < 29) {
             window.statusBarColor = CustomizeWorkspace.WORKSPACE
-            window.navigationBarColor = if (activity.palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt()
+            window.navigationBarColor = if (activity.palette.night) 0xCC121212.toInt() else 0xEBFFFFFF.toInt()
             window.navigationBarDividerColor = window.navigationBarColor
         }
     }

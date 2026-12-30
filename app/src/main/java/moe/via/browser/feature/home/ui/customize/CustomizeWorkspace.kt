@@ -31,7 +31,7 @@ internal class CustomizeWorkspace(activity: Activity, selected: (DesignPage) -> 
     val toolsHost: FrameLayout = content.findViewById(R.id.home_design_tools)
     val tabs: RadioGroup = content.findViewById(R.id.home_design_tabs)
     private val hint: View = content.findViewById(R.id.home_design_hint)
-    private val surface = if (activity.palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt()
+    private val surface = if (activity.palette.night) 0xCC121212.toInt() else 0xEBFFFFFF.toInt()
     private val radius = activity.dp(18).toFloat()
     private val taps = WeakHashMap<View, Long>()
     val root = LinearLayout(activity).apply {

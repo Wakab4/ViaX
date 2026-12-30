@@ -33,7 +33,7 @@ class HomeBackgroundLoader(private val context: Context) {
     }
 
     fun surface(config: HomepageConfig, image: Drawable?): Drawable {
-        val baseColor = if (config.accentColor == -1) if (config.isNight) Color.BLACK else Color.WHITE else config.accentColor
+        val baseColor = if (config.accentColor == -1) if (config.isNight) 0xFF121212.toInt() else Color.WHITE else config.accentColor
         if (image == null) {
             // yb(0) / f8.k put an opaque surface above the image/filter layers when no image exists.
             val surface = if (config.isNight && config.accentColor != -1) Color.rgb(

@@ -19,7 +19,6 @@ import moe.via.browser.feature.settings.SettingRow
 import moe.via.browser.feature.settings.SettingsItem
 import moe.via.browser.feature.settings.pages.SettingsRecordPage
 import moe.via.browser.feature.settings.ui.SettingsRowAdapter
-import moe.via.browser.feature.site.data.SharedSiteData
 import moe.via.browser.feature.site.data.SiteDataEntry
 import moe.via.browser.feature.site.data.SiteDataStore
 import moe.via.browser.ui.components.NativeToolbarTap
@@ -45,7 +44,6 @@ class SiteDataSettingsFragment : SettingsRecordPage() {
     private var dialogs: DialogScope? = null
     private var jobs: NativeViewJobs? = null
     private var entries = emptyList<SiteDataEntry>()
-    private var shared: SharedSiteData? = null
     private var search = ""
     private var request = 0L
     private var loading = true
@@ -154,8 +152,7 @@ class SiteDataSettingsFragment : SettingsRecordPage() {
                 }
             }) { result ->
                 if (request == generation) {
-                    entries = result.entries
-                    shared = result.shared
+                    entries = result
                     selectedSites.retainAll(entries.mapTo(mutableSetOf()) { it.site })
                     loading = false
                     render()
@@ -176,7 +173,7 @@ class SiteDataSettingsFragment : SettingsRecordPage() {
             isEnabled = !clearing && (selecting || entries.isNotEmpty())
             alpha = if (isEnabled) 1f else .45f
         }
-        footer?.render(sortBySize, selecting, selectedSites.isNotEmpty(), clearing, shared)
+        footer?.render(sortBySize, selecting, selectedSites.isNotEmpty(), clearing)
         val query = search.trim()
         val filtered = entries.withIndex().filter { (_, entry) ->
             entry.site.contains(query, ignoreCase = true) ||

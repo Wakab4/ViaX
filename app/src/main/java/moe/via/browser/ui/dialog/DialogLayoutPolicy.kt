@@ -45,6 +45,6 @@ object DialogLayoutPolicy {
             if (insets.isVisible(WindowInsets.Type.statusBars()) || Build.VERSION.SDK_INT >= 35 && !bottom || Build.VERSION.SDK_INT < 35 && bottom) y -= if (bottom) bars.bottom else bars.top
         }
         return AnchoredDialogGeometry(popupWidth.coerceAtLeast(1), height * 3 / 5,
-            Gravity.LEFT or if (bottom) Gravity.BOTTOM else Gravity.TOP, x, y)
+            Gravity.LEFT or if (bottom) Gravity.BOTTOM else Gravity.TOP, x, maxOf(activity.dp(12), y))
     }
 }

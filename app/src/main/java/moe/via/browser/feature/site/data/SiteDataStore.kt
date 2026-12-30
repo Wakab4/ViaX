@@ -1,6 +1,8 @@
 package moe.via.browser.feature.site.data
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.WebStorage
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
@@ -25,12 +27,28 @@ internal data class SiteDataAddress(val url: String, val origin: String, val hos
 }
 
 internal data class SiteDataEntry(val site: String, val addresses: List<SiteDataAddress>, val bytes: Long)
-internal data class SiteDataSnapshot(val entries: List<SiteDataEntry>, val shared: SharedSiteData)
+
+internal data class OriginStorageEntry(
+    val address: SiteDataAddress,
+    val rawOrigins: Set<String>,
+    val bytes: Long,
+    val indexedDbBytes: Long,
+    val cacheStorageBytes: Long,
+    val fileSystemBytes: Long,
+    val otherBytes: Long,
+)
+
+internal data class SiteDetailsSnapshot(
+    val storages: List<OriginStorageEntry>,
+    val storedCookies: List<StoredCookie>,
+)
 
 internal class SiteDataStore(context: Context) {
     private data class HostUsage(val address: SiteDataAddress, val bytes: Long)
 
     private val files = SiteDataFiles(context.applicationContext)
+    private val main = Handler(Looper.getMainLooper())
+    private val recentlyDeleted = HashSet<String>()
 
     val canClearSite: Boolean get() = WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)
 
@@ -42,12 +60,18 @@ internal class SiteDataStore(context: Context) {
         }
     }
 
-    fun snapshot(reported: Map<String, Long>): SiteDataSnapshot {
-        val origins = files.indexedDbBytes().toMutableMap()
+    fun snapshot(reported: Map<String, Long>): List<SiteDataEntry> {
+        val deleted = synchronized(recentlyDeleted) { recentlyDeleted.toSet() }
+        val origins = files.originStorageBreakdowns()
+            .filterKeys { it.origin !in deleted }
+            .mapValuesTo(linkedMapOf()) { it.value.totalBytes }
         for ((origin, bytes) in reported) {
             val address = SiteDataAddress.parse(origin) ?: continue
-            // IndexedDB files are also covered by the quota API when it reports usage.
-            if (bytes > 0) origins[address] = bytes
+            // Quota usage covers IndexedDB, Cache Storage, Service Worker, and File System.
+            if (bytes > 0) {
+                synchronized(recentlyDeleted) { recentlyDeleted.remove(address.origin) }
+                origins[address] = maxOf(bytes, origins[address] ?: 0L)
+            }
         }
         val byHost = mutableMapOf<String, HostUsage>()
         fun add(address: SiteDataAddress, bytes: Long) {
@@ -62,10 +86,82 @@ internal class SiteDataStore(context: Context) {
             add(address, bytes)
         }
         // WebView deletes by registrable domain, including all of its subdomains.
-        val entries = byHost.values.sortedBy { it.address.host }.groupBy { it.address.site }
+        return byHost.values.sortedBy { it.address.host }.groupBy { it.address.site }
             .map { (site, hosts) -> SiteDataEntry(site, hosts.map { it.address }, hosts.sumOf { it.bytes }) }
             .sortedBy { it.site }
-        return SiteDataSnapshot(entries, files.sharedUsage())
+    }
+
+    fun siteDetails(
+        site: String,
+        knownAddresses: List<SiteDataAddress>,
+        reported: Map<String, Long>,
+    ): SiteDetailsSnapshot {
+        val deleted = synchronized(recentlyDeleted) { recentlyDeleted.toSet() }
+        val diskByOrigin = files.originStorageBreakdowns()
+            .filterKeys { it.site.equals(site, ignoreCase = true) && it.origin !in deleted }
+        val reportedByAddress = linkedMapOf<SiteDataAddress, Long>()
+        val rawByAddress = linkedMapOf<SiteDataAddress, MutableSet<String>>()
+        for ((rawOrigin, bytes) in reported) {
+            val address = SiteDataAddress.parse(rawOrigin) ?: continue
+            if (!address.site.equals(site, ignoreCase = true)) continue
+            if (bytes > 0) {
+                synchronized(recentlyDeleted) { recentlyDeleted.remove(address.origin) }
+                reportedByAddress[address] = (reportedByAddress[address] ?: 0L) + bytes
+                rawByAddress.getOrPut(address, ::linkedSetOf).add(rawOrigin)
+            }
+        }
+        val allAddresses = linkedSetOf<SiteDataAddress>().apply {
+            addAll(diskByOrigin.keys)
+            addAll(reportedByAddress.keys)
+        }
+        val storages = allAddresses.mapNotNull { address ->
+            val disk = diskByOrigin[address] ?: DiskOriginStorage()
+            val quota = reportedByAddress[address] ?: 0L
+            val total = maxOf(quota, disk.totalBytes)
+            if (total <= 0L) return@mapNotNull null
+            val accounted = disk.indexedDbBytes + disk.cacheStorageBytes + disk.fileSystemBytes
+            val other = maxOf(disk.scriptCacheBytes, (total - accounted).coerceAtLeast(0L))
+            val rawSet = linkedSetOf(address.origin, "${address.origin}/").apply {
+                rawByAddress[address]?.let(::addAll)
+            }
+            OriginStorageEntry(
+                address = address,
+                rawOrigins = rawSet,
+                bytes = total,
+                indexedDbBytes = disk.indexedDbBytes,
+                cacheStorageBytes = disk.cacheStorageBytes,
+                fileSystemBytes = disk.fileSystemBytes,
+                otherBytes = other,
+            )
+        }.sortedWith(compareByDescending<OriginStorageEntry> { it.bytes }.thenBy { it.address.origin })
+
+        val hosts = linkedSetOf<String>().apply {
+            knownAddresses.forEach { add(it.host) }
+            allAddresses.forEach { add(it.host) }
+        }
+        val cookies = files.cookiesForSite(site, hosts)
+        return SiteDetailsSnapshot(storages, cookies)
+    }
+
+    fun deleteOrigins(entries: List<OriginStorageEntry>, completed: () -> Unit) {
+        if (entries.isEmpty()) {
+            completed()
+            return
+        }
+        synchronized(recentlyDeleted) {
+            entries.forEach { recentlyDeleted.add(it.address.origin) }
+        }
+        val webStorage = WebStorage.getInstance()
+        val targets = entries.flatMapTo(linkedSetOf()) { it.rawOrigins }
+        targets.forEach(webStorage::deleteOrigin)
+        // Queue getOrigins behind deleteOrigin on WebView's quota channel, plus brief disk settle.
+        runCatching {
+            webStorage.getOrigins {
+                main.postDelayed(completed, 150L)
+            }
+        }.onFailure {
+            main.postDelayed(completed, 150L)
+        }
     }
 
     fun clearSite(site: String, completed: () -> Unit) {

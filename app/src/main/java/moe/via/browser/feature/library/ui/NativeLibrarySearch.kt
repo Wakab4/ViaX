@@ -63,7 +63,10 @@ class NativeLibrarySearch(private val editor: EditText, initiallyEnabled: Boolea
             editor.imeOptions = EditorInfo.IME_ACTION_DONE
             editor.textDirection = View.TEXT_DIRECTION_LOCALE
             if (Build.VERSION.SDK_INT >= 35) editor.setLocalePreferredLineHeightForMinimumUsed(false)
-            editor.background = GradientDrawable().apply { setColor(0x20808080); cornerRadius = context.dp(18).toFloat() }
+            editor.background = GradientDrawable().apply {
+                setColor(if (context.palette.night) 0x40808080 else 0x20808080)
+                cornerRadius = context.dp(24).toFloat()
+            }
             editor.setPaddingRelative(context.dp(16), context.dp(10), context.dp(16), context.dp(10))
             editor.compoundDrawablePadding = context.dp(12)
             resize(ViewGroup.LayoutParams.WRAP_CONTENT, intArrayOf(context.dp(14), context.dp(10), context.dp(14), context.dp(10)))

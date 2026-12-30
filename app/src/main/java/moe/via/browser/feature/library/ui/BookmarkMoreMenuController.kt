@@ -20,11 +20,11 @@ internal class BookmarkMoreMenuController(private val activity: Activity, privat
         fun exportBookmarks()
     }
     private enum class Action(val label: Int, val icon: Int) {
-        ADD(R.string.ref_bookmark_more_add, R.drawable.ref_action_add),
+        ADD(R.string.ref_bookmark_more_add, R.drawable.ref_ic_menu_add_bookmark),
         FOLDER(R.string.ref_bookmark_more_folder, R.drawable.ref_skin_folder_add),
         SORT(R.string.ref_bookmark_more_sort, R.drawable.ref_skin_reorder),
-        HIDE_DETAILS(R.string.ref_bookmark_more_hide_details, R.drawable.ref_skin_collapse_text),
-        SHOW_DETAILS(R.string.ref_bookmark_more_show_details, R.drawable.ref_skin_expand_text),
+        HIDE_DETAILS(R.string.ref_bookmark_more_hide_details, R.drawable.ref_skin_eye_off),
+        SHOW_DETAILS(R.string.ref_bookmark_more_show_details, R.drawable.ref_action_view_image),
         IMPORT(R.string.ref_bookmark_more_import, R.drawable.ref_skin_import),
         EXPORT(R.string.ref_bookmark_more_export, R.drawable.ref_skin_export),
         SHOW_HIDDEN(R.string.bookmark_folders_show_hidden, R.drawable.ref_action_view_image),
@@ -66,11 +66,7 @@ internal class BookmarkMoreMenuController(private val activity: Activity, privat
         }, anchor))
     }
 
-    private fun position(dialog: BrowserDialog, anchor: View): BrowserDialog {
-        val point = IntArray(2)
-        anchor.getLocationOnScreen(point)
-        return dialog.anchoredAt(point[0] - anchor.width, point[1])
-    }
+    private fun position(dialog: BrowserDialog, anchor: View): BrowserDialog = dialog.anchoredOver(anchor)
 
     override fun close() { if (!closed) { closed = true; scope.dispose() } }
 }

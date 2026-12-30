@@ -18,7 +18,7 @@ internal data class HomeColors(
             val fill = "rgba(255, 255, 255, ${config.searchBarAlpha})"
             val darkFill = "rgba(${if (config.isLight) "0, 0, 0" else "255, 255, 255"}, ${config.searchBarAlpha})"
             val input = if (config.searchBarAlpha.toDouble() < 0.5) foreground else "#1b1b1b"
-            val darkInput = if (!config.isLight && config.searchBarAlpha.toDouble() >= 0.5) "#1b1b1b" else "#afafaf"
+            val darkInput = if (!config.isLight && config.searchBarAlpha.toDouble() >= 0.5) "#1b1b1b" else "#dedede"
             // 0111 branches to Double(0.85) when alpha is lower, not when it is higher.
             val suggestionAlpha = if (config.searchBarAlpha.toDouble() < 0.85) "0.85" else config.searchBarAlpha.toString()
             // 0138/013a and 0161/0163 require a dark image background, not isLight.
@@ -33,9 +33,9 @@ internal data class HomeColors(
                 fill, input, lightSuggestion, if (config.usingBlur) input else "#1b1b1b"
             )
             val night = HomeColors(
-                "#afafaf", "rgba(255,255,255,0.1)", "rgba(233, 233, 233, ${config.searchBarStrokeAlpha})",
+                "#dedede", "rgba(255,255,255,0.1)", "rgba(233, 233, 233, ${config.searchBarStrokeAlpha})",
                 darkFill, darkInput, darkSuggestion,
-                if (config.usingBlur) darkInput else if (darkImage) "#1b1b1b" else "#afafaf"
+                if (config.usingBlur) darkInput else if (darkImage) "#1b1b1b" else "#dedede"
             )
             return if (config.isNight) night to normal else normal to night
         }

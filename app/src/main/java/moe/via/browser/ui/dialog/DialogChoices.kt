@@ -52,7 +52,10 @@ class DialogChoices(private val activity: Activity, private val labels: List<Cha
                 setBounds(0, 0, size, size)
                 setTint(color)
             }
-            text.setCompoundDrawablesRelative(icon, null, null, null)
+            val rtl = parent.layoutDirection == View.LAYOUT_DIRECTION_RTL ||
+                activity.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            if (rtl) text.setCompoundDrawables(null, null, icon, null)
+            else text.setCompoundDrawables(icon, null, null, null)
             text.compoundDrawablePadding = activity.dp(12)
         }
         if (indicators) (text as CheckBox).isChecked = position in checked

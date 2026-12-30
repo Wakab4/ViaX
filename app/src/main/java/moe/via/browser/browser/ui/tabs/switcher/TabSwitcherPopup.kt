@@ -171,7 +171,7 @@ internal class TabSwitcherPopup(private val activity: Activity, private val pare
         val radius = activity.dp(18).toFloat()
         val top = if (home || bottom) radius else 0f
         val lower = if (home || !bottom) radius else 0f
-        val fallback = if (activity.palette.night) 0xCC000000.toInt() else 0xEBFFFFFF.toInt()
+        val fallback = if (activity.palette.night) 0xCC121212.toInt() else 0xEBFFFFFF.toInt()
         BackdropBlur.bindSurface(body, fallback, top, lower)
     }
     private fun focusSelected(id: String) {

@@ -21,7 +21,10 @@ internal fun passwordSearchField(context: Context): EditText = NativeTypography.
     setTextColor(context.palette.text); setHintTextColor(context.palette.hint); setHint(R.string.ref_password_page_search)
     inputType = 1; imeOptions = EditorInfo.IME_ACTION_DONE; textDirection = View.TEXT_DIRECTION_LOCALE
     compoundDrawablePadding = dp(12); setPaddingRelative(dp(16), dp(10), dp(16), dp(10))
-    background = GradientDrawable().apply { setColor(0x20808080); cornerRadius = resources.getDimensionPixelSize(R.dimen.ref_reader_color_radius).toFloat() }
+    background = GradientDrawable().apply {
+        setColor(if (context.palette.night) 0x40808080 else 0x20808080)
+        cornerRadius = resources.getDimensionPixelSize(R.dimen.ref_reader_color_radius).toFloat()
+    }
     if (Build.VERSION.SDK_INT >= 35) setLocalePreferredLineHeightForMinimumUsed(false)
     val clear = (NativeSkinIcons(context).resolve(R.drawable.ref_ic_close, "ic_close") ?: context.getDrawable(R.drawable.ref_ic_close))?.mutate()?.apply { setTint(context.palette.icon); setBounds(0, 0, dp(18), dp(18)) }
     addTextChangedListener(object : TextWatcher {

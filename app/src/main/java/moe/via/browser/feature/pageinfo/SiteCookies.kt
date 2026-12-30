@@ -12,6 +12,7 @@ object SiteCookies {
         val domain: String,
         val path: String,
         val partitioned: Boolean,
+        val httpOnly: Boolean,
         val expiry: String,
     )
 
@@ -35,9 +36,14 @@ object SiteCookies {
                 attributes.firstOrNull { it.substringBefore('=').equals("path", true) }
                     ?.substringAfter('=').orEmpty().ifEmpty { "/" },
                 attributes.any { it.equals("partitioned", true) },
+                attributes.any { it.equals("httponly", true) },
                 expiry(name, attributes),
             )
         }
+    }
+
+    internal fun expireHeaders(url: String, headers: List<String>, completed: () -> Unit) {
+        expire(url, headers, completed)
     }
 
     internal fun delete(url: String, entries: List<Entry>, completed: () -> Unit) {
