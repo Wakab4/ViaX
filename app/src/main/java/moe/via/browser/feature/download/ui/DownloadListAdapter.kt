@@ -55,6 +55,7 @@ class DownloadListAdapter(
         NativeRecyclerEffects.install(list)
         (list.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         list.addItemDecoration(dates)
+        list.addOnItemTouchListener(dates)
         list.adapter = this
     }
 
@@ -195,6 +196,7 @@ class DownloadListAdapter(
         list?.let {
             it.stopScroll(); it.itemAnimator?.endAnimations()
             it.removeItemDecoration(dates)
+            it.removeOnItemTouchListener(dates)
             (it.edgeEffectFactory as? AutoCloseable)?.close()
             if (it.adapter === this) it.adapter = null
         }

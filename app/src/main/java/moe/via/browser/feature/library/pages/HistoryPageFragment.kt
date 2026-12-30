@@ -66,7 +66,7 @@ class HistoryPageFragment : LibraryChildFragment() {
             override fun longClick(view: View, position: Int): Boolean { if (editing) range.start(position) else contextMenu.show(view, position); return true }
             override fun drag(holder: RecyclerView.ViewHolder) = Unit
         }).apply { tab = LibraryTab.HISTORY; draggingAllowed = false }
-        dates = LibraryDateDecoration(requireContext()); page!!.list.addItemDecoration(dates); page!!.list.setHasFixedSize(true)
+        dates = LibraryDateDecoration(requireContext()); page!!.list.addItemDecoration(dates); page!!.list.addOnItemTouchListener(dates); page!!.list.setHasFixedSize(true)
         val tail = HistoryTailAdapter(adapter); page!!.list.adapter = tail
         more = HistoryLoadMoreController(page!!.list, { tail.state = it }, { owner.pager.load() })
         range = NativeRangeSelection(page!!.list, object : NativeRangeSelection.Actions {

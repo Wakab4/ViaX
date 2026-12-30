@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
+import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -18,15 +20,19 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** b1.V1 + v8/c6: decoration positions refer to actual download records, never synthetic rows. */
-internal class DownloadDateDecoration(private val context: Context) : RecyclerView.ItemDecoration() {
+/** qt2: decoration positions refer to actual download records, never synthetic rows. */
+internal class DownloadDateDecoration(private val context: Context) :
+    RecyclerView.ItemDecoration(), RecyclerView.OnItemTouchListener {
     private data class Section(val first: Int, val label: String)
     private var sections = emptyList<Section>()
     private var count = 0
     private val height = context.dp(32)
-    private val inset = context.dp(18)
+    private val margin = context.dp(14)
+    private val horizontalPadding = context.dp(16)
     private val topInset = context.dp(4)
-    private val slide = context.dp(6)
+    private val slide = context.dp(12)
+    private val touchBounds = RectF()
+    private val textBounds = Rect()
     private val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = context.resources.displayMetrics.scaledDensity * 11f
@@ -64,7 +70,8 @@ internal class DownloadDateDecoration(private val context: Context) : RecyclerVi
     }
 
     override fun onDrawOver(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
-        paint.typeface = parent.getChildAt(0)?.findViewById<TextView>(R.id.download_name)?.typeface
+        touchBounds.setEmpty()
+        parent.getChildAt(0)?.findViewById<TextView>(R.id.download_name)?.typeface?.let { paint.typeface = it }
         for (index in 0 until parent.childCount) {
             val child = parent.getChildAt(index)
             val position = parent.getChildAdapterPosition(child)
@@ -85,15 +92,27 @@ internal class DownloadDateDecoration(private val context: Context) : RecyclerVi
     private fun draw(canvas: Canvas, text: String, left: Int, top: Int, right: Int, bottom: Int, translation: Int, fraction: Float) {
         val y = top + translation
         val edge = bottom + translation
-        val color = context.palette.canvas
+        val color = if (context.palette.night) 0xFF111111.toInt() else 0xFFEEEEEE.toInt()
         paint.color = Color.argb((fraction * 255).roundToInt().coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
-        val offset = fraction * slide
+        val edgeMargin = margin - (1f - fraction) * slide
         val width = paint.measureText(text)
-        val start = if (rtl) right - inset / 2f - inset - width - offset else left + inset / 2f + offset
-        val end = if (rtl) right - inset / 2f - offset else left + width + inset + inset / 2f + offset
-        canvas.drawRoundRect(start, (y + topInset).toFloat(), end, edge.toFloat(), inset.toFloat(), inset.toFloat(), paint)
+        val pillWidth = width + horizontalPadding * 2f
+        val radius = horizontalPadding.toFloat()
+        val start = if (rtl) right - edgeMargin - pillWidth else left + edgeMargin
+        val end = start + pillWidth
+        val rectTop = (y + topInset).toFloat()
+        val rectBottom = edge.toFloat()
+        if (fraction > 0f) touchBounds.set(start, rectTop, end, rectBottom)
+        canvas.drawRoundRect(start, rectTop, end, rectBottom, radius, radius, paint)
         paint.color = context.palette.secondary
-        val baseline = (edge - y) / 2f - (paint.descent() + paint.ascent()) / 2f + y + topInset
-        canvas.drawText(text, if (rtl) right - inset - offset else left + inset + offset, baseline, paint)
+        paint.getTextBounds(text, 0, text.length, textBounds)
+        val verticalOffset = if (textBounds.isEmpty) (paint.descent() + paint.ascent()) / 2f else textBounds.exactCenterY()
+        val baseline = (rectTop + rectBottom) / 2f - verticalOffset
+        canvas.drawText(text, if (rtl) end - horizontalPadding else start + horizontalPadding, baseline, paint)
     }
+
+    override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean =
+        e.actionMasked == MotionEvent.ACTION_DOWN && rv.childCount > 0 && touchBounds.contains(e.x, e.y)
+    override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) = Unit
+    override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) = Unit
 }

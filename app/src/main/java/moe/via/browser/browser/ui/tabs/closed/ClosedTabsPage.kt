@@ -36,7 +36,7 @@ class ClosedTabsPage(private val activity: ThemedActivity, applyInsets: Boolean,
     private val scaffold = PageScaffold(activity, activity.getString(R.string.ref_closed_tabs_title), callbacks::close, applyInsets)
     private val adapter = ClosedTabsAdapter(activity, callbacks::open, callbacks::context)
     private val dates = LibraryDateDecoration(activity, milliseconds = true)
-    val list = LibraryRecyclerView(activity).apply { setHasFixedSize(true); this.adapter = this@ClosedTabsPage.adapter; addItemDecoration(dates) }
+    val list = LibraryRecyclerView(activity).apply { setHasFixedSize(true); this.adapter = this@ClosedTabsPage.adapter; addItemDecoration(dates); addOnItemTouchListener(dates) }
     private val empty = NativeTypography.text(activity).apply {
         text = "¯\\_(ツ)_/¯"; textSize = 22f; gravity = Gravity.CENTER
         contentDescription = activity.getString(R.string.ref_closed_tabs_empty_description)
