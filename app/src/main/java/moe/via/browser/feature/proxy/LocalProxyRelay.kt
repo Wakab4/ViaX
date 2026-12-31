@@ -1,7 +1,10 @@
 package moe.via.browser.feature.proxy
 
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.system.Os
+import android.system.OsConstants
 import moe.via.browser.core.concurrent.BrowserExecutors
 import moe.via.browser.core.logging.NativeLog
 import moe.via.browser.feature.dns.DohResolver
@@ -16,6 +19,7 @@ import java.net.Proxy
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.security.SecureRandom
 import java.util.concurrent.RejectedExecutionException
@@ -52,7 +56,7 @@ internal class LocalProxyRelay(val route: RelayRoute, private val connections: R
                     server = listen(address)
                 }
                 server.accept()
-            } catch (failure: IOException) {
+            } catch (failure: Exception) {
                 if (closed) return
                 // A failed accept (e.g. an aborted connection) must not retire the WebView proxy.
                 if (delay == 100L) NativeLog.warn("BrowserProxy", "Retrying accept: ${failure.javaClass.simpleName}")
@@ -62,19 +66,26 @@ internal class LocalProxyRelay(val route: RelayRoute, private val connections: R
                 continue
             }
             delay = 100L
-            val connection = if (closed) null else connections.acquire(client)
-            if (connection == null) {
-                runCatching { client.close() }
-                continue
-            }
+            // Any failure while dispatching must only drop this client. If the accept loop dies,
+            // WebView keeps connecting to a listener nobody serves and every page times out.
+            var connection: RelayConnections.Connection? = null
             try {
+                connection = if (closed) null else connections.acquire(client)
+                if (connection == null) {
+                    runCatching { client.close() }
+                    continue
+                }
+                val accepted = connection
                 BrowserExecutors.io.execute {
-                    try { connection.use(::forward) } catch (_: IOException) {
+                    try { accepted.use(::forward) } catch (_: Exception) {
                         // A disconnected client only ends its own request.
                     }
                 }
-            } catch (_: RejectedExecutionException) {
-                connection.close()
+            } catch (failure: Throwable) {
+                if (failure !is RejectedExecutionException) {
+                    NativeLog.warn("BrowserProxy", "Dropping client: ${failure.javaClass.simpleName}")
+                }
+                connection?.close() ?: runCatching { client.close() }
             }
         }
     }
@@ -143,11 +154,14 @@ internal class LocalProxyRelay(val route: RelayRoute, private val connections: R
             val ready = connections.take(this, connection)
             if (ready != null) {
                 try {
+                    // A parked socket must answer quickly; a silently dropped one falls back to a fresh dial.
+                    ready.soTimeout = ADDRESS_TIMEOUT
                     return establish(ready, connection, proxy, target)
                 } catch (failure: IOException) {
                     // A proxy may reap an unused socket. Only retry transport loss before the
                     // local CONNECT response, never a rejection, an HTTP body or tunnel traffic.
-                    if (failure !is EOFException && failure !is SocketException && failure !is SSLException) throw failure
+                    if (failure !is EOFException && failure !is SocketException && failure !is SSLException &&
+                        failure !is SocketTimeoutException) throw failure
                     // Avoid repeatedly paying for idle sockets on proxies that close them immediately.
                     resumeWarmupAt = SystemClock.elapsedRealtime() + WARMUP_BACKOFF
                     preferred = null
@@ -203,6 +217,26 @@ internal class LocalProxyRelay(val route: RelayRoute, private val connections: R
         socket.keepAlive = true
         socket.connect(InetSocketAddress(address, port), timeout)
         socket.soTimeout = CONNECT_TIMEOUT
+        detectDeadPeer(socket)
+    }
+
+    /**
+     * Tunnels have no read timeout. After sleep, NAT expiry or an upstream restart the peer can vanish
+     * without a RST; the default 2 h keepalive would leave WebView writing into a black hole and the
+     * page timing out. Abort unacknowledged writes and probe idle sockets within about a minute.
+     */
+    private fun detectDeadPeer(socket: Socket) {
+        try {
+            ParcelFileDescriptor.fromSocket(socket).use { descriptor ->
+                val fd = descriptor.fileDescriptor
+                Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPIDLE, KEEPALIVE_IDLE)
+                Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPINTVL, KEEPALIVE_INTERVAL)
+                Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_KEEPCNT, KEEPALIVE_COUNT)
+                Os.setsockoptInt(fd, OsConstants.IPPROTO_TCP, TCP_USER_TIMEOUT, USER_TIMEOUT)
+            }
+        } catch (_: Exception) {
+            // The idle watcher in RelayConnections remains as the fallback.
+        }
     }
 
     private fun connect(connection: RelayConnections.Connection, addresses: List<InetAddress>, port: Int): Socket {
@@ -317,6 +351,15 @@ internal class LocalProxyRelay(val route: RelayRoute, private val connections: R
         private const val ADDRESS_TIMEOUT = 5_000
         private const val WARMUP_BACKOFF = 60_000L
         private const val BODY_TIMEOUT = 120_000
+        // Linux <netinet/tcp.h>; not every API level exposes these in OsConstants.
+        private const val TCP_KEEPIDLE = 4
+        private const val TCP_KEEPINTVL = 5
+        private const val TCP_KEEPCNT = 6
+        private const val TCP_USER_TIMEOUT = 18
+        private const val KEEPALIVE_IDLE = 45
+        private const val KEEPALIVE_INTERVAL = 10
+        private const val KEEPALIVE_COUNT = 3
+        private const val USER_TIMEOUT = 30_000
 
         private fun loopback(): InetSocketAddress {
             // Use an unadvertised loopback address and an OS-assigned port for this process.
