@@ -23,18 +23,18 @@ internal class BookmarkDialogData(context: Context, private val injected: Librar
     private var repository: LibraryRepository? = injected
     private var generation = 0L
     private var closed = false
-    fun load(folderId: String, completed: (Result<BookmarkDialogFolder>) -> Unit) {
+    fun load(folderId: String, showHidden: Boolean = false, completed: (Result<BookmarkDialogFolder>) -> Unit) {
         if (closed) return
         val request = ++generation
         BrowserExecutors.persistence.execute {
             val result = runCatching {
                 val store = repository ?: LibraryRepository(app).also { repository = it }
-                val folders = store.folders()
+                val folders = store.folders(showHidden)
                 val folder = folders.firstOrNull { it.id == folderId } ?: folders.firstOrNull { it.id.isEmpty() }
                 val id = folder?.id.orEmpty()
                 val values = app.getSharedPreferences("browser", Context.MODE_PRIVATE)
                 val order = BookmarkOrdering.preferredOrder(values)
-                val rows = store.bookmarks(id, sort = BookmarkSort.entries[order]).map { BookmarkDialogRow(it) }.toMutableList()
+                val rows = store.bookmarks(id, sort = BookmarkSort.entries[order], showHidden = showHidden).map { BookmarkDialogRow(it) }.toMutableList()
                 if (id.isNotEmpty()) {
                     val parentId = folder?.parentId.orEmpty()
                     val parent = folders.firstOrNull { it.id == parentId } ?: LibraryEntry("", LibraryKind.FOLDER, AppStrings.getString(R.string.ref_menu_bookmarks))

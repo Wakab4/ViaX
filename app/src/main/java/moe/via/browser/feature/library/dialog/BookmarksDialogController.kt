@@ -2,8 +2,10 @@ package moe.via.browser.feature.library.dialog
 
 import android.app.Activity
 import android.os.Bundle
+import moe.via.browser.R
 import moe.via.browser.core.logging.NativeLog as Log
 import moe.via.browser.feature.library.data.LibraryRepository
+import moe.via.browser.feature.privacy.PrivacyAuthentication
 import moe.via.browser.ui.components.recycler.RecyclerScrollState
 
 /** Native action 30 is a compact selector; editing and multi-selection stay in the full manager. */
@@ -25,6 +27,7 @@ class BookmarksDialogController(
     private var initialFolder: String? = null
     private var restoreAnchor: BookmarkDialogAnchor? = null
     private var chosenUrl: String? = null
+    private var unlocked = false
     private var disposed = false
     private var recreationHandled = false
     val isShowing get() = window?.isShowing == true
@@ -42,7 +45,7 @@ class BookmarksDialogController(
         desiredFolder = folderId ?: cached?.folder ?: ""
         // Native hierarchy restores independently before loading; only the process cache adds a later scroll override.
         restoreAnchor = cached?.let { BookmarkDialogAnchor(it.folder, it.scroll) }
-        folder = null; chosenUrl = null
+        folder = null; chosenUrl = null; unlocked = false
         val content = BookmarksDialogView(activity, ::manager)
         val rows = BookmarkDialogAdapter(activity)
         val dialog = BookmarksDialogWindow(activity, content)
@@ -51,7 +54,23 @@ class BookmarksDialogController(
         rows.clicked = clicked@{ row ->
             if (window !== dialog || !dialog.isShowing) return@clicked
             if (row.entry.isFolder) {
-                desiredFolder = row.entry.id; restoreAnchor = null; load()
+                if (!row.parent && row.entry.hidden && !unlocked) {
+                    PrivacyAuthentication.verify(
+                        activity,
+                        row.entry.title.ifBlank { activity.getString(R.string.bookmark_folders_show_hidden) },
+                        activity.getString(R.string.privacy_lock_verify_subtitle),
+                        onSuccess = {
+                            if (window === dialog && dialog.isShowing) {
+                                unlocked = true
+                                desiredFolder = row.entry.id
+                                restoreAnchor = null
+                                load()
+                            }
+                        },
+                    )
+                } else {
+                    desiredFolder = row.entry.id; restoreAnchor = null; load()
+                }
             } else {
                 chosenUrl = row.entry.url
                 dialog.dismiss()
@@ -82,7 +101,7 @@ class BookmarksDialogController(
     private fun load() {
         val current = window ?: return
         val requested = desiredFolder
-        data.load(requested) { result ->
+        data.load(requested, unlocked) { result ->
             if (disposed || window !== current || !current.isShowing) return@load
             result.onSuccess { snapshot ->
                 folder = snapshot.id; desiredFolder = snapshot.id
@@ -106,8 +125,8 @@ class BookmarksDialogController(
         host.openManager(selected, scroll.position, scroll.offset)
     }
     private fun remember() {
-        val selected = folder ?: return
-        val scroll = workspace?.scroll() ?: return
+        val selected = folder?.takeUnless { unlocked } ?: if (unlocked) "" else return
+        val scroll = if (unlocked) BookmarkDialogState.Scroll() else (workspace?.scroll() ?: return)
         BookmarkDialogState.save(selected, scroll)
     }
     /** Native caches in its fragment pause hook; Root can forward its Activity pause without a new observer. */

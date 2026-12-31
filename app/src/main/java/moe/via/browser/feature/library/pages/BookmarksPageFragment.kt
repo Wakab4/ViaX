@@ -39,7 +39,7 @@ class BookmarksPageFragment : LibraryItemsPageFragment() {
         adapter.details = BookmarkDisplayMode.details(preferences)
         more = BookmarkMoreMenuController(requireActivity(), object : BookmarkMoreMenuController.Host {
             override fun state() = BookmarkMoreMenuController.State(folder.isEmpty(), adapter.details,
-                BookmarkOrdering.preferredOrder(preferences), repository.hasHiddenFolders(), showHiddenFolders)
+                BookmarkOrdering.preferredOrder(preferences))
             override fun addBookmark() { forms?.edit("", "", folder, showHidden = showHiddenFolders, onSaved = ::reload) }
             override fun addFolder() { forms?.folder(folder, showHidden = showHiddenFolders, onSaved = ::reload) }
             override fun setOrder(order: Int) {
@@ -47,29 +47,10 @@ class BookmarksPageFragment : LibraryItemsPageFragment() {
                 BookmarkOrdering.setOrder(preferences, order); GeneratedPageDirtyState.markDirty(GeneratedPageDirtyState.BOOKMARKS); reload()
             }
             override fun setDetails(details: Boolean) { adapter.details = details; BookmarkDisplayMode.setDetails(preferences, details); update() }
-            override fun toggleHiddenFolders() {
-                if (showHiddenFolders) {
-                    lockSession()
-                } else {
-                    auth?.authenticate(
-                        getString(R.string.bookmark_folders_show_hidden),
-                        getString(R.string.privacy_lock_verify_subtitle),
-                        onSuccess = {
-                            showHiddenFolders = true
-                            reload()
-                            parent.updateLockAction()
-                        },
-                    )
-                }
-            }
             override fun importBookmarks() = documents.import()
             override fun exportBookmarks() {
                 if (repository.hasHiddenFolders() && !showHiddenFolders) {
-                    auth?.authenticate(
-                        getString(R.string.ref_bookmark_more_export),
-                        getString(R.string.privacy_lock_verify_subtitle),
-                        onSuccess = { documents.export() },
-                    )
+                    unlockFolders(getString(R.string.ref_bookmark_more_export)) { documents.export() }
                 } else {
                     documents.export()
                 }
@@ -104,33 +85,62 @@ class BookmarksPageFragment : LibraryItemsPageFragment() {
             show(rows, up)
         }
     }
-    override fun openFolder(entry: Entry) { range.finish(); folder = entry.id; setQueryText(""); reload() }
+    private fun unlockFolders(title: String, onUnlocked: () -> Unit) {
+        auth?.authenticate(
+            title.ifBlank { getString(R.string.bookmark_folders_show_hidden) },
+            getString(R.string.privacy_lock_verify_subtitle),
+            onSuccess = {
+                showHiddenFolders = true
+                parent.updateLockAction()
+                onUnlocked()
+            },
+        )
+    }
+    override fun guardEntry(entry: Entry, action: () -> Unit) {
+        if (!showHiddenFolders && entry.isFolder && entry.hidden) unlockFolders(entry.title, action) else action()
+    }
+    override fun guardEntries(entries: List<Entry>, action: () -> Unit) {
+        val locked = entries.firstOrNull { it.isFolder && it.hidden }
+        if (!showHiddenFolders && locked != null) unlockFolders(locked.title, action) else action()
+    }
+    override fun openFolder(entry: Entry) = guardEntry(entry) {
+        range.finish(); folder = entry.id; setQueryText(""); reload()
+    }
     override fun editEntry(entry: Entry) {
         if (entry.isFolder) forms?.folder(entry.parentId, entry, showHidden = showHiddenFolders, onSaved = ::reload)
         else forms?.edit(entry.title, entry.url, entry.parentId, entry, showHidden = showHiddenFolders, onSaved = ::reload)
     }
     override fun toggleFolderHidden(entry: Entry) {
-        val nextHidden = !entry.hidden
-        if (nextHidden && !PrivacyAuthentication.ensureDeviceSecure(requireActivity())) return
-        work({ repository.setBookmarkFolderHidden(entry.id, nextHidden) }) {
-            if (nextHidden && !showHiddenFolders) {
+        if (!entry.hidden) {
+            if (!PrivacyAuthentication.ensureDeviceSecure(requireActivity())) return
+            work({ repository.setBookmarkFolderHidden(entry.id, true) }) {
                 BrowserMessages.show(requireActivity(), R.string.bookmark_folder_locked_toast)
+                reload()
             }
-            reload()
-            if (!repository.hasHiddenFolders() && showHiddenFolders) {
-                showHiddenFolders = false
-                parent.updateLockAction()
+        } else {
+            guardEntry(entry) {
+                work({ repository.setBookmarkFolderHidden(entry.id, false) }) {
+                    reload()
+                    if (!repository.hasHiddenFolders() && showHiddenFolders) {
+                        showHiddenFolders = false
+                        parent.updateLockAction()
+                    }
+                }
             }
         }
     }
     override fun drag(holder: RecyclerView.ViewHolder) { drag?.start(holder) }
     override fun footerLeft() { if (editing) super.footerLeft() else page?.bookmarkMoreAnchor?.let { more?.show(it) } }
-    override fun footerMove() { forms?.move(adapter.selectedEntries(), folder, showHidden = showHiddenFolders, onMoved = ::reload) }
-    override fun folderState() = if (showHiddenFolders) "" else folder
+    override fun footerMove() {
+        val selected = adapter.selectedEntries()
+        guardEntries(selected) { forms?.move(selected, folder, showHidden = showHiddenFolders, onMoved = ::reload) }
+    }
+    override fun folderState() = if (showHiddenFolders) repository.unlockedAncestor(folder) else folder
     internal override fun canLockSession() = showHiddenFolders
     internal override fun lockSession() {
         if (!showHiddenFolders) return
         showHiddenFolders = false
+        folder = repository.unlockedAncestor(folder)
         if (editing) { range.finish(); editing = false; adapter.clearSelection() }
         reload()
         parent.updateLockAction()

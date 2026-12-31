@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bookmark_folder_hide">プライベートフォルダに設定</string>
-    <string name="bookmark_folder_unhide">プライベート保護を解除</string>
-    <string name="bookmark_folders_show_hidden">プライベートフォルダのロック解除</string>
-    <string name="bookmark_folders_stop_showing_hidden">プライベートフォルダをロック</string>
+    <string name="bookmark_folder_hide">フォルダをロック</string>
+    <string name="bookmark_folder_unhide">ロックを解除</string>
+    <string name="bookmark_folders_show_hidden">フォルダのロック解除</string>
     <string name="bookmark_folder_hidden_name">%1$s</string>
-    <string name="bookmark_folder_locked_toast">プライベートフォルダに設定しました</string>
+    <string name="bookmark_folder_locked_toast">フォルダをロックしました</string>
     <string name="privacy_lock_history">履歴をロック</string>
     <string name="privacy_lock_history_detail">履歴の表示に本人確認を必要とします</string>
     <string name="privacy_lock_verify_subtitle">本人確認を行ってください</string>

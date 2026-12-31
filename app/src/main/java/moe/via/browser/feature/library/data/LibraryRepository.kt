@@ -34,20 +34,20 @@ class LibraryRepository(context: Context, private val store: BrowserDatabase = B
     fun bookmarks(folder: String = "", query: String = "", sort: BookmarkSort = BookmarkSort.OLDEST,
         includeFolderCounts: Boolean = false, showHidden: Boolean = false): List<LibraryEntry> {
         val rows = nativeRows
+        val lockedRoots = folderVisibility.explicitIds()
         val excluded = if (showHidden) emptySet() else folderVisibility.excludedIds(rows)
         if (folder in excluded) return emptyList()
-        val hidden = if (showHidden) folderVisibility.explicitIds() else emptySet()
-        val folders = (if (query.isBlank()) rows.children(folder)
-            else rows.folders().filter { containsAsciiNoCase(it.title.orEmpty(), query) }).filterNot { it.id in excluded }
+        val folders = if (query.isBlank()) rows.children(folder)
+            else rows.folders().filter { containsAsciiNoCase(it.title.orEmpty(), query) && it.parentId !in excluded }
         val items = (if (query.isBlank()) rows.items(folder)
             else rows.items().filter { containsAsciiNoCase(it.title.orEmpty(), query) || containsAsciiNoCase(it.url.orEmpty(), query) })
             .filterNot { it.folderId in excluded }
-        val counts = if (includeFolderCounts) folderChildCounts(excluded) else emptyMap()
-        val values = folders.map { it.entry(hidden = it.id in hidden).copy(childCount = counts[it.id] ?: 0) } + items.map { it.entry() }
+        val counts = if (includeFolderCounts) folderChildCounts() else emptyMap()
+        val values = folders.map { it.entry(hidden = it.id in lockedRoots).copy(childCount = counts[it.id] ?: 0) } + items.map { it.entry() }
         return ordering.sort(values, sort.ordinal)
     }
 
-    private fun folderChildCounts(excluded: Set<String>): Map<String, Int> = db.rawQuery("""
+    private fun folderChildCounts(): Map<String, Int> = db.rawQuery("""
         SELECT folder_id,SUM(total) FROM (
             SELECT folder_id,COUNT(*) AS total FROM bookmark_items GROUP BY folder_id
             UNION ALL
@@ -56,16 +56,25 @@ class LibraryRepository(context: Context, private val store: BrowserDatabase = B
     """.trimIndent(), null).use { cursor ->
         buildMap {
             while (cursor.moveToNext()) put(cursor.getString(0).orEmpty(), cursor.getInt(1))
-            if (excluded.isNotEmpty()) for (folder in nativeRows.folders()) {
-                if (folder.id in excluded) computeIfPresent(folder.parentId) { _, count -> count - 1 }
-            }
         }
     }
 
     fun findFolder(id: String, showHidden: Boolean = false): LibraryEntry? {
         val rows = nativeRows
         if (!showHidden && id in folderVisibility.excludedIds(rows)) return null
-        return rows.folder(id)?.entry(hidden = showHidden && id in folderVisibility.explicitIds())
+        return rows.folder(id)?.entry(hidden = id in folderVisibility.explicitIds())
+    }
+
+    fun unlockedAncestor(folderId: String): String {
+        if (folderId.isEmpty()) return ""
+        val rows = nativeRows
+        val excluded = folderVisibility.excludedIds(rows)
+        val byId = rows.folders().associateBy { it.id }
+        var current = folderId
+        while (current.isNotEmpty() && current in excluded) {
+            current = byId[current]?.parentId.orEmpty()
+        }
+        return current
     }
 
     fun hasHiddenFolders(): Boolean = folderVisibility.explicitIds().isNotEmpty()

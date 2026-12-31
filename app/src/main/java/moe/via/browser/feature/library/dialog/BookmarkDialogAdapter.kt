@@ -51,7 +51,13 @@ internal class BookmarkDialogAdapter(private val activity: Activity) : RecyclerV
             (icons.resolve(resource) ?: activity.getDrawable(resource))?.mutate()?.apply { setTint(activity.palette.icon) }
         }
         drawable?.setBounds(0, 0, activity.dp(20), activity.dp(20))
-        text.setCompoundDrawablesRelative(drawable, null, null, null)
+        val lock = if (!row.parent && row.entry.isFolder && row.entry.hidden) {
+            activity.getDrawable(R.drawable.ref_ic_lock)?.mutate()?.apply {
+                setTint(activity.palette.secondary)
+                setBounds(0, 0, activity.dp(16), activity.dp(16))
+            }
+        } else null
+        text.setCompoundDrawablesRelative(drawable, null, lock, null)
     }
     fun refresh() { iconsChanged() }
     override fun close() { closed = true; clicked = {}; rows = emptyList() }

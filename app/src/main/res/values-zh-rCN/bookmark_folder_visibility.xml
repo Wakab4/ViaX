@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bookmark_folder_hide">设为隐私文件夹</string>
-    <string name="bookmark_folder_unhide">取消隐私保护</string>
-    <string name="bookmark_folders_show_hidden">解锁隐私文件夹</string>
-    <string name="bookmark_folders_stop_showing_hidden">锁定隐私文件夹</string>
+    <string name="bookmark_folder_hide">锁定文件夹</string>
+    <string name="bookmark_folder_unhide">取消锁定</string>
+    <string name="bookmark_folders_show_hidden">解锁文件夹</string>
     <string name="bookmark_folder_hidden_name">%1$s</string>
-    <string name="bookmark_folder_locked_toast">已设为隐私文件夹</string>
+    <string name="bookmark_folder_locked_toast">文件夹已锁定</string>
     <string name="privacy_lock_history">锁定历史记录</string>
     <string name="privacy_lock_history_detail">查看历史记录需验证身份</string>
     <string name="privacy_lock_verify_subtitle">请验证身份</string>

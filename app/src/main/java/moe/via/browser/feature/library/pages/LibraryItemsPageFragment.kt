@@ -49,22 +49,22 @@ abstract class LibraryItemsPageFragment : LibraryChildFragment() {
         rowContext = LibraryContextMenuController(requireActivity(), object : LibraryContextMenuController.Host {
             override fun open(entry: Entry, where: LibraryOpenWhere) {
                 if (!entry.isFolder) model.open(entry.url, where)
-                else {
+                else guardEntry(entry) {
                     val showHidden = showHiddenFolders
                     work({ repository.bookmarkUrls(entry.id, showHidden) }) { urls ->
                         model.open(urls.mapIndexed { index, url -> LibraryOpenRequest(url, if (index == 0) where else LibraryOpenWhere.FORCE_CURRENT) })
                     }
                 }
             }
-            override fun edit(entry: Entry) = editEntry(entry)
-            override fun favorite(entry: Entry) {
+            override fun edit(entry: Entry) = guardEntry(entry) { editEntry(entry) }
+            override fun favorite(entry: Entry) = guardEntry(entry) {
                 val url = if (!entry.isFolder) entry.url else if (entry.id.isEmpty()) "v://bookmarks" else "v://bookmarks/?folder=${entry.id}&folderName=${Uri.encode(entry.title)}"
                 val app = requireContext().applicationContext
                 work({ NativeHomeFavorites.get(app).save(entry.title, url) }) { saved -> if (saved > 0) {
                     GeneratedPageDirtyState.markDirty(GeneratedPageDirtyState.HOME); BrowserMessages.show(requireActivity(), R.string.ref_library_dialog_added_home)
                 } }
             }
-            override fun delete(entries: List<Entry>) { work({ repository.delete(entries) }) { reload() } }
+            override fun delete(entries: List<Entry>) = guardEntries(entries) { work({ repository.delete(entries) }) { reload() } }
             override fun copy(entry: Entry) {
                 requireActivity().getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, entry.url))
                 BrowserMessages.show(requireActivity(), R.string.ref_library_dialog_copied)
@@ -77,6 +77,8 @@ abstract class LibraryItemsPageFragment : LibraryChildFragment() {
     protected open fun editEntry(entry: Entry) = Unit
     protected open fun openFolder(entry: Entry) = Unit
     protected open fun drag(holder: RecyclerView.ViewHolder) = Unit
+    protected open fun guardEntry(entry: Entry, action: () -> Unit) = action()
+    protected open fun guardEntries(entries: List<Entry>, action: () -> Unit) = action()
     protected open fun toggleFolderHidden(entry: Entry) {
         work({ repository.setBookmarkFolderHidden(entry.id, !entry.hidden) }) { reload() }
     }
@@ -113,9 +115,11 @@ abstract class LibraryItemsPageFragment : LibraryChildFragment() {
     override fun footerMove() = Unit
     override fun footerOpen() {
         val selected = adapter.selectedEntries()
-        val showHidden = showHiddenFolders
-        work({ selected.flatMap { if (it.isFolder) repository.bookmarks(it.id, showHidden = showHidden).filterNot(Entry::isFolder) else listOf(it) } }) { pages ->
-            model.open(pages.filterNot(Entry::isFolder).map { LibraryOpenRequest(if (it.kind == LibraryKind.OFFLINE) Uri.fromFile(java.io.File(it.path)).toString() else it.url, LibraryOpenWhere.FOREGROUND) })
+        guardEntries(selected) {
+            val showHidden = showHiddenFolders
+            work({ selected.flatMap { if (it.isFolder) repository.bookmarks(it.id, showHidden = showHidden).filterNot(Entry::isFolder) else listOf(it) } }) { pages ->
+                model.open(pages.filterNot(Entry::isFolder).map { LibraryOpenRequest(if (it.kind == LibraryKind.OFFLINE) Uri.fromFile(java.io.File(it.path)).toString() else it.url, LibraryOpenWhere.FOREGROUND) })
+            }
         }
     }
     internal override fun back(): Boolean {

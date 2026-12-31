@@ -44,9 +44,7 @@ internal class LibraryContextMenuController(private val activity: Activity, priv
         val labels = actions.map { action ->
             activity.getString(if (action == Action.TOGGLE_HIDDEN && entry.hidden) R.string.bookmark_folder_unhide else action.label)
         }
-        val icons = actions.map { action ->
-            if (action == Action.TOGGLE_HIDDEN && entry.hidden) R.drawable.ref_action_view_image else action.icon
-        }
+        val icons = actions.map { it.icon }
         val destructive = actions.indexOf(Action.DELETE).takeIf { it >= 0 }?.let(::setOf).orEmpty()
         scope.show(BrowserDialog(activity).iconItems(labels, icons, destructive) { index ->
             if (closed) return@iconItems
