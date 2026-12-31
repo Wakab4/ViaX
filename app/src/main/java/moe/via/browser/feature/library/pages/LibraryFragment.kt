@@ -34,6 +34,7 @@ class LibraryFragment : RecordPageFragment() {
     private val model get() = libraryModel
     private var pager: ViewPager2? = null
     private var page: PageScaffold? = null
+    private var lockAction: View? = null
     private val tabs = ArrayList<TextView>()
     private var softInput = 0
     private var forceClose = false
@@ -67,7 +68,11 @@ class LibraryFragment : RecordPageFragment() {
                 }
                 tabs.add(title); strip.addView(title, LinearLayout.LayoutParams(-2, -1))
             }
-            scaffold.toolbar.addView(strip, 1, LinearLayout.LayoutParams(-2, -1)); scaffold.showContent(pages, bottomInsets = pages)
+            scaffold.toolbar.addView(strip, 1, LinearLayout.LayoutParams(-2, -1))
+            lockAction = scaffold.toolbar.addIconAction(R.drawable.ref_ic_lock, getString(R.string.privacy_lock_now)) {
+                current()?.lockSession()
+            }.apply { visibility = View.GONE }
+            scaffold.showContent(pages, bottomInsets = pages)
             NativeToolbarTap.bind(scaffold.toolbar) { current()?.scrollToTop() }
             pages.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) { selection(position) }
@@ -92,9 +97,13 @@ class LibraryFragment : RecordPageFragment() {
         tabs.forEachIndexed { index, title -> title.setTextColor(if (index == position) requireContext().palette.text else 0xFFAAAAAA.toInt()) }
         dragLayout?.gestures(draggable() && model.paging.value != false && position == 0)
         current()?.let { model.paging.value = it.pagingAllowed() }
+        updateLockAction()
     }
     private fun current() = pager?.let { childFragmentManager.findFragmentByTag("f${it.currentItem}") as? LibraryChildFragment }
     internal fun paging(owner: LibraryChildFragment, enabled: Boolean) { if (current() === owner) model.paging.value = enabled }
+    internal fun updateLockAction() {
+        lockAction?.visibility = if (current()?.canLockSession() == true) View.VISIBLE else View.GONE
+    }
     internal override fun canNavigateBack() = current()?.canSwipeBack() != false
     internal override fun consumeBack() = !forceClose && current()?.back() == true
     private fun exit() {
@@ -110,7 +119,7 @@ class LibraryFragment : RecordPageFragment() {
         if (requests.isNotEmpty()) BrowserRootFragment.find(requireActivity())?.libraryResult(LibraryOpenResult.write(requests))
     }
     override fun onDestroyView() {
-        pager?.adapter = null; pager = null; page = null; tabs.clear()
+        pager?.adapter = null; pager = null; page = null; lockAction = null; tabs.clear()
         if (softInput != 0) requireActivity().window.setSoftInputMode(softInput)
         super.onDestroyView()
     }

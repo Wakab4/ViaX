@@ -1,6 +1,7 @@
 package moe.via.browser.feature.library.history.document
 
 import android.content.Context
+import moe.via.browser.R
 import moe.via.browser.core.logging.NativeLog as Log
 import moe.via.browser.feature.library.history.HistoryDirtyState
 import moe.via.browser.feature.library.history.data.HistoryRecord
@@ -9,6 +10,7 @@ import moe.via.browser.feature.internalpages.GeneratedPageFiles
 import moe.via.browser.feature.internalpages.render.GeneratedListCss
 import moe.via.browser.feature.internalpages.render.GeneratedPageMarkup
 import moe.via.browser.feature.internalpages.render.GeneratedPageStyle
+import moe.via.browser.feature.privacy.PrivacyLock
 import java.io.BufferedWriter
 import java.io.FileWriter
 
@@ -25,10 +27,14 @@ class HistoryDocument(context: Context) {
                         writer.write(GeneratedPageMarkup.head(options.title))
                         writer.write("<style>${GeneratedListCss.render(GeneratedPageStyle(options.isRtl, options.isNight, options.isLight))}</style>")
                         writer.write("<body><div class='frosted-glass' id='gesture-indicator'></div><div id=\"content\">")
-                        val records = recent()
-                        if (records.isEmpty()) writer.write(GeneratedPageMarkup.hint(options.empty))
-                        else if (options.globalIncognito) writer.write(GeneratedPageMarkup.hint(options.incognitoHint))
-                        for (record in records) writer.write(GeneratedPageMarkup.row(record.url.orEmpty(), record.title.orEmpty(), "clock"))
+                        if (PrivacyLock.isHistoryLocked(app)) {
+                            writer.write(GeneratedPageMarkup.hint(app.getString(R.string.privacy_history_locked)))
+                        } else {
+                            val records = recent()
+                            if (records.isEmpty()) writer.write(GeneratedPageMarkup.hint(options.empty))
+                            else if (options.globalIncognito) writer.write(GeneratedPageMarkup.hint(options.incognitoHint))
+                            for (record in records) writer.write(GeneratedPageMarkup.row(record.url.orEmpty(), record.title.orEmpty(), "clock"))
+                        }
                         writer.write("</div></body></html>")
                         // Native clears before BufferedWriter.close/flush, including that failure boundary.
                         HistoryDirtyState.clear()

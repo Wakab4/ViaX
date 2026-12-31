@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bookmark_folder_hide">Hide folder</string>
-    <string name="bookmark_folder_unhide">Unhide folder</string>
-    <string name="bookmark_folders_show_hidden">Show hidden folders</string>
-    <string name="bookmark_folders_stop_showing_hidden">Stop showing hidden folders</string>
-    <string name="bookmark_folder_hidden_name">%1$s (hidden)</string>
+    <string name="bookmark_folder_hide">Set as private folder</string>
+    <string name="bookmark_folder_unhide">Remove privacy lock</string>
+    <string name="bookmark_folders_show_hidden">Unlock private folders</string>
+    <string name="bookmark_folders_stop_showing_hidden">Lock private folders</string>
+    <string name="bookmark_folder_hidden_name">%1$s</string>
+    <string name="bookmark_folder_locked_toast">Moved to private folders</string>
+    <string name="privacy_lock_history">Lock browsing history</string>
+    <string name="privacy_lock_history_detail">Require authentication to view history</string>
+    <string name="privacy_lock_verify_subtitle">Verify your identity</string>
+    <string name="privacy_lock_setup_required">Set up a screen lock or biometrics in system settings first</string>
+    <string name="privacy_history_locked">History is locked</string>
+    <string name="privacy_unlock_history">Unlock history</string>
+    <string name="privacy_lock_unlock">Unlock</string>
+    <string name="privacy_lock_now">Lock now</string>
 </resources>

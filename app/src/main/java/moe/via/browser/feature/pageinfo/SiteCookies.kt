@@ -14,6 +14,8 @@ object SiteCookies {
         val partitioned: Boolean,
         val httpOnly: Boolean,
         val expiry: String,
+        /** The full cookie string reported by WebView, including the value and attributes. */
+        val raw: String = "",
     )
 
     internal val supportsDetails: Boolean
@@ -38,6 +40,7 @@ object SiteCookies {
                 attributes.any { it.equals("partitioned", true) },
                 attributes.any { it.equals("httponly", true) },
                 expiry(name, attributes),
+                raw,
             )
         }
     }

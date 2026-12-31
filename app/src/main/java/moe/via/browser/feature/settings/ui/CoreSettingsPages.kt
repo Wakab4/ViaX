@@ -2,6 +2,8 @@ package moe.via.browser.feature.settings.ui
 
 import android.os.Build
 import moe.via.browser.R
+import moe.via.browser.feature.privacy.PrivacyAuthentication
+import moe.via.browser.feature.privacy.PrivacyLock
 import moe.via.browser.feature.settings.SettingsItem
 import moe.via.browser.feature.settings.SettingsRoute
 import moe.via.browser.feature.home.data.HomePreferences
@@ -27,13 +29,38 @@ internal class CoreSettingsPages(private val host: SettingsHost) {
             add(SettingsItem.link(5, host.text(R.string.ref_about_page_title), iconRes = R.drawable.ic_settings_about) { command(SettingsCommand.ABOUT) })
         }
     }
-    fun privacy(): List<SettingsItem> = with(host) { listOf(
-        toggle(1, host.text(R.string.settings_dnt), prefs.doNotTrack) { prefs.doNotTrack = it },
-        toggle(7, host.text(R.string.settings_fingerprint_protection), prefs.fingerprintProtection,
-            host.text(R.string.settings_fingerprint_protection_detail)) { prefs.fingerprintProtection = it },
-        toggle(6, host.text(R.string.settings_disable_webrtc), prefs.disableWebRtc) { prefs.disableWebRtc = it },
-        toggle(4, host.text(R.string.settings_gpc), prefs.globalPrivacyControl, host.text(R.string.settings_gpc_detail)) { prefs.globalPrivacyControl = it }
-    ) }
+    fun privacy(): List<SettingsItem> = with(host) {
+        val historyLocked = PrivacyLock.isHistoryLocked(host.activity)
+        listOf(
+            SettingsItem.toggle(
+                8,
+                host.text(R.string.privacy_lock_history),
+                historyLocked,
+                host.text(R.string.privacy_lock_history_detail),
+                updateCheckOnClick = false,
+            ) { enable ->
+                if (!enable && !PrivacyAuthentication.isDeviceSecure(host.activity)) {
+                    PrivacyLock.setHistoryLocked(host.activity, false)
+                    host.refresh()
+                    return@toggle
+                }
+                PrivacyAuthentication.verify(
+                    host.activity,
+                    host.text(R.string.privacy_lock_history),
+                    host.text(R.string.privacy_lock_verify_subtitle),
+                    onSuccess = {
+                        PrivacyLock.setHistoryLocked(host.activity, enable)
+                        host.refresh()
+                    },
+                )
+            },
+            toggle(1, host.text(R.string.settings_dnt), prefs.doNotTrack) { prefs.doNotTrack = it },
+            toggle(7, host.text(R.string.settings_fingerprint_protection), prefs.fingerprintProtection,
+                host.text(R.string.settings_fingerprint_protection_detail)) { prefs.fingerprintProtection = it },
+            toggle(6, host.text(R.string.settings_disable_webrtc), prefs.disableWebRtc) { prefs.disableWebRtc = it },
+            toggle(4, host.text(R.string.settings_gpc), prefs.globalPrivacyControl, host.text(R.string.settings_gpc_detail)) { prefs.globalPrivacyControl = it }
+        )
+    }
     fun advanced(): List<SettingsItem> = with(host) { buildList {
         add(toggle(4, host.text(R.string.ref_site_force_zoom), prefs.forceZoom) { prefs.forceZoom = it })
         add(toggle(1, host.text(R.string.settings_auto_sniff), prefs.autoSniff) { prefs.autoSniff = it })

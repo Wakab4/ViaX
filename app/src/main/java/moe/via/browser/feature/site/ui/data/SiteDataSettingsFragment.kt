@@ -188,7 +188,9 @@ class SiteDataSettingsFragment : SettingsRecordPage() {
         }
         statusView?.apply {
             text = status?.let(::getString)
-            visibility = if (status == null) View.GONE else View.VISIBLE
+                ?: getString(R.string.site_data_sites_summary, filtered.size, formatSize(filtered.sumOf { it.value.bytes }))
+            textSize = if (status == null) 12f else 14f
+            visibility = View.VISIBLE
         }
         rows.submit(buildList {
             val displayed = if (sortBySize) filtered.sortedByDescending { it.value.bytes } else filtered

@@ -3,6 +3,7 @@ package moe.via.browser.feature.library.pages
 import android.os.Bundle
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
+import moe.via.browser.R
 import moe.via.browser.feature.internalpages.GeneratedPageDirtyState
 import moe.via.browser.feature.library.ui.BookmarkDialogs
 import moe.via.browser.feature.library.BookmarkSort
@@ -15,6 +16,8 @@ import moe.via.browser.feature.library.data.BookmarkOrdering
 import moe.via.browser.feature.library.ui.BookmarkMoreMenuController
 import moe.via.browser.feature.library.ui.recycler.LibraryDragController
 import moe.via.browser.feature.library.ui.recycler.LibraryProcessState
+import moe.via.browser.feature.privacy.PrivacyAuthentication
+import moe.via.browser.ui.message.BrowserMessages
 
 class BookmarksPageFragment : LibraryItemsPageFragment() {
     override val tab = LibraryTab.BOOKMARKS
@@ -27,9 +30,11 @@ class BookmarksPageFragment : LibraryItemsPageFragment() {
     private var forms: BookmarkDialogs? = null
     private var more: BookmarkMoreMenuController? = null
     private var drag: LibraryDragController? = null
+    private var auth: PrivacyAuthentication? = null
     private val documents = BookmarkPageDocuments(this, { repository }, ::reload)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState); folder = LibraryProcessState.read(tab)?.folder.orEmpty()
+        auth = PrivacyAuthentication(requireActivity())
         forms = BookmarkDialogs(parent, repository, viewLifecycleOwner); documents.bind()
         adapter.details = BookmarkDisplayMode.details(preferences)
         more = BookmarkMoreMenuController(requireActivity(), object : BookmarkMoreMenuController.Host {
@@ -43,11 +48,32 @@ class BookmarksPageFragment : LibraryItemsPageFragment() {
             }
             override fun setDetails(details: Boolean) { adapter.details = details; BookmarkDisplayMode.setDetails(preferences, details); update() }
             override fun toggleHiddenFolders() {
-                showHiddenFolders = !showHiddenFolders
-                reload()
+                if (showHiddenFolders) {
+                    lockSession()
+                } else {
+                    auth?.authenticate(
+                        getString(R.string.bookmark_folders_show_hidden),
+                        getString(R.string.privacy_lock_verify_subtitle),
+                        onSuccess = {
+                            showHiddenFolders = true
+                            reload()
+                            parent.updateLockAction()
+                        },
+                    )
+                }
             }
             override fun importBookmarks() = documents.import()
-            override fun exportBookmarks() = documents.export()
+            override fun exportBookmarks() {
+                if (repository.hasHiddenFolders() && !showHiddenFolders) {
+                    auth?.authenticate(
+                        getString(R.string.ref_bookmark_more_export),
+                        getString(R.string.privacy_lock_verify_subtitle),
+                        onSuccess = { documents.export() },
+                    )
+                } else {
+                    documents.export()
+                }
+            }
         })
         drag = LibraryDragController(page!!.list, adapter, object : LibraryDragController.Actions {
             override fun canStart() = query.isEmpty()
@@ -83,14 +109,43 @@ class BookmarksPageFragment : LibraryItemsPageFragment() {
         if (entry.isFolder) forms?.folder(entry.parentId, entry, showHidden = showHiddenFolders, onSaved = ::reload)
         else forms?.edit(entry.title, entry.url, entry.parentId, entry, showHidden = showHiddenFolders, onSaved = ::reload)
     }
+    override fun toggleFolderHidden(entry: Entry) {
+        val nextHidden = !entry.hidden
+        if (nextHidden && !PrivacyAuthentication.ensureDeviceSecure(requireActivity())) return
+        work({ repository.setBookmarkFolderHidden(entry.id, nextHidden) }) {
+            if (nextHidden && !showHiddenFolders) {
+                BrowserMessages.show(requireActivity(), R.string.bookmark_folder_locked_toast)
+            }
+            reload()
+            if (!repository.hasHiddenFolders() && showHiddenFolders) {
+                showHiddenFolders = false
+                parent.updateLockAction()
+            }
+        }
+    }
     override fun drag(holder: RecyclerView.ViewHolder) { drag?.start(holder) }
     override fun footerLeft() { if (editing) super.footerLeft() else page?.bookmarkMoreAnchor?.let { more?.show(it) } }
     override fun footerMove() { forms?.move(adapter.selectedEntries(), folder, showHidden = showHiddenFolders, onMoved = ::reload) }
-    override fun folderState() = folder
+    override fun folderState() = if (showHiddenFolders) "" else folder
+    internal override fun canLockSession() = showHiddenFolders
+    internal override fun lockSession() {
+        if (!showHiddenFolders) return
+        showHiddenFolders = false
+        if (editing) { range.finish(); editing = false; adapter.clearSelection() }
+        reload()
+        parent.updateLockAction()
+    }
+    override fun onStop() {
+        super.onStop()
+        if (showHiddenFolders && auth?.isPrompting != true && !requireActivity().isChangingConfigurations) {
+            lockSession()
+        }
+    }
     internal override fun canSwipeBack() = folder.isEmpty() && super.canSwipeBack()
     internal override fun back(): Boolean { if (super.back()) return true; if (folder.isEmpty()) return false; folder = folderParent; reload(); return true }
     override fun onDestroyView() {
         showHiddenFolders = false
+        auth?.dispose(); auth = null
         drag?.close(); drag = null; more?.close(); more = null
         forms?.close(); forms = null; documents.close(); super.onDestroyView()
     }

@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bookmark_folder_hide">隱藏資料夾</string>
-    <string name="bookmark_folder_unhide">取消隱藏</string>
-    <string name="bookmark_folders_show_hidden">顯示隱藏的資料夾</string>
-    <string name="bookmark_folders_stop_showing_hidden">停止顯示隱藏的資料夾</string>
-    <string name="bookmark_folder_hidden_name">%1$s（已隱藏）</string>
+    <string name="bookmark_folder_hide">設為隱私資料夾</string>
+    <string name="bookmark_folder_unhide">取消隱私保護</string>
+    <string name="bookmark_folders_show_hidden">解鎖隱私資料夾</string>
+    <string name="bookmark_folders_stop_showing_hidden">鎖定隱私資料夾</string>
+    <string name="bookmark_folder_hidden_name">%1$s</string>
+    <string name="bookmark_folder_locked_toast">已設為隱私資料夾</string>
+    <string name="privacy_lock_history">鎖定瀏覽記錄</string>
+    <string name="privacy_lock_history_detail">檢視瀏覽記錄需驗證身分</string>
+    <string name="privacy_lock_verify_subtitle">請驗證身分</string>
+    <string name="privacy_lock_setup_required">請先在系統設定中開啟螢幕鎖定或生物辨識</string>
+    <string name="privacy_history_locked">瀏覽記錄已鎖定</string>
+    <string name="privacy_unlock_history">解鎖瀏覽記錄</string>
+    <string name="privacy_lock_unlock">解鎖</string>
+    <string name="privacy_lock_now">立即鎖定</string>
 </resources>

@@ -34,7 +34,7 @@ internal class LibraryItemView(context: Context, val bookmark: Boolean, history:
     }
     private val hiddenMarker = if (bookmark) ImageView(context).apply {
         id = View.generateViewId()
-        setImageResource(R.drawable.ref_ai_eye_off)
+        setImageResource(R.drawable.ref_ic_lock)
         imageTintList = ColorStateList.valueOf(context.palette.secondary)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         visibility = View.GONE

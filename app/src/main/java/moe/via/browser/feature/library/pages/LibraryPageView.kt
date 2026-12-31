@@ -17,6 +17,7 @@ import moe.via.browser.feature.library.LibraryTab
 import moe.via.browser.feature.library.ui.HistoryFooterView
 import moe.via.browser.feature.library.ui.NativeLibrarySearch
 import moe.via.browser.feature.library.ui.recycler.LibraryRecyclerView
+import moe.via.browser.feature.privacy.PrivacyLockedView
 import moe.via.browser.ui.components.dp
 import moe.via.browser.ui.components.surface
 import moe.via.browser.ui.components.touchFeedback
@@ -30,6 +31,7 @@ class LibraryPageView(private val activity: Activity, private val tab: LibraryTa
         fun footerRight()
         fun footerMove()
         fun footerOpen()
+        fun unlock() = Unit
     }
     val root = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(activity.palette.canvas) }
     val list = LibraryRecyclerView(activity)
@@ -48,6 +50,10 @@ class LibraryPageView(private val activity: Activity, private val tab: LibraryTa
         textSize = 22f; gravity = Gravity.CENTER; setTextColor(activity.palette.secondary)
         visibility = View.GONE
     }
+    private val lockedView = PrivacyLockedView(activity, R.string.privacy_history_locked, actions::unlock).apply {
+        visibility = View.GONE
+    }
+    private var locked = false
     private val nativeSearch = NativeLibrarySearch(search)
     private val footer = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
     private val left = button(actions::footerLeft)
@@ -61,7 +67,11 @@ class LibraryPageView(private val activity: Activity, private val tab: LibraryTa
     val selectionDeleteAnchor: View get() = center
     init {
         root.addView(search, LinearLayout.LayoutParams(-1, activity.dp(40)).apply { setMargins(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(10)) })
-        root.addView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(-1, -1)); addView(empty, FrameLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(FrameLayout(activity).apply {
+            addView(list, FrameLayout.LayoutParams(-1, -1))
+            addView(empty, FrameLayout.LayoutParams(-1, -1))
+            addView(lockedView, FrameLayout.LayoutParams(-1, -1))
+        }, LinearLayout.LayoutParams(-1, 0, 1f))
         if (tab == LibraryTab.HISTORY) root.addView(historyFooter, LinearLayout.LayoutParams(-1, -2))
         else {
             root.addView(View(activity).apply { setBackgroundColor(activity.palette.divider) }, LinearLayout.LayoutParams(-1, 1))
@@ -76,8 +86,23 @@ class LibraryPageView(private val activity: Activity, private val tab: LibraryTa
             }
         })
     }
+    fun setLocked(value: Boolean) {
+        locked = value
+        if (value) {
+            search.visibility = View.GONE
+            list.visibility = View.GONE
+            empty.visibility = View.GONE
+            lockedView.visibility = View.VISIBLE
+            historyFooter.visibility = View.GONE
+            footer.visibility = View.GONE
+        } else {
+            lockedView.visibility = View.GONE
+            if (tab == LibraryTab.HISTORY) historyFooter.visibility = View.VISIBLE else footer.visibility = View.VISIBLE
+        }
+    }
     fun historyRows(empty: Boolean, queryEmpty: Boolean) = historyFooter.rows(empty, queryEmpty)
     fun update(editing: Boolean, hasItems: Boolean, selected: Int, historyEmpty: Boolean = false, count: Int = 0) {
+        if (locked) { setLocked(true); return }
         val noRows = if (tab == LibraryTab.HISTORY) historyEmpty else list.adapter?.itemCount == 0
         search.visibility = if (!noRows || !search.text.isNullOrEmpty()) View.VISIBLE else View.GONE
         list.visibility = if (noRows) View.GONE else View.VISIBLE; empty.visibility = if (noRows) View.VISIBLE else View.GONE

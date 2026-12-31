@@ -6,6 +6,7 @@ import moe.via.browser.storage.database.BrowserDatabase
 import moe.via.browser.feature.home.data.NativeFavoriteRows
 import moe.via.browser.feature.internalpages.GeneratedAddress
 import moe.via.browser.feature.library.data.BookmarkFolderVisibility
+import moe.via.browser.feature.privacy.PrivacyLock
 import moe.via.browser.feature.search.model.SearchSuggestion
 import moe.via.browser.feature.search.model.SearchSuggestionType
 import moe.via.browser.feature.search.model.SearchTab
@@ -14,11 +15,13 @@ import java.io.Closeable
 
 /** Actual bound queries against the favorites, bookmark_items and history schemas. */
 internal class SearchLocalSuggestions(context: Context) : Closeable {
-    private val store = BrowserDatabase(context.applicationContext)
+    private val app = context.applicationContext
+    private val store = BrowserDatabase(app)
     private val folderVisibility = BookmarkFolderVisibility(context)
     fun query(query: String, tabs: List<SearchTab>, mask: Int): List<SearchSuggestion> {
         val text = query.trim()
-        if (text.isEmpty()) return if (mask and 32 != 0) SearchHistory.suggestions() else emptyList()
+        val historyLocked = PrivacyLock.isHistoryLocked(app)
+        if (text.isEmpty()) return if (!historyLocked && mask and 32 != 0) SearchHistory.suggestions() else emptyList()
         if (text.length >= 10000) return emptyList()
         val links = SearchUrlResolver.httpLinks(text).map { url ->
             SearchSuggestion(SearchSuggestionType.SEARCH, title = url.substringAfter("://").substringBefore('/'), url = url)
@@ -37,7 +40,7 @@ internal class SearchLocalSuggestions(context: Context) : Closeable {
                     .take(5).map { SearchSuggestion(SearchSuggestionType.FAVORITE, it.title, it.url) })
             }
             if (mask and 2 != 0) local.addAll(read(db, "bookmark_items", text, SearchSuggestionType.BOOKMARK, null, hiddenFolders))
-            if (mask and 8 != 0) local.addAll(read(db, "history", text, SearchSuggestionType.HISTORY, "updated_at DESC"))
+            if (!historyLocked && mask and 8 != 0) local.addAll(read(db, "history", text, SearchSuggestionType.HISTORY, "updated_at DESC"))
         }
         val seen = hashSetOf<String>()
         return links + local.filter { it.url.isEmpty() || seen.add(it.url) }

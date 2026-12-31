@@ -28,7 +28,7 @@ internal class LibraryContextMenuController(private val activity: Activity, priv
         DELETE(R.string.ref_library_dialog_delete, R.drawable.ref_ic_menu_delete),
         COPY(R.string.ref_library_dialog_copy, R.drawable.ref_action_link),
         SHARE(R.string.ref_library_dialog_share, R.drawable.ref_ic_menu_share),
-        TOGGLE_HIDDEN(R.string.bookmark_folder_hide, R.drawable.ref_skin_eye_off)
+        TOGGLE_HIDDEN(R.string.bookmark_folder_hide, R.drawable.ref_ic_lock)
     }
     private val scope = DialogScope()
     private var closed = false

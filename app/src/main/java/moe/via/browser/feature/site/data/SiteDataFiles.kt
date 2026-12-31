@@ -32,6 +32,14 @@ internal data class StoredCookie(
     val httpOnly: Boolean,
     val partitioned: Boolean,
     val bytes: Long,
+    val value: String = "",
+    /** Empty value with a non-empty encrypted column: the plaintext is not readable from disk. */
+    val encrypted: Boolean = false,
+    /** Unix milliseconds, or null for a session cookie. */
+    val expiresAt: Long? = null,
+    val createdAt: Long? = null,
+    /** Chromium CookieSameSite: -1 unspecified, 0 none, 1 lax, 2 strict. */
+    val sameSite: Int = -1,
 ) {
     val host: String get() = hostKey.trimStart('.')
 }
@@ -121,7 +129,14 @@ internal class SiteDataFiles(context: Context) {
             } else ""
             val now = (System.currentTimeMillis() + WINDOWS_EPOCH_OFFSET_MS) * 1000
             val args = if (whereClause.isEmpty()) emptyArray() else arrayOf(now.toString())
-            val sql = "SELECT host_key, name, $pathExpr, $secureExpr, $httpOnlyExpr, $partitionExpr, ($valueLen) FROM cookies $whereClause"
+            val valueExpr = if ("value" in columns) "value" else "''"
+            val encryptedExpr = if ("encrypted_value" in columns) "length(encrypted_value)" else "0"
+            val hasExpiresExpr = if ("has_expires" in columns) "has_expires" else "0"
+            val expiresExpr = if ("expires_utc" in columns) "expires_utc" else "0"
+            val createdExpr = if ("creation_utc" in columns) "creation_utc" else "0"
+            val sameSiteExpr = if ("samesite" in columns) "samesite" else "-1"
+            val sql = "SELECT host_key, name, $pathExpr, $secureExpr, $httpOnlyExpr, $partitionExpr, ($valueLen), " +
+                "$valueExpr, $encryptedExpr, $hasExpiresExpr, $expiresExpr, $createdExpr, $sameSiteExpr FROM cookies $whereClause"
             db.rawQuery(sql, args).use { rows ->
                 buildList {
                     while (rows.moveToNext()) {
@@ -139,7 +154,11 @@ internal class SiteDataFiles(context: Context) {
                         val httpOnly = rows.getInt(4) != 0
                         val topFrame = rows.getString(5).orEmpty()
                         val bytes = rows.getLong(6).coerceAtLeast(0L)
-                        add(StoredCookie(hostKey, name, path, secure, httpOnly, topFrame.isNotEmpty(), bytes))
+                        val value = rows.getString(7).orEmpty()
+                        val encrypted = value.isEmpty() && rows.getLong(8) > 0
+                        val expiresAt = if (rows.getInt(9) != 0) chromeTime(rows.getLong(10)) else null
+                        add(StoredCookie(hostKey, name, path, secure, httpOnly, topFrame.isNotEmpty(), bytes,
+                            value, encrypted, expiresAt, chromeTime(rows.getLong(11)), rows.getInt(12)))
                     }
                 }
             }
@@ -260,6 +279,9 @@ internal class SiteDataFiles(context: Context) {
     }
 
     private fun File.fileBytes(): Long = walkTopDown().sumOf { if (it.isFile) it.length() else 0L }
+
+    /** Chromium stores microseconds since 1601-01-01. */
+    private fun chromeTime(value: Long): Long? = if (value <= 0L) null else value / 1000 - WINDOWS_EPOCH_OFFSET_MS
 
     private companion object {
         const val WINDOWS_EPOCH_OFFSET_MS = 11_644_473_600_000L

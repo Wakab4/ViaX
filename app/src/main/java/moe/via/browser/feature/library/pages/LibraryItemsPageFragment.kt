@@ -70,15 +70,16 @@ abstract class LibraryItemsPageFragment : LibraryChildFragment() {
                 BrowserMessages.show(requireActivity(), R.string.ref_library_dialog_copied)
             }
             override fun share(entry: Entry) { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, entry.url) }, null)) }
-            override fun toggleFolderHidden(entry: Entry) {
-                work({ repository.setBookmarkFolderHidden(entry.id, !entry.hidden) }) { reload() }
-            }
+            override fun toggleFolderHidden(entry: Entry) = this@LibraryItemsPageFragment.toggleFolderHidden(entry)
         })
     }
     protected abstract fun reload()
     protected open fun editEntry(entry: Entry) = Unit
     protected open fun openFolder(entry: Entry) = Unit
     protected open fun drag(holder: RecyclerView.ViewHolder) = Unit
+    protected open fun toggleFolderHidden(entry: Entry) {
+        work({ repository.setBookmarkFolderHidden(entry.id, !entry.hidden) }) { reload() }
+    }
     protected fun show(items: List<Entry>, parentEntry: Entry? = null) {
         entries = items
         if (items.isEmpty()) editing = false

@@ -34,7 +34,9 @@ abstract class LibraryChildFragment : Fragment(), LibraryPageView.Actions {
     internal fun scrollToTop() { page?.list?.smoothScrollToPosition(0) }
     protected open fun folderState() = ""
     internal open fun pagingAllowed() = true
-    override fun onResume() { super.onResume(); parent.paging(this, pagingAllowed()) }
+    internal open fun canLockSession() = false
+    internal open fun lockSession() = Unit
+    override fun onResume() { super.onResume(); parent.paging(this, pagingAllowed()); parent.updateLockAction() }
     override fun onPause() {
         page?.let { LibraryProcessState.save(tab, folderState(), query, RecyclerScrollState.capture(it.list), it.list.scrollY) }
         super.onPause()

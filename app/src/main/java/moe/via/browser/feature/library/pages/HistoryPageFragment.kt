@@ -7,6 +7,7 @@ import android.view.View
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
+import moe.via.browser.R
 import moe.via.browser.feature.library.ui.LibraryAdapter
 import moe.via.browser.feature.library.LibraryEntry as Entry
 import moe.via.browser.feature.library.ui.LibraryRow
@@ -20,6 +21,8 @@ import moe.via.browser.feature.library.navigation.HistoryContextMenuController
 import moe.via.browser.feature.library.navigation.LibraryOpenWhere
 import moe.via.browser.feature.library.ui.recycler.LibraryDateDecoration
 import moe.via.browser.feature.library.ui.recycler.LibraryProcessState
+import moe.via.browser.feature.privacy.PrivacyAuthentication
+import moe.via.browser.feature.privacy.PrivacyLock
 import moe.via.browser.ui.components.recycler.NativeRangeSelection
 import moe.via.browser.ui.message.BrowserMessages
 
@@ -35,8 +38,11 @@ class HistoryPageFragment : LibraryChildFragment() {
     private var editing = false
     private var rowsSeen = false
     private var empty = false
+    private var unlocked = false
+    private var autoPrompted = false
+    private var auth: PrivacyAuthentication? = null
     private val main = Handler(Looper.getMainLooper())
-    private val searchWork = Runnable { if (rowsSeen) { owner.pager.search(query); exitEditing() } }
+    private val searchWork = Runnable { if (!isLocked() && rowsSeen) { owner.pager.search(query); exitEditing() } }
     private val observer = object : HistoryPager.Observer {
         override fun rows(values: List<Entry>) {
             val first = !rowsSeen; rowsSeen = true; empty = values.isEmpty(); page?.historyRows(empty, query.isEmpty())
@@ -84,27 +90,95 @@ class HistoryPageFragment : LibraryChildFragment() {
             override fun open(position: Int, where: LibraryOpenWhere) = model.open(url(position), where)
             override fun delete(position: Int) = owner.pager.removeOne(position)
         }) { BrowserMessages.show(requireActivity(), it) }
+        auth = PrivacyAuthentication(requireActivity())
+        if (isLocked()) applyLockedState() else bindPager()
+    }
+    private fun isLocked() = PrivacyLock.isHistoryLocked(requireContext()) && !unlocked
+    private fun bindPager() {
+        page?.setLocked(false)
         owner.pager.attach(observer)
-        if (!owner.opened) { owner.opened = true; owner.pager.open(LibraryProcessState.read(tab)?.scroll?.position, query) }
-        more.active = true; update()
+        if (!owner.opened) {
+            owner.opened = true
+            owner.pager.open(LibraryProcessState.read(tab)?.scroll?.position, query)
+        }
+        more.active = true
+        update()
+    }
+    private fun applyLockedState() {
+        main.removeCallbacks(searchWork)
+        if (editing) { range.finish(); editing = false; adapter.clearSelection() }
+        owner.pager.detach(observer)
+        more.active = false
+        dates.submit(emptyList())
+        adapter.rows = emptyList()
+        page?.list?.invalidateItemDecorations()
+        page?.setLocked(true)
+        parent.paging(this, true)
+    }
+    override fun unlock() {
+        if (!isLocked()) return
+        auth?.authenticate(
+            getString(R.string.privacy_unlock_history),
+            getString(R.string.privacy_lock_verify_subtitle),
+            onSuccess = {
+                unlocked = true
+                bindPager()
+                parent.updateLockAction()
+            },
+        )
+    }
+    override fun onResume() {
+        super.onResume()
+        if (isLocked()) {
+            applyLockedState()
+            if (!autoPrompted) {
+                autoPrompted = true
+                unlock()
+            }
+        } else if (more.active.not()) {
+            bindPager()
+        }
+        parent.updateLockAction()
+    }
+    override fun onPause() {
+        if (auth?.isPrompting != true) autoPrompted = false
+        super.onPause()
+    }
+    override fun onStop() {
+        super.onStop()
+        if (unlocked && auth?.isPrompting != true && !requireActivity().isChangingConfigurations) {
+            lockSession()
+        }
+    }
+    internal override fun canLockSession() = unlocked && PrivacyLock.isHistoryLocked(requireContext())
+    internal override fun lockSession() {
+        if (!unlocked) return
+        unlocked = false
+        autoPrompted = true
+        applyLockedState()
+        parent.updateLockAction()
     }
     private fun update() {
+        if (isLocked()) { page?.setLocked(true); parent.paging(this, true); return }
         adapter.editing = editing; page?.update(editing, owner.pager.records?.isNotEmpty() == true, adapter.selectionCount, empty, owner.pager.records?.size ?: 0)
         parent.paging(this, !editing)
     }
     private fun exitEditing() { range.finish(); editing = false; adapter.clearSelection(); update() }
     override fun search(value: String) { main.removeCallbacks(searchWork); main.postDelayed(searchWork, 100) }
     override fun footerLeft() {
+        if (isLocked()) return
         if (editing) { val select = adapter.selectionCount != (owner.pager.records?.size ?: 0); adapter.rows.indices.forEach { adapter.select(it, select) }; update() }
     }
-    override fun footerCenter() { if (editing) clear.selected(adapter.historySelected.toList()) else clear.clear() }
-    override fun footerRight() { range.finish(); editing = !editing; if (!editing) adapter.clearSelection(); update() }
+    override fun footerCenter() { if (!isLocked()) { if (editing) clear.selected(adapter.historySelected.toList()) else clear.clear() } }
+    override fun footerRight() { if (!isLocked()) { range.finish(); editing = !editing; if (!editing) adapter.clearSelection(); update() } }
     override fun footerMove() = Unit
     override fun footerOpen() = Unit
     internal override fun pagingAllowed() = !editing
-    internal override fun canSwipeBack() = !editing && super.canSwipeBack()
-    internal override fun back(): Boolean { if (editing) { exitEditing(); return true }; return super.back() }
+    internal override fun canSwipeBack() = !editing && (isLocked() || super.canSwipeBack())
+    internal override fun back(): Boolean { if (isLocked()) return false; if (editing) { exitEditing(); return true }; return super.back() }
     override fun onDestroyView() {
+        unlocked = false
+        auth?.dispose(); auth = null
         main.removeCallbacksAndMessages(null); owner.pager.detach(observer); more.close(); clear.close(); contextMenu.close(); range.close(); adapter.close(); super.onDestroyView()
     }
 }

@@ -78,9 +78,17 @@ class LibraryRepository(context: Context, private val store: BrowserDatabase = B
         }
     }
 
-    fun isBookmarked(url: String): Boolean = store.readableDatabase.rawQuery(
-        "SELECT 1 FROM bookmark_items WHERE url = ? LIMIT 1", arrayOf(url)
-    ).use { it.moveToFirst() }
+    fun isBookmarked(url: String): Boolean {
+        val excluded = folderVisibility.excludedIds(nativeRows)
+        return store.readableDatabase.rawQuery(
+            "SELECT folder_id FROM bookmark_items WHERE url = ?", arrayOf(url)
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(0).orEmpty() !in excluded) return@use true
+            }
+            false
+        }
+    }
 
     fun folders(showHidden: Boolean = false): List<LibraryEntry> {
         val rows = nativeRows
@@ -89,14 +97,22 @@ class LibraryRepository(context: Context, private val store: BrowserDatabase = B
         return listOf(LibraryEntry("", LibraryKind.FOLDER, "")) +
             rows.folders().filterNot { it.id in excluded }.map { it.entry(hidden = it.id in hidden) }
     }
-    fun findBookmark(url: String): LibraryEntry? = nativeRows.itemByUrl(listOf(url))?.entry()
+    fun findBookmark(url: String): LibraryEntry? {
+        val rows = nativeRows
+        val item = rows.itemByUrl(listOf(url)) ?: return null
+        return if (item.folderId in folderVisibility.excludedIds(rows)) null else item.entry()
+    }
     fun findBookmarkById(id: String): LibraryEntry? = nativeRows.item(id)?.entry()
     fun bookmarkUrls(folder: String, showHidden: Boolean = false): List<String> {
         val rows = nativeRows
         return if (!showHidden && folder in folderVisibility.excludedIds(rows)) emptyList()
         else rows.items(folder).mapNotNull { it.url }
     }
-    fun findNativeBookmark(url: String): LibraryEntry? = nativeRows.itemByUrl(HomeFavoriteUrls.equivalents(url))?.entry()
+    fun findNativeBookmark(url: String): LibraryEntry? {
+        val rows = nativeRows
+        val item = rows.itemByUrl(HomeFavoriteUrls.equivalents(url)) ?: return null
+        return if (item.folderId in folderVisibility.excludedIds(rows)) null else item.entry()
+    }
     fun findFolderByTitle(title: String): LibraryEntry? {
         val rows = nativeRows
         val found = rows.folderByTitle(title) ?: return null

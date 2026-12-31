@@ -15,6 +15,7 @@ import moe.via.browser.feature.library.LibraryKind
 import moe.via.browser.feature.library.ui.NativeLibrarySearch
 import moe.via.browser.feature.library.ui.recycler.LibraryDateDecoration
 import moe.via.browser.feature.library.ui.recycler.LibraryRecyclerView
+import moe.via.browser.feature.privacy.PrivacyLockedView
 import moe.via.browser.ui.components.DividerLayout
 import moe.via.browser.ui.components.NativeToolbarTap
 import moe.via.browser.ui.components.PageScaffold
@@ -32,6 +33,7 @@ class ClosedTabsPage(private val activity: ThemedActivity, applyInsets: Boolean,
         fun clear()
         fun settings()
         fun close()
+        fun unlock() = Unit
     }
     private val scaffold = PageScaffold(activity, activity.getString(R.string.ref_closed_tabs_title), callbacks::close, applyInsets)
     private val adapter = ClosedTabsAdapter(activity, callbacks::open, callbacks::context)
@@ -52,20 +54,48 @@ class ClosedTabsPage(private val activity: ThemedActivity, applyInsets: Boolean,
     }
     private val search = NativeLibrarySearch(editor)
     private val clear = button(R.string.ref_closed_tabs_clear, callbacks::clear)
+    private val lockedView = PrivacyLockedView(activity, R.string.privacy_history_locked, callbacks::unlock).apply {
+        visibility = View.GONE
+    }
+    private lateinit var footer: View
+    private var locked = false
     val root get() = scaffold.root
     init {
+        footer = DividerLayout(activity, atBottom = false).apply {
+            gravity = Gravity.CENTER_VERTICAL; addView(button(R.string.ref_closed_tabs_more, callbacks::settings))
+            addView(View(activity), LinearLayout.LayoutParams(0, activity.dp(48), 1f)); addView(clear)
+        }
         scaffold.showContent(LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             addView(editor, LinearLayout.LayoutParams(-1, -2).apply { setMargins(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(10)) })
-            addView(FrameLayout(activity).apply { addView(list, FrameLayout.LayoutParams(-1, -1)); addView(empty, FrameLayout.LayoutParams(-1, -1)) }, LinearLayout.LayoutParams(-1, 0, 1f))
-            addView(DividerLayout(activity, atBottom = false).apply {
-                gravity = Gravity.CENTER_VERTICAL; addView(button(R.string.ref_closed_tabs_more, callbacks::settings))
-                addView(View(activity), LinearLayout.LayoutParams(0, activity.dp(48), 1f)); addView(clear)
-            }, LinearLayout.LayoutParams(-1, -2))
+            addView(FrameLayout(activity).apply {
+                addView(list, FrameLayout.LayoutParams(-1, -1))
+                addView(empty, FrameLayout.LayoutParams(-1, -1))
+                addView(lockedView, FrameLayout.LayoutParams(-1, -1))
+            }, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(footer, LinearLayout.LayoutParams(-1, -2))
         })
         NativeToolbarTap.bind(scaffold.toolbar) { list.smoothScrollToPosition(0) }
     }
+    fun setLocked(value: Boolean) {
+        locked = value
+        if (value) {
+            dates.submit(emptyList())
+            adapter.submit(emptyList())
+            list.invalidateItemDecorations()
+            editor.visibility = View.GONE
+            list.visibility = View.GONE
+            empty.visibility = View.GONE
+            footer.visibility = View.GONE
+            lockedView.visibility = View.VISIBLE
+        } else {
+            lockedView.visibility = View.GONE
+            editor.visibility = View.VISIBLE
+            footer.visibility = View.VISIBLE
+        }
+    }
     fun render(records: List<ClosedTab>, removed: String? = null) {
+        if (locked) { setLocked(true); return }
         dates.submit(records.map { LibraryEntry(it.id, LibraryKind.HISTORY, it.tab.title, it.tab.url, updatedAt = it.closedAt) })
         adapter.submit(records, removed); list.invalidateItemDecorations()
         empty.visibility = if (records.isEmpty()) View.VISIBLE else View.GONE; list.visibility = if (records.isEmpty()) View.GONE else View.VISIBLE

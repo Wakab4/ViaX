@@ -27,8 +27,8 @@ internal class BookmarkMoreMenuController(private val activity: Activity, privat
         SHOW_DETAILS(R.string.ref_bookmark_more_show_details, R.drawable.ref_action_view_image),
         IMPORT(R.string.ref_bookmark_more_import, R.drawable.ref_skin_import),
         EXPORT(R.string.ref_bookmark_more_export, R.drawable.ref_skin_export),
-        SHOW_HIDDEN(R.string.bookmark_folders_show_hidden, R.drawable.ref_action_view_image),
-        HIDE_HIDDEN(R.string.bookmark_folders_stop_showing_hidden, R.drawable.ref_skin_eye_off)
+        SHOW_HIDDEN(R.string.bookmark_folders_show_hidden, R.drawable.ref_ic_lock),
+        HIDE_HIDDEN(R.string.bookmark_folders_stop_showing_hidden, R.drawable.ref_ic_lock)
     }
     private val scope = DialogScope()
     private var closed = false

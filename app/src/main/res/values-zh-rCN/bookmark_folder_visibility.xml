@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bookmark_folder_hide">隐藏文件夹</string>
-    <string name="bookmark_folder_unhide">取消隐藏</string>
-    <string name="bookmark_folders_show_hidden">显示隐藏文件夹</string>
-    <string name="bookmark_folders_stop_showing_hidden">停止显示隐藏文件夹</string>
-    <string name="bookmark_folder_hidden_name">%1$s（已隐藏）</string>
+    <string name="bookmark_folder_hide">设为隐私文件夹</string>
+    <string name="bookmark_folder_unhide">取消隐私保护</string>
+    <string name="bookmark_folders_show_hidden">解锁隐私文件夹</string>
+    <string name="bookmark_folders_stop_showing_hidden">锁定隐私文件夹</string>
+    <string name="bookmark_folder_hidden_name">%1$s</string>
+    <string name="bookmark_folder_locked_toast">已设为隐私文件夹</string>
+    <string name="privacy_lock_history">锁定历史记录</string>
+    <string name="privacy_lock_history_detail">查看历史记录需验证身份</string>
+    <string name="privacy_lock_verify_subtitle">请验证身份</string>
+    <string name="privacy_lock_setup_required">请先在系统设置中开启锁屏密码或生物识别</string>
+    <string name="privacy_history_locked">历史记录已锁定</string>
+    <string name="privacy_unlock_history">解锁历史记录</string>
+    <string name="privacy_lock_unlock">解锁</string>
+    <string name="privacy_lock_now">立即锁定</string>
 </resources>

@@ -13,6 +13,8 @@ import moe.via.browser.R
 import moe.via.browser.browser.session.ClosedTab
 import moe.via.browser.browser.session.data.TabRepository
 import moe.via.browser.browser.session.data.SessionTabPersistence
+import moe.via.browser.feature.privacy.PrivacyAuthentication
+import moe.via.browser.feature.privacy.PrivacyLock
 import moe.via.browser.ui.components.recycler.RecyclerScrollState
 import moe.via.browser.feature.settings.pages.SettingsRecordPage
 import moe.via.browser.ui.dialog.BrowserDialog
@@ -33,15 +35,51 @@ class ClosedTabsFragment : SettingsRecordPage(), ClosedTabsPage.Callbacks {
     private var dialogs: DialogScope? = null
     private var restoredAnchor = false
     private var queryText = ""
+    private var unlocked = false
+    private var autoPrompted = false
+    private var auth: PrivacyAuthentication? = null
     private val main = Handler(Looper.getMainLooper())
-    private val search = Runnable { load(queryText) }
+    private val search = Runnable { if (!isLocked()) load(queryText) }
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); repository = TabRepository(requireContext().applicationContext) }
     override fun createPage(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         ClosedTabsPage(requireActivity() as ThemedActivity, appliesWindowInsets, this).also { page = it }.root
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState); jobs = NativeViewJobs(); dialogs = DialogScope()
+        auth = PrivacyAuthentication(requireActivity())
         page!!.editor.setText(ClosedTabsProcessState.read().query)
-        load("")
+        if (isLocked()) page?.setLocked(true) else load(queryText)
+    }
+    private fun isLocked() = PrivacyLock.isHistoryLocked(requireContext()) && !unlocked
+    override fun unlock() {
+        if (!isLocked()) return
+        auth?.authenticate(
+            getString(R.string.privacy_unlock_history),
+            getString(R.string.privacy_lock_verify_subtitle),
+            onSuccess = {
+                unlocked = true
+                page?.setLocked(false)
+                load(queryText)
+            },
+        )
+    }
+    override fun onResume() {
+        super.onResume()
+        if (isLocked()) {
+            page?.setLocked(true)
+            if (!autoPrompted) {
+                autoPrompted = true
+                unlock()
+            }
+        }
+    }
+    override fun onStop() {
+        super.onStop()
+        if (unlocked && auth?.isPrompting != true && !requireActivity().isChangingConfigurations) {
+            unlocked = false
+            autoPrompted = true
+            records.clear()
+            page?.setLocked(true)
+        }
     }
     override fun query(value: String) { queryText = value; main.removeCallbacks(search); main.postDelayed(search, 100) }
     private fun load(value: String) {
@@ -74,8 +112,14 @@ class ClosedTabsFragment : SettingsRecordPage(), ClosedTabsPage.Callbacks {
     }
     override fun settings() { RecordPageScope.of(this)?.push(ClosedTabsSettingsFragment::class.java, null) }
     override fun close() = closePage()
-    override fun onPause() { page?.let { ClosedTabsProcessState.save(ClosedTabsState(it.editor.text.toString(), RecyclerScrollState.capture(it.list))) }; super.onPause() }
+    override fun onPause() {
+        if (auth?.isPrompting != true) autoPrompted = false
+        if (!isLocked()) page?.let { ClosedTabsProcessState.save(ClosedTabsState(it.editor.text.toString(), RecyclerScrollState.capture(it.list))) }
+        super.onPause()
+    }
     override fun onDestroyView() {
+        unlocked = false
+        auth?.dispose(); auth = null
         main.removeCallbacksAndMessages(null); jobs?.close(); jobs = null; dialogs?.dispose(); dialogs = null; page?.close(); page = null; super.onDestroyView()
     }
     override fun onDestroy() {

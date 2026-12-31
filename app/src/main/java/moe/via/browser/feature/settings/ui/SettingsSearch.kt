@@ -72,6 +72,7 @@ internal class SettingsSearch(
             activity.getString(R.string.ref_menu_clear_data) to "$cache $cookies",
             activity.getString(R.string.ref_ua_title) to "UA User Agent",
             activity.getString(R.string.settings_fingerprint_protection) to "Fingerprinting Canvas WebGL Web Audio",
+            activity.getString(R.string.privacy_lock_history) to "Fingerprint Biometric Lock 指纹 生物识别 密码锁 历史锁",
             activity.getString(R.string.settings_video_page) to "Video gestures",
         )
         fun addPage(route: SettingsRoute, vararg parents: SettingsRoute) {
