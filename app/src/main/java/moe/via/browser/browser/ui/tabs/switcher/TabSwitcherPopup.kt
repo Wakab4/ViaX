@@ -122,8 +122,10 @@ internal class TabSwitcherPopup(private val activity: Activity, private val pare
         parent.addView(view, FrameLayout.LayoutParams(-1, -1))
         parent.addOnLayoutChangeListener(geometry)
         NativeTypography.tree(view)
-        view.alpha = 0f; view.translationY = if (bottom) 120f else -120f
-        view.animate().alpha(1f).translationY(0f).setDuration(160).setInterpolator(AccelerateInterpolator()).start()
+        view.alpha = 0f; body.translationY = if (bottom) 120f else -120f
+        // The dim backdrop fades in place; only the list panel slides from the toolbar edge.
+        view.animate().alpha(1f).setDuration(160).setInterpolator(AccelerateInterpolator()).start()
+        body.animate().translationY(0f).setDuration(160).setInterpolator(AccelerateInterpolator()).start()
         val selected = items.indexOfFirst { it.selected }
         if (selected >= 0) {
             rows.scrollToPosition(selected)
@@ -169,8 +171,9 @@ internal class TabSwitcherPopup(private val activity: Activity, private val pare
     }
     private fun updateBackground() {
         val radius = activity.dp(18).toFloat()
-        val top = if (home || bottom) radius else 0f
-        val lower = if (home || !bottom) radius else 0f
+        // The edge touching the toolbar stays square so the list joins it without a corner notch.
+        val top = if (bottom) radius else 0f
+        val lower = if (!bottom) radius else 0f
         val fallback = if (activity.palette.night) 0xCC121212.toInt() else 0xEBFFFFFF.toInt()
         BackdropBlur.bindSurface(body, fallback, top, lower)
     }
@@ -204,14 +207,17 @@ internal class TabSwitcherPopup(private val activity: Activity, private val pare
         parent.removeOnLayoutChangeListener(geometry)
         focus?.let(rows::removeOnChildAttachStateChangeListener); focus = null
         heightAnimation?.cancel(); heightAnimation = null
-        view.animate().cancel(); rows.stopScroll(); rows.itemAnimator?.endAnimations()
+        view.animate().cancel(); body.animate().cancel(); rows.stopScroll(); rows.itemAnimator?.endAnimations()
         touch.attachToRecyclerView(null)
         (rows.edgeEffectFactory as? NativeRecyclerEdgeEffect)?.close()
         adapter.stop(); skin.close(); add.setOnClickListener(null); add.setOnLongClickListener(null)
         view.isClickable = false; view.setOnClickListener(null)
-        if (animate && view.isAttachedToWindow && !activity.isDestroyed && !activity.isFinishing)
-            view.animate().alpha(0f).translationY(if (bottom) 120f else -120f).setDuration(160)
+        if (animate && view.isAttachedToWindow && !activity.isDestroyed && !activity.isFinishing) {
+            body.animate().translationY(if (bottom) 120f else -120f).setDuration(160)
+                .setInterpolator(AccelerateInterpolator()).start()
+            view.animate().alpha(0f).setDuration(160)
                 .setInterpolator(AccelerateInterpolator()).withEndAction(::finishClose).start()
+        }
         else finishClose()
     }
 
@@ -221,6 +227,7 @@ internal class TabSwitcherPopup(private val activity: Activity, private val pare
         if (removed) return
         removed = true
         view.animate().withEndAction(null).cancel()
+        body.animate().cancel()
         parent.removeView(view); rows.adapter = null; adapter.close()
         val callback = finished; finished = null; callback?.invoke()
     }
